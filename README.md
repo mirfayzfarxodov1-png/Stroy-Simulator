@@ -1,29 +1,25 @@
-# Stroy Simulator — Web Alpha 0.1
+# Stroy Simulator 0.2
 
-Brauzer uchun o‘zbekcha 3D qurilish mollari do‘koni. WebGL kerak. Qahramonlar va shahar geometriyasi kodda quriladi. Three.js r160 MIT litsenziyasi bilan birga berilgan.
+Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. 3D sahna Three.js yordamida kodda quriladi. WebGL bo‘lmasa, yengil Canvas rejimi ishga tushadi.
 
 ## Ishga tushirish
 
-- Oflayn o‘yin uchun index.html ni Chrome yoki Edge bilan oching. Barcha fayllar bitta papkada tursin.
-- Onlayn xona uchun Node.js 20+ o‘rnatilgan kompyuterda loyiha papkasidan node server.js buyrug‘ini bajaring. Qo‘shimcha paket kerak emas.
-- Kompyuterda http://localhost:3000 manziliga kiring. Bir Wi-Fi tarmog‘idagi telefonlardan kompyuterning mahalliy IPv4 manzili va 3000-port orqali kiring. Onlayn xona tugmasini bosib bir xil 4–10 belgili kodni kiriting.
-- Internet orqali alohida joylardan o‘ynash uchun Node.js serverini HTTPS hostingda npm start bilan ishga tushirish kerak. Bitta server jarayoni va PORT o‘zgaruvchisi qo‘llanadi. Statik hostingda faqat mahalliy rejim ishlaydi.
+- Yakka yoki bitta klaviaturada o‘ynash uchun index.html faylini oching.
+- Onlayn jamoa uchun Node.js 24 bilan npm start buyrug‘ini bajaring. Qo‘shimcha paketlar kerak emas. Kompyuterda http://localhost:3000, bir xil Wi-Fi tarmog‘idagi boshqa qurilmada kompyuterning mahalliy IP manzili va 3000-port orqali kiring.
+- Har kim alohida brauzerda Jamoa oynasini ochadi. Do‘stingizning sakkiz belgili ID sini kiriting va Taklif qilish tugmasini bosing. Siz Xonaga kirish, do‘stingiz Qabul qilish tugmasini bosadi. Boshqa o‘yinchi chaqirish uchun o‘yin ichida + ID ni tanlang. Taklif 60 soniya amal qiladi. ID brauzer seansiga tegishli. O‘yin ID si saytga kirish ruxsatini bermaydi.
+- Seanslar vaqtinchalik. 20 soniya aloqasiz qolgan o‘yinchi chiqariladi. Mahalliy server qayta boshlansa xonalar yopiladi.
 
-## Boshqaruv
+## O‘ynash
 
-| O‘yinchi | Yurish | Ushlash / chek / joylash | Tushirish | Transport | Raqs |
+WASD bilan yuring, tasvirni sichqoncha yoki barmoq bilan surib qarang. Yakka rejimda chap va o‘ng strelka bilan ham aylanish mumkin. M yoki kompasni bosib manzil tanlang. Sotuvchi oldida savdolashing. E bilan kassada chek chiqaring, keyin tokchaga joylang. Q bilan yukni qo‘yib yuboring. R bilan aravani boshqaring yoki yuk orting. Yukni olish tugmasi aravadagi yukni tushiradi. Aravani bir kishi sekin, ikki kishi tez tortadi. F bilan raqsga tushing.
+
+Bitta klaviaturada 1–4 orqali kamera almashadi. Har kim o‘z tugmalaridan foydalanadi.
+
+| O‘yinchi | Yurish | Olish | Qo‘yish | Transport | Raqs |
 |---|---|---|---|---|---|
 | 1 yoki onlayn | WASD | E | Q | R | F |
 | 2 | Strelkalar | / | . | , | O‘ng Shift |
 | 3 | IJKL | O | U | P | Y |
-| 4 | Numpad 8456 | Num 0 | Num 1 | Num 2 | Num 3 |
+| 4 | Num 8456 | Num 0 | Num 1 | Num 2 | Num 3 |
 
-Bitta qurilmada 1–4 yoki P ⇄ bilan kamera va ekran tugmalarini kerakli o‘yinchiga o‘tkazing. Sensorda chap doirani suring. Bozor chapda, Ombor va Zavod o‘ngda. Xarid uchun peshtaxtaga yaqinlashing. Narxni uch marta tushirish mumkin. Yukni birinchi ushlagan odam olib yuradi. Qolganlar E bilan yordam beradi. Aravani ikki kishi R bilan ushlaydi. Q bilan bo‘shating. Yuk bilan R ortadi, bo‘sh qo‘l bilan R tushiradi. Chekni kassada chiqaring, keyin tokchaga joylang. 5 soniyadan keyin xaridor pulni to‘laydi. Kassada zal va pikap sotib olinadi.
-
-## Sinov
-
-node test.js bilan savdo va ko‘tarish sinovlari bajariladi. Server ishlab turganda boshqa terminalda node test.js --online orqali to‘rtta mijozni tekshiring.
-
-## Cheklovlar
-
-Sinov versiyasi do‘stlar bilan qisqa seanslar uchun. Xona kodi hammaga bir xil kirish beradi. Chat matnli. Hisoblar, doimiy saqlash, ovozli chat va moderatsiya yo‘q. Ulanish 15 soniyadan uzoq uzilsa o‘yinchi chiqadi. Server qayta boshlansa xonalar o‘chadi. Bitta kamera faol o‘yinchini kuzatadi. Transport va yuk fizikasi soddalashtirilgan. VR va konsol versiyalari hali yo‘q.
+Sinov uchun npm test, server ishlab turganda esa boshqa terminalda node test.js --online buyrug‘ini bajaring.

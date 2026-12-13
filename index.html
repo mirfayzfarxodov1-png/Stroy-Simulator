@@ -9,22 +9,32 @@
     <div id="menu">
       <div class="logo"><strong>STROY</strong><b>SIMULATOR</b></div>
       <div class="buttons">
-        <button class="play" onclick="start(1)">▶ &nbsp; O‘ynash</button>
-        <button onclick="localMenu()">♟♟ &nbsp; Birga o‘ynash</button>
-        <button onclick="onlineMenu()">◎ &nbsp; Onlayn xona</button>
+        <button class="play" onclick="start(1)"><i>▶︎</i> O‘ynash</button>
+        <button onclick="localMenu()"><i>⌨︎</i> Bitta qurilmada</button>
+        <button onclick="onlineMenu()"><i>✦</i> Jamoa <em>1–4</em></button>
       </div>
     </div>
     <div id="tools">
       <button onclick="sound(this)" aria-label="Ovoz">♫</button
       ><button onclick="help()">?</button>
     </div>
-    <div id="version">V 0.1 &nbsp; • &nbsp; WEB ALPHA</div>
+    <div id="version">STROY / 0.2 • SHAHAR</div>
     <section id="hud" hidden>
+      <div id="aim"></div>
+      <button id="map" onclick="route()">
+        <span id="needle">▲</span><span id="way"></span>
+      </button>
+      <div id="dialogue">
+        <b>USTA SALIM</b>Mana bizning do‘kon! Arava yonimizda. Orqadagi
+        yo‘llardan bozorga borib, bo‘yoq olib kelamiz.
+      </div>
+      <div id="offer" hidden></div>
       <div id="stats"></div>
       <div id="task"></div>
       <div id="feed"></div>
       <div id="controls">
-        <button onclick="chat()">Chat</button
+        <button id="teamBtn" onclick="onlineMenu()">+ ID</button
+        ><button onclick="chat()">Chat</button
         ><button onclick="act('dance')">Raqs</button
         ><button onclick="help()">?</button
         ><button onclick="exitMenu()">☰</button>

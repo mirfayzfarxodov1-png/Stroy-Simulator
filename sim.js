@@ -5,11 +5,34 @@ const Sim = (() => {
     ["Taxta", 200, 390],
     ["Seyf", 320, 620],
     ["Kafel", 170, 370],
+    ["Chiroq", 85, 165],
+    ["Mix", 35, 76],
+    ["Quvur", 100, 205],
+    ["G‘isht", 75, 150],
+    ["Eshik", 175, 335],
   ];
+  const inventory = [
+    [0, 1],
+    [2, 3, 6],
+    [4],
+    [5, 6],
+    [7, 8],
+    [9, 0],
+    [1, 8],
+    [4, 5],
+    [0, 6],
+  ];
+  const weight = [1, 2, 3, 4, 1, 1, 1, 2, 1, 2];
   const shops = [
     [-12, -5, "Bozor"],
     [13, -5, "Ombor"],
     [31, -5, "Zavod"],
+    [-28, -5, "Elektr"],
+    [-20, 18, "Quvur"],
+    [0, 18, "Eshik"],
+    [19, 18, "G‘isht"],
+    [33, 30, "Kafel"],
+    [-32, 30, "Ranglar"],
   ];
   function init() {
     return {
@@ -20,15 +43,15 @@ const Sim = (() => {
       ps: {},
       loads: [],
       shelf: [],
-      cart: { x: 3, z: 2, n: 2, team: [], cargo: null },
+      cart: { x: 2.9, z: 1.25, n: 2, team: [], cargo: null },
       chat: [],
       weather: 0,
     };
   }
   function join(s, i) {
     s.ps[i] = {
-      x: i - 1,
-      z: 2,
+      x: [-0.35, -1.6, 1.25, 2.1][i],
+      z: 4.8,
       m: 500,
       deal: 0,
       dance: 0,
@@ -83,7 +106,7 @@ const Sim = (() => {
       drop(s, i);
       return;
     }
-    if (k == "ride") {
+    if (k == "ride" || k === "unload") {
       if (!v) return tell("Transport yoniga boring");
       if (a === v) {
         drop(s, i);
@@ -96,7 +119,7 @@ const Sim = (() => {
         tell("Yuk ortildi!");
         return reward(s, p, 1);
       }
-      if (!a && v.cargo) {
+      if (!a && v.cargo && k === "unload") {
         let l = v.cargo;
         v.cargo = null;
         l.x = p.x;
@@ -111,6 +134,7 @@ const Sim = (() => {
       }
       return tell("Avval yukni tushiring yoki sherik chaqiring");
     }
+    if (k === "unload") return;
     if (k == "deal" && m >= 0) {
       p.deal = Math.min(3, p.deal + 1);
       return tell(
@@ -119,9 +143,9 @@ const Sim = (() => {
     }
     if (k.startsWith("buy") && m >= 0 && !a) {
       let g = Number(k.slice(3));
-      if (![[0, 1], [2, 3], [4]][m].includes(g)) return;
+      if (!inventory[m].includes(g)) return;
       let cost = Math.round(goods[g][1] * (1 - p.deal * 0.05)),
-        n = g == 4 ? 1 : g + 1;
+        n = weight[g];
       if (p.m < cost) return tell("Pul yetmaydi");
       if (Object.keys(s.ps).length < n) return tell(n + " kishi kerak");
       if (s.loads.length >= 12) return tell("Avval yuklarni soting");
@@ -180,30 +204,56 @@ const Sim = (() => {
         x = +u[0] || 0,
         z = +u[1] || 0;
       if (!Number.isFinite(x + z)) continue;
-      if (market(p) < 0) p.deal = 0;
+      if (market(p) !== p.shop && p.shop !== undefined) p.deal = 0;
+      p.shop = market(p);
       if (s.sold >= 3) reward(s, p, 2);
       if (s.quest === 1 && Object.keys(s.ps).length === 1 && s.sold >= 2)
         reward(s, p, 1);
       if (s.wide) reward(s, p, 3);
       if (s.car) reward(s, p, 4);
-      if (a && (a.team[0] != i || a.team.length < a.n)) continue;
+      if (a && (a.team[0] != i || (a !== s.cart && a.team.length < a.n)))
+        continue;
       let o = a || p,
         d = Math.max(1, Math.hypot(x, z)),
-        speed = (a === s.car && a ? 10 : a === s.cart ? 5 : a ? 3 : 5.5) * dt;
+        speed =
+          (a === s.car && a
+            ? 10
+            : a === s.cart
+              ? a.team.length === 1
+                ? a.cargo
+                  ? 1.6
+                  : 2.25
+                : 5
+              : a
+                ? 3
+                : 5.5) * dt;
       if (o.z > 0 && o.z < 9) {
         if (s.weather == 1) speed *= 0.78;
         if (s.weather == 2) speed *= 0.6;
         if (s.weather == 3) x += 0.62 * Math.sin(s.t * 3);
       }
-      if (x || z) p.face = Math.atan2(x, z);
-      o.x = Math.min(35, Math.max(-17, o.x + (speed * x) / d));
-      o.z = Math.min(10, Math.max(-6, o.z + (speed * z) / d));
+      if (Number.isFinite(u[2])) p.face = u[2];
+      else if (x || z) p.face = Math.atan2(x, z);
+      let valid = (X, Z) =>
+        !shops.some(
+          ([sx, sz]) =>
+            Math.abs(sx - X) < 4.24 && Z > sz - 5.75 && Z < sz - 0.55,
+        ) && !(Z < -0.7 && Math.abs(X + 4) < 0.24);
+      let X = Math.min(39, Math.max(-39, o.x + (speed * x) / d));
+      if (valid(X, o.z)) o.x = X;
+      let Z = Math.min(36, Math.max(-6, o.z + (speed * z) / d));
+      if (valid(o.x, Z)) o.z = Z;
       if (a)
         a.team.forEach((j, l) => {
           let q = s.ps[j];
           q.x = o.x + (a.n > 2 ? (l % 2 ? 1 : -1) * 0.68 : 0);
           q.z = o.z + (a.n == 1 ? 0 : (a.n == 2 ? l : l >> 1) ? 1 : -1);
-          q.face = p.face;
+          if (a === s.cart) {
+            let angle = Math.PI - p.face;
+            a.yaw = angle;
+            q.x = o.x + Math.sin(angle) * (l ? 1.64 : -1.64);
+            q.z = o.z + Math.cos(angle) * (l ? -1.64 : 1.64);
+          }
         });
     }
     while (s.shelf[0]?.time <= s.t) {
@@ -236,6 +286,8 @@ const Sim = (() => {
     say(s, p, "Vazifa bajarildi! +$" + prize);
   }
   return {
+    inventory,
+    weight,
     missions,
     init,
     join,

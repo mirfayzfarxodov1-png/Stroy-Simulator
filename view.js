@@ -1,7 +1,7 @@
 const T = THREE,
   $ = (id) => document.getElementById(id),
   panel = $("panel"),
-  R = new T.WebGLRenderer({ antialias: true }),
+  R = renderer(),
   world = new T.Scene(),
   cam = new T.PerspectiveCamera(42, 1, 0.1, 115);
 document.body.prepend(R.domElement);
@@ -63,9 +63,10 @@ function label(p, str, x, y, z, w, h, bg = "#162947", fg = "white") {
   ctx.textAlign = "center";
   ctx.fillText(str, 256, 94, 478);
   let o = new T.Mesh(
-    new T.PlaneGeometry(w, h),
+    new T.PlaneGeometry(1, 1),
     new T.MeshBasicMaterial({ map: new T.CanvasTexture(c) }),
   );
+  if (o.material?.map) o.scale.set(w, h, 1);
   return obj(p, o, x, y, z);
 }
 function builder(p, x, z, c, hat = yellow) {
@@ -176,7 +177,7 @@ for (let j = -9; j < 14; j++) {
   for (let k = 1; k < h; k += 1.4)
     for (let f of [-1, 1])
       box(town, 0x458dbb, x + f, k, -15.48, 0.82, 0.8, 0.1);
-  for (let z of [-10, 30]) {
+  for (let z of [-12, 40]) {
     box(town, 0x9b593b, x, 1, z, 0.42, 2.6, 0.45);
     box(town, 0x39b863, x, 3, z, 3.6, 3.9, 3.4, leaf);
     box(town, 0x7ddd3b, x + 0.75, 3.65, z, 2.9, 2.6, 3, leaf);
@@ -280,12 +281,120 @@ label(game, "STROY SHOP", 0, 3.24, -6.65, 4.85, 1).rotation.z = -0.07;
 box(game, green, -2, 0.52, -4, 2.4, 1, 1);
 box(game, navy, -2, 1.17, -4, 0.97, 0.48, 0.54);
 label(game, "KASSA", -2, 1.97, -4, 2, 0.59, "#136453");
-for (let [x, z, name] of Sim.shops) {
-  storeFront(game, x, z - 1, name.toUpperCase(), x < 0 ? green : blue);
-  builder(game, x, z + 0.2, 0xef6532, white);
-  for (let j of [-1, 1])
-    for (let k of [0, 1]) parcel(game, x + j * 2.55, 0.4 + k * 0.78, z + 0.42);
+const block = group(game),
+  vendors = [];
+const guide = builder(game, -1.55, 1.13, green, yellow);
+guide.rotation.y = 0.28;
+const hand = group(cam);
+world.add(cam);
+for (let j of [-1, 1]) {
+  const arm = group(hand, j * 0.34, -0.36, -0.52);
+  arm.rotation.x = -1.12;
+  box(arm, blue, 0, -0.17, 0, 0.166, 0.4, 0.17);
+  box(arm, yellow, 0, 0.01, 0, 0.177, 0.08, 0.19);
+  oval(arm, 0xcd6825, 0, 0.14, 0, 0.19, 0.24, 0.18);
+  oval(arm, 0xff9937, -j * 0.069, 0.145, 0.06, 0.087, 0.132, 0.075);
 }
+const pack = parcel(hand, 0, 0.01, -0.79);
+pack.scale.setScalar(0.71);
+box(block, wood, 0, 3.46, -3.95, 8.5, 0.24, 6.65);
+for (let j of [-1, 1]) {
+  box(block, 0xe87636, j * 3.83, 1.7, -3.97, 0.34, 3.5, 6);
+  box(block, navy, j * 3.72, 1.5, -0.85, 0.27, 3.25, 0.28);
+  box(block, yellow, j * 3.72, 0.45, -0.85, 0.31, 0.65, 0.32);
+  box(block, white, j * 1.88, 3.29, -3.1, 2, 0.075, 0.38);
+  box(block, 0xf87b38, j * 2.98, 0.18, -0.89, 1, 0.36, 0.35);
+}
+for (let i = -6; i <= 6; i++) {
+  let c = i % 2 ? white : red;
+  box(block, c, i * 0.64, 3.01, -0.47, 0.64, 0.13, 1.25).rotation.x = 0.24;
+  oval(block, c, i * 0.64, 2.85, 0.125, 0.65, 0.38, 0.18);
+}
+let board = group(block, 0, 3.66, -0.27);
+board.rotation.z = -0.059;
+box(board, navy, 0, 0, 0, 5.76, 1.08, 0.21);
+label(board, "STROY SHOP", 0, 0, 0.12, 5.56, 0.93, "#182844", "#ffcf28");
+for (let j of [-1, 1]) oval(board, white, j * 2.77, 0, 0.13, 0.1, 0.1, 0.05);
+for (let i = 0; i < Sim.shops.length; i++) {
+  let [x, z, name] = Sim.shops[i],
+    c = [
+      green,
+      blue,
+      0xd65b32,
+      0x9a53df,
+      0x20bfc7,
+      0xffb923,
+      red,
+      0x2579b3,
+      0xe95f89,
+    ][i];
+  storeFront(block, x, z - 1, name.toUpperCase(), c);
+  let v = builder(game, x, z - 0.08, c, [white, yellow, red][i % 3]);
+  vendors.push(v);
+  for (let j of [-1, 1]) {
+    for (let k = 0; k < 2; k++)
+      parcel(block, x + j * 2.55, 0.4 + k * 0.78, z + 0.42, k ? c : 0xcf8d46);
+    box(block, wood, x + j * 1.6, 0.45, z + 0.13, 0.88, 0.9, 0.67);
+    for (let h = 0; h < 3; h++)
+      box(
+        block,
+        h == 1 ? yellow : c,
+        x + j * 1.6,
+        1.07 + h * 0.33,
+        z + 0.13,
+        0.54,
+        0.31,
+        0.54,
+        cyl,
+      );
+  }
+}
+for (let z of [20.8, 33.8]) {
+  box(block, 0x52627b, 0, -0.049, z, 84, 0.1, 5);
+  for (let x = -40; x <= 40; x += 4)
+    box(block, white, x, 0.009, z, 1.8, 0.012, 0.11);
+}
+for (let x of [-38, -10, 10, 38]) {
+  box(block, 0x52627b, x, -0.059, 21, 4.8, 0.1, 30);
+  for (let z = 10; z < 36; z += 3)
+    box(block, white, x, 0.008, z, 0.12, 0.012, 1.18);
+}
+for (let [x, z] of Sim.shops.slice(4))
+  box(block, 0xf0c790, x, -0.09, z - 1.7, 9, 0.17, 5.4);
+for (let x of [-35, -24, -6, 6, 24, 35]) {
+  for (let z of [2.4, 17.7, 30]) {
+    box(block, navy, x, 1.82, z, 0.12, 3.65, 0.12, cyl);
+    box(block, yellow, x, 0.41, z, 0.25, 0.82, 0.25, cyl);
+    box(block, navy, x, 3.7, z, 0.58, 0.19, 0.58);
+    box(block, white, x, 3.45, z, 0.43, 0.45, 0.43);
+    shade(block, x, z, 1, 0.5);
+  }
+}
+for (let x = -36; x <= 36; x += 4) {
+  let h = 4 + ((x * x) % 7);
+  box(
+    block,
+    [0xf29274, 0x77c1da, 0xffc041][Math.abs(x / 4) % 3],
+    x,
+    h / 2,
+    43,
+    3.85,
+    h,
+    6,
+  );
+  for (let y = 1; y < h; y += 1.8)
+    for (let j of [-1, 1]) box(block, 0x386a86, x + j, y, 39.96, 1, 1, 0.1);
+  for (let z of [10, 38])
+    if (Math.abs(x) !== 8 && Math.abs(x) !== 12) {
+      box(block, wood, x, 1.16, z, 0.45, 2.5, 0.45, cyl);
+      box(block, green, x, 2.73, z, 2.8, 3.25, 2.7, leaf);
+      box(block, 0x80c933, x + 0.35, 3.35, z, 2.4, 2.4, 2.5, leaf);
+      shade(block, x, z, 3, 1.9);
+    }
+}
+for (let j = -3; j <= 3; j++)
+  box(block, white, j * 0.56, 0.016, 5.85, 0.32, 0.02, 4.8);
+
 let customer = builder(game, 2, 0, 0xa94082, 0xfa97c4);
 let avatars = colors.map((c, i) => {
   let a = builder(game, 0, 0, c, [yellow, red, green, white][i]);
@@ -341,6 +450,7 @@ function batch(root) {
   }
 }
 batch(town);
+batch(block);
 let s = null,
   me = 0,
   code = "",
@@ -399,25 +509,107 @@ function localMenu() {
         .join(""),
   );
 }
-function onlineMenu() {
-  modal(
-    "Onlayn xona",
-    location.protocol == "file:"
-      ? "<p>Onlayn o‘yin uchun loyiha papkasida <b>node server.js</b> buyrug‘ini ishga tushiring va http://localhost:3000 ni oching.</p>"
-      : '<p>Do‘stlaringiz bilan bir xil 4–10 belgili kod kiriting. Xona avtomatik ochiladi.</p><input id=roomcode maxlength=10 placeholder="Masalan, USTA24"><button class=play onclick="connect()">Kirish</button>',
-  );
+let identity = null,
+  lobby = "",
+  pending = null,
+  busy = false;
+const randomCode = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(4)), (x) =>
+    x.toString(16).padStart(2, "0"),
+  )
+    .join("")
+    .toUpperCase();
+async function request(data) {
+  let r = await fetch("/sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+    signal: AbortSignal.timeout(8500),
+  });
+  if (!r.ok) throw Error("Server javob bermadi");
+  let out = await r.json();
+  if (out.error) throw Error(out.error);
+  return out;
 }
-function connect() {
-  let c = $("roomcode").value.toUpperCase().trim();
-  if (/^[A-Z0-9]{4,10}$/.test(c)) start(1, c);
-  else $("roomcode").placeholder = "4–10 ta lotin harfi yoki raqam";
+async function onlineMenu() {
+  if (location.protocol === "file:")
+    return modal(
+      "Do‘stlar",
+      "<p>Jamoa uchun saytga kiring yoki Node serverini ishga tushiring.</p>",
+    );
+  lobby = code || lobby || randomCode();
+  modal(
+    "Jamoa • 1–4",
+    '<p>Do‘stingiz ham shu oynani ochsin. Uning ID sini kiriting.</p><div class=idbox id=myid>Ulanmoqda…</div><input placeholder="Do‘st ID si" id=friendid maxlength=8 autocomplete=off><button id=sendInvite onclick="invite()" disabled>Taklif qilish</button><div id=inbox></div><p id=status></p>' +
+      (code
+        ? ""
+        : '<button class=play onclick="start(1,lobby)">Xonaga kirish</button>'),
+  );
+  await listen();
+}
+async function listen() {
+  if (busy || !panel.open || !$("myid")) return;
+  busy = true;
+  try {
+    identity ??=
+      JSON.parse(sessionStorage.getItem("stroyId") || "null") ||
+      (await request({ op: "register" }));
+    sessionStorage.setItem("stroyId", JSON.stringify(identity));
+    let r = await request({ ...identity, op: "poll" });
+    if (!$("myid")) return;
+    $("myid").textContent = "Mening ID • " + identity.id;
+    $("sendInvite").disabled = false;
+    pending = r.invite;
+    $("inbox").innerHTML = pending
+      ? "<p>" +
+        pending.from +
+        ' sizni taklif qildi</p><button class=play onclick="answer(true)">Qabul qilish</button><button onclick="answer(false)">Rad etish</button>'
+      : "";
+  } catch (e) {
+    if (e.message === "ID eskirgan") {
+      identity = null;
+      sessionStorage.removeItem("stroyId");
+    }
+    if ($("status")) $("status").textContent = e.message;
+  } finally {
+    busy = false;
+  }
+}
+setInterval(listen, 2600);
+async function invite() {
+  try {
+    await request({
+      ...identity,
+      op: "invite",
+      code: lobby,
+      target: $("friendid").value.trim().toUpperCase(),
+    });
+    if ($("status"))
+      $("status").textContent = code
+        ? "Taklif yuborildi!"
+        : "Taklif yuborildi. Xonaga kiring.";
+  } catch (e) {
+    if ($("status")) $("status").textContent = e.message;
+  }
+}
+async function answer(yes) {
+  let c = pending?.code;
+  if (!c) return;
+  pending = null;
+  $("inbox").textContent = "";
+  request({ ...identity, op: "clear" }).catch(() => {});
+  if (yes) {
+    lobby = c;
+    start(1, c);
+  }
 }
 function help() {
   modal(
     "Birinchi savdo",
-    "<p>Chapdagi Bozorga boring. Savdolashib bo‘yoq oling. Stroy Shop kassasida chek chiqaring va o‘ngdagi tokchaga qo‘ying. Xaridor 5 soniyada keladi.</p><p>WASD yoki joystick bilan yuring. E — ushlash, chek va joylash. Q — qo‘yib yuborish. R — transport. F — raqs. 1–4 — faol o‘yinchi.</p><p>Ikki kishi arava yonida R ni bosadi. Birinchi ushlagan boshqaradi. Yaqinda yuk bilan R bosilsa, yuk ortiladi. Avval aravani qo‘yib yuboring, keyin R bilan yukni oling. Og‘ir yuk uchun sheriklar E ni bossin.</p>",
+    "<p>WASD bilan yuring. Sichqoncha yoki barmoq bilan ekranni surib atrofga qarang. Aylanish uchun ← → ham ishlaydi.</p><p>Xaritadan bozorni tanlang. Sotuvchiga yaqinlashib savdolashing. Yukni kassada E bilan ro‘yxatga oling va tokchada yana E ni bosing.</p><p>R — arava yoki yukni ortish. Q — qo‘yib yuborish. Tushirish uchun «Yukni olish» tugmasi. F — raqs. M — xarita. Onlayn rejimda har kim o‘z qahramonini boshqaradi.</p>",
   );
 }
+
 function exitMenu() {
   modal(
     "Menyu",
@@ -434,6 +626,7 @@ function chat() {
 function home() {
   epoch++;
   s = null;
+  lobby = "";
   code = "";
   panel.close();
   $("menu").hidden = $("tools").hidden = $("version").hidden = false;
@@ -445,6 +638,13 @@ function start(n, c = "") {
   panel.close();
   localCount = n;
   prev = "";
+  yaw = 0;
+  pitch = 0.015;
+  goal = 0;
+  introUntil = performance.now() + 8500;
+  $("actions").innerHTML = "";
+  $("teamBtn").hidden = !c;
+  cam.position.set(-0.35, 1.73, 4.8);
   me = 0;
   queue = [];
   code = c;
@@ -491,6 +691,7 @@ onkeydown = (e) => {
     if (e.code == "Enter") start(1);
     return;
   }
+  if (e.code === "KeyM") return route();
   if (e.code == "Escape") return exitMenu();
   if (!code && s.ps[+e.key - 1]) me = +e.key - 1;
   keys[e.code] = 1;
@@ -504,15 +705,134 @@ onblur = () => {
   keys = {};
   joy = [0, 0];
 };
+let yaw = 0,
+  pitch = 0.015,
+  goal = 0,
+  introUntil = 0,
+  drag = null;
+const canvas = R.domElement;
+canvas.style.touchAction = "none";
+canvas.onpointerdown = (e) => {
+  if (!s || panel.open) return;
+  canvas.setPointerCapture(e.pointerId);
+  drag = [e.clientX, e.clientY, e.pointerId];
+};
+canvas.onpointermove = (e) => {
+  if (!drag || drag[2] !== e.pointerId || !s) return;
+  yaw -= (e.clientX - drag[0]) * 0.006;
+  pitch = Math.max(-1.1, Math.min(0.95, pitch - (e.clientY - drag[1]) * 0.005));
+  drag = [e.clientX, e.clientY, e.pointerId];
+};
+canvas.onlostpointercapture = () => (drag = null);
 function input(i) {
   if (panel.open) return [0, 0];
   let b = binds[code ? 0 : i],
-    k = (j) => keys[b[j]] || 0;
+    k = (j) => keys[b[j]] || 0,
+    x = k(3) - k(1) + (i === me ? joy[0] : 0),
+    z = k(2) - k(0) + (i === me ? joy[1] : 0),
+    angle = i === me ? yaw : 0;
   return [
-    k(3) - k(1) + (i == me ? joy[0] : 0),
-    k(2) - k(0) + (i == me ? joy[1] : 0),
+    x * Math.cos(angle) + z * Math.sin(angle),
+    z * Math.cos(angle) - x * Math.sin(angle),
+    Math.PI + angle,
   ];
 }
+function route() {
+  let p = s.ps[me];
+  modal(
+    "Shahar xaritasi",
+    [...Sim.shops, [0, -1, "Stroy Shop"], [s.cart.x, s.cart.z, "Arava"]]
+      .map(
+        ([x, z, name], i) =>
+          '<button class=route onclick="goal=' +
+          i +
+          ';panel.close()">' +
+          name +
+          " · " +
+          Math.round(Math.hypot(p.x - x, p.z - z)) +
+          " m<small>" +
+          (Sim.inventory[i]?.map((g) => Sim.goods[g][0]).join(" · ") || "") +
+          "</small></button>",
+      )
+      .join(""),
+  );
+}
+function fp(p, a, t, dt) {
+  if (!panel.open && localCount === 1)
+    yaw += ((keys.ArrowLeft || 0) - (keys.ArrowRight || 0)) * dt * 2.2;
+  let walk = Math.hypot(...input(me).slice(0, 2)) > 0.05;
+  let bob = walk ? 0.038 * Math.sin(t * 11) : 0;
+  let dance = p.dance > s.t;
+  let ease = code ? Math.min(1, dt * 15) : 1;
+  cam.position.x += (p.x - cam.position.x) * ease;
+  cam.position.z += (p.z - cam.position.z) * ease;
+  cam.position.y =
+    (s.car && s.car === a ? 2.16 : 1.73) +
+    bob +
+    (dance ? 0.18 * Math.abs(Math.sin(t * 8)) : 0);
+  cam.rotation.set(pitch, yaw, dance ? 0.11 * Math.sin(t * 9) : 0, "YXZ");
+  cam.updateMatrixWorld();
+  hand.visible = true;
+  hand.position.y = (a?.g != null ? -0.38 : -0.01) + bob * 0.55;
+  hand.rotation.z = dance ? 0.36 * Math.cos(t * 8) : bob * 0.52;
+  pack.visible = a?.g != null;
+  for (let j = 0; j < 2; j++) {
+    let arm = hand.children[j];
+    arm.position.y = pack.visible ? 0.04 : dance ? -0.15 : -0.36;
+    arm.position.x = (j ? 1 : -1) * Math.min(0.34, cam.aspect * 0.32);
+  }
+  guide.limbs[1].rotation.z = -2.2 + 0.32 * Math.sin(t * 5);
+  guide.rotation.y = Math.atan2(p.x + 1.55, p.z - 1.13);
+  let m = Sim.market(p),
+    el = $("offer");
+  el.hidden = true;
+  if (m >= 0) {
+    let v = vendors[m];
+    v.rotation.y = Math.atan2(p.x - v.position.x, p.z - v.position.z);
+    let point = new T.Vector3(v.position.x, 2.49, v.position.z).project(cam);
+    if (point.z < 1 && point.z > 0 && Math.abs(point.x) < 1) {
+      el.hidden = false;
+      el.style.left =
+        Math.min(
+          innerWidth - 100,
+          Math.max(100, ((1 + point.x) * innerWidth) / 2),
+        ) + "px";
+      el.style.top = Math.max(105, ((1 - point.y) * innerHeight) / 2) + "px";
+      el.textContent =
+        [
+          "Usta • Savdolashamizmi?",
+          "Mayli, 5% arzon!",
+          "10% ga tushiraman!",
+          "15% • Oxirgi narx!",
+        ][p.deal] +
+        "\n" +
+        Sim.inventory[m]
+          .map(
+            (g) =>
+              Sim.goods[g][0] +
+              " $" +
+              Math.round(Sim.goods[g][1] * (1 - p.deal * 0.05)),
+          )
+          .join(" · ");
+    }
+  }
+  let dest =
+    a?.g != null
+      ? a.check
+        ? [2, -4, "Tokcha"]
+        : [-2, -4, "Kassa"]
+      : Sim.shops[goal] ||
+        (goal === 9 ? [0, -1, "Stroy Shop"] : [s.cart.x, s.cart.z, "Arava"]);
+  let [x, z, title] = dest,
+    dx = x - p.x,
+    dz = z - p.z;
+  $("needle").style.transform =
+    "rotate(" + (Math.atan2(dx, -dz) + yaw) + "rad)";
+  $("way").textContent = title + " · " + Math.round(Math.hypot(dx, dz)) + " m";
+  $("dialogue").hidden = performance.now() > introUntil || walk || !!a;
+  if (walk || a) introUntil = 0;
+}
+
 let pad = $("pad");
 pad.onpointerdown = (e) => {
   pad.setPointerCapture(e.pointerId);
@@ -552,7 +872,7 @@ async function sync(id) {
     s = a.s;
     me = a.i;
     token = a.token;
-    setTimeout(() => sync(id), 42);
+    setTimeout(() => sync(id), 85);
   } catch (e) {
     if (epoch == id) {
       home();
@@ -574,10 +894,7 @@ function ui(p, a) {
           t +
           "</button>",
       );
-  let target =
-    m < 0
-      ? "← Bozor · 12 m    |    Ombor →    |    Zavod →"
-      : "Savdogar • " + Sim.shops[m][2];
+  let target = m < 0 ? "" : Sim.shops[m][2];
   if (a) {
     target =
       a.team.length +
@@ -593,7 +910,7 @@ function ui(p, a) {
     add("drop", "Qo‘yib yuborish");
   } else {
     if (m >= 0) {
-      for (let g of [[0, 1], [2, 3], [4]][m]) {
+      for (let g of Sim.inventory[m]) {
         let [name, price] = Sim.goods[g];
         add(
           "buy" + g,
@@ -601,7 +918,7 @@ function ui(p, a) {
             " $" +
             Math.round(price * (1 - p.deal * 0.05)) +
             " · " +
-            (g == 4 ? 1 : g + 1) +
+            Sim.weight[g] +
             " kishi",
         );
       }
@@ -613,27 +930,26 @@ function ui(p, a) {
     }
     let b = Sim.available(s, p);
     if (b && b.g != null) add("use", "Yukni ushlash");
-    if (m < 0)
-      target =
-        p.x < -5
-          ? "Stroy Shop →"
-          : p.x > 7
-            ? "← Stroy Shop   •   " +
-              (p.x < 13 ? "Ombor →" : p.x < 28 ? "Zavod →" : "← Ombor")
-            : "← Bozor  •  ↑ Stroy Shop  •  Ombor →";
   }
   let v = [s.cart, s.car].find((v) => v && Sim.dist(p, v) < 2.6);
-  if (v && a !== v)
-    add(
-      "ride",
-      a
-        ? "Ortish"
-        : v.cargo
-          ? "Yukni olish"
+  if (v && a !== v) {
+    if (!a && v.cargo) add("unload", "Yukni olish");
+    if (!a || (a.g != null && !v.cargo))
+      add(
+        "ride",
+        a
+          ? "Ortish"
           : v === s.cart
-            ? "Arava · " + v.team.length + "/2"
+            ? "Arava • " + v.team.length + "/2"
             : "Haydash",
-    );
+      );
+  }
+  if (a === s.cart)
+    target =
+      a.team.length === 1
+        ? "Arava • Yolg‘iz tortish sekin"
+        : "Arava • Ikki kishi";
+
   if (!code && localCount > 1)
     buttons.push(
       '<button onclick="me=(me+1)%localCount">P' + (me + 1) + " ⇄</button>",
@@ -657,7 +973,9 @@ function ui(p, a) {
     s.quest === 1 && Object.keys(s.ps).length === 1
       ? "2 ta savdo +$60"
       : Sim.missions[s.quest];
-  $("task").textContent = target + (mission ? "\n★ " + mission : "");
+  $("task").textContent = [target, mission ? "★ " + mission : ""]
+    .filter(Boolean)
+    .join("\n");
   $("toast").textContent = p.until > s.t ? p.msg : "";
   $("feed").textContent = s.chat.join("\n");
 }
@@ -665,6 +983,12 @@ function draw(t, dt) {
   let mobile = cam.aspect < 0.8;
   intro.visible = !s;
   game.visible = !!s;
+  hand.visible = !!s;
+  let fov = s ? (mobile ? 88 : 74) : 42;
+  if (cam.fov !== fov) {
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
+  }
   if (!s) {
     let x = mobile ? 1.25 : 1.2 - Math.min(3.1, cam.aspect * 1.69),
       d = mobile ? (8.4 / cam.aspect) * 0.85 : Math.max(10, 13 / cam.aspect);
@@ -684,13 +1008,11 @@ function draw(t, dt) {
     let p = s.ps[me],
       a = Sim.held(s, me);
     ui(p, a);
-    let dist = mobile ? 1.35 : 1;
-    cam.position.set(p.x, 12 * dist, p.z + 10 * dist);
-    cam.lookAt(p.x, 0, p.z - 1.6);
+    fp(p, a, t, dt);
     extension.visible = s.wide;
     avatars.forEach((o, i) => {
       let q = s.ps[i];
-      o.visible = !!q;
+      o.visible = !!q && i !== me;
       if (!q) return;
       let walk = Math.hypot(q.x - o.position.x, q.z - o.position.z) > 0.005,
         dance = q.dance > s.t;
@@ -725,15 +1047,17 @@ function draw(t, dt) {
       o.visible = !!v;
       if (!v) continue;
       o.position.set(v.x, 0.02, v.z);
+      o.rotation.y = -(v.yaw || 0);
       if (v.cargo) place(v.x, 1, v.z - 0.32);
     }
     for (let l of s.loads)
-      place(
-        l.x,
-        l.team.length ? 1.13 : 0.42,
-        l.z + (l.n == 1 ? 0.58 : 0),
-        l.n == 1 ? 1 : 1.65,
-      );
+      if (!l.team.includes(me))
+        place(
+          l.x,
+          l.team.length ? 1.13 : 0.42,
+          l.z + (l.n == 1 ? 0.58 : 0),
+          l.n == 1 ? 1 : 1.65,
+        );
     s.shelf.forEach((l, i) =>
       place(
         (i < 4 ? 2 : 6) + (i % 2 ? 0.55 : -0.55),
@@ -780,3 +1104,168 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 frame(0);
+function renderer() {
+  const domElement = document.createElement("canvas");
+  const gl =
+    domElement.getContext("webgl2", { antialias: true }) ||
+    domElement.getContext("webgl", { antialias: true });
+  if (gl)
+    return new T.WebGLRenderer({
+      canvas: domElement,
+      context: gl,
+      antialias: true,
+    });
+  const ctx = domElement.getContext("2d"),
+    mat = new T.Matrix4(),
+    instance = new T.Matrix4(),
+    mv = new T.Matrix4();
+  let lastPaint = -100;
+  return {
+    domElement,
+    setPixelRatio() {},
+    setSize(w, h) {
+      domElement.width = w;
+      domElement.height = h;
+    },
+    render(scene, camera) {
+      let now = performance.now();
+      if (now - lastPaint < 40) return;
+      lastPaint = now;
+      scene.updateMatrixWorld();
+      camera.updateMatrixWorld();
+      const W = domElement.width,
+        H = domElement.height,
+        f = H * 0.5 * camera.projectionMatrix.elements[5];
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#59cfff");
+      sky.addColorStop(0.58, "#e1fbff");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+      const drawList = [];
+      function projectMesh(o, m) {
+        mv.multiplyMatrices(camera.matrixWorldInverse, m);
+        let e = mv.elements,
+          d = -e[14],
+          w = Math.hypot(e[0], e[1], e[2]),
+          h = Math.hypot(e[4], e[5], e[6]),
+          z = Math.hypot(e[8], e[9], e[10]),
+          rad = (w + h + z) * 0.55;
+        if (
+          d + rad < 0.08 ||
+          d > 51 ||
+          Math.abs(e[12]) > (W * d) / (2 * f) + rad * 2 ||
+          Math.abs(e[13]) > (H * d) / (2 * f) + rad * 2
+        )
+          return;
+        let color = o.material.color,
+          tex = o.material.map?.image;
+        let floor = m.elements[13] < 0.05 && h < 0.4;
+        if (o.geometry !== cube && !tex && d > 0.06) {
+          let x = W / 2 + (f * e[12]) / d,
+            y = H / 2 - (f * e[13]) / d,
+            rx = Math.max(0.6, (f * Math.hypot(e[0], e[4], e[8]) * 0.5) / d),
+            ry = Math.max(0.5, (f * Math.hypot(e[1], e[5], e[9]) * 0.5) / d);
+          drawList.push([
+            floor ? 55 : d - z * 0.3,
+            () => {
+              ctx.fillStyle =
+                o.material === shadow ? "#27204444" : color.getStyle();
+              ctx.beginPath();
+              ctx.ellipse(x, y, rx, ry, 0, 0, 6.29);
+              ctx.fill();
+            },
+          ]);
+          return;
+        }
+        let pt = [];
+        for (let i = 0; i < 8; i++) {
+          let a = i & 1 ? 0.5 : -0.5,
+            b = i & 2 ? 0.5 : -0.5,
+            c = tex ? 0 : i & 4 ? 0.5 : -0.5;
+          pt.push([
+            e[12] + a * e[0] + b * e[4] + c * e[8],
+            e[13] + a * e[1] + b * e[5] + c * e[9],
+            d - a * e[2] - b * e[6] - c * e[10],
+          ]);
+        }
+        let faces = tex
+          ? [[2, 3, 1, 0]]
+          : floor
+            ? [[2, 3, 7, 6]]
+            : [
+                [2, 3, 7, 6],
+                [4, 5, 7, 6],
+                [0, 2, 3, 1],
+                [1, 3, 7, 5],
+                [0, 4, 6, 2],
+                [0, 1, 5, 4],
+              ];
+        faces.forEach((face, k) => {
+          let pts = [];
+          for (let j = 0; j < 4; j++) {
+            let a = pt[face[j]],
+              b = pt[face[(j + 1) % 4]];
+            if (a[2] > 0.08) pts.push(a);
+            if (a[2] > 0.08 != b[2] > 0.08) {
+              let t = (0.08 - a[2]) / (b[2] - a[2]);
+              pts.push([
+                a[0] + t * (b[0] - a[0]),
+                a[1] + t * (b[1] - a[1]),
+                0.08,
+              ]);
+            }
+          }
+          if (pts.length < 3) return;
+          let xy = pts.map(([x, y, l]) => [
+            W / 2 + (x * f) / l,
+            H / 2 - (y * f) / l,
+          ]);
+          let depth = pts.reduce((v, q) => v + q[2], 0) / pts.length;
+          drawList.push([
+            floor ? 80 - m.elements[13] - h * 0.5 : depth - (tex ? 0.08 : 0),
+            () => {
+              if (tex) {
+                let [a, b, , c] = xy;
+                if (!c) return;
+                ctx.save();
+                ctx.transform(
+                  (b[0] - a[0]) / tex.width,
+                  (b[1] - a[1]) / tex.width,
+                  (c[0] - a[0]) / tex.height,
+                  (c[1] - a[1]) / tex.height,
+                  ...a,
+                );
+                ctx.drawImage(tex, 0, 0);
+                ctx.restore();
+                return;
+              }
+              ctx.fillStyle =
+                k === 0
+                  ? color.getStyle()
+                  : color
+                      .clone()
+                      .multiplyScalar(k < 3 ? 0.88 : 0.62)
+                      .getStyle();
+              ctx.beginPath();
+              for (let point of xy) ctx.lineTo(...point);
+              ctx.closePath();
+              ctx.fill();
+            },
+          ]);
+        });
+      }
+      scene.traverseVisible((o) => {
+        if (!o.isMesh) return;
+        if (o.isInstancedMesh) {
+          for (let i = 0; i < o.count; i++) {
+            o.getMatrixAt(i, instance);
+            mat.multiplyMatrices(o.matrixWorld, instance);
+            projectMesh(o, mat);
+          }
+        } else projectMesh(o, o.matrixWorld);
+      });
+      drawList.sort((a, b) => b[0] - a[0]);
+      for (let entry of drawList) entry[1]();
+    },
+  };
+}

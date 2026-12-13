@@ -18,7 +18,9 @@ for (let g = 0; g < 4; g++) {
     for (let k = 0; k < 150 && Math.abs(load.x - x) > 0.16; k++)
       S.tick(s, [[Math.sign(x - load.x), 0]], 0.05);
   }
+  while (load.z < 0) S.tick(s, [[0, 1]], 0.05);
   go(-2);
+  while (load.z > -4) S.tick(s, [[0, -1]], 0.05);
   S.act(s, 0, "use");
   assert(load.check);
   go(2);
@@ -48,6 +50,9 @@ if (process.argv.includes("--online"))
     assert((await post()).error);
     clients.sort((a, b) => a.i - b.i);
     let [a, b, c, d] = clients.map((x) => x.token);
+    await post(d, [0, -1]);
+    await post(c, [0, -1]);
+    await new Promise((r) => setTimeout(r, 520));
     await post(d, [1, 0], ["ride"]);
     await post(c, [], ["ride"]);
     await post(a, [], ["chat:salom"]);
@@ -57,4 +62,50 @@ if (process.argv.includes("--online"))
     assert(s.cart.x > 3);
     assert(s.chat[0].includes("salom"));
     console.log("4 clients, room capacity, cart and chat passed");
+  })();
+{
+  const s = S.init();
+  S.join(s, 0);
+  S.join(s, 1);
+  const v = s.cart;
+  Object.assign(s.ps[0], { x: v.x, z: v.z });
+  S.act(s, 0, "ride");
+  let x = v.x;
+  S.tick(s, [[1, 0, Math.PI]], 0.1);
+  let solo = v.x - x;
+  assert(solo > 0);
+  Object.assign(s.ps[1], { x: v.x, z: v.z });
+  S.act(s, 1, "ride");
+  x = v.x;
+  S.tick(s, [[1, 0, Math.PI]], 0.1);
+  assert(v.x - x > solo * 2);
+  assert.equal(S.shops.length, 9);
+  console.log("Cart speed and nine locations passed");
+}
+if (process.argv.includes("--online"))
+  (async () => {
+    const call = async (data) =>
+      (
+        await fetch(
+          "http://127.0.0.1:" + (process.env.PORT || 3000) + "/sync",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          },
+        )
+      ).json();
+    let a = await call({ op: "register" }),
+      b = await call({ op: "register" });
+    let code = a.id;
+    assert((await call({ ...a, op: "invite", target: b.id, code })).ok);
+    let msg = (await call({ ...b, op: "poll" })).invite;
+    assert.equal(msg.from, a.id);
+    let p = await call({ code }),
+      q = await call({ code: msg.code });
+    assert.notEqual(p.i, q.i);
+    assert.notEqual(p.token, q.token);
+    await call({ ...b, op: "clear" });
+    assert.equal((await call({ ...b, op: "poll" })).invite, null);
+    console.log("Invite delivery, separate avatars and dismissal passed");
   })();
