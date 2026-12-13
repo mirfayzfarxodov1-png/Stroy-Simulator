@@ -312,12 +312,12 @@ function roadEvent(p, t) {
   fractured.visible = h?.kind === 0;
   stone.visible = h?.kind === 1;
   river.visible = h?.kind === 2;
-  if (!h) return;
+  if (!h || h.kind === 3) return;
   let root = [fractured, stone, river][h.kind];
   root.position.z = h.z;
   root.position.y = -0.35 * Math.max(0, 1 - (s.t - h.at) * 2);
   if (h.kind === 1) {
-    stone.position.x = 2.6 * Math.sin(s.t * 1.7);
+    stone.position.x = 2.6 * Math.sin((s.t - h.at) * 1.7);
     rocks.rotation.z = -stone.position.x;
   } else {
     bridge.position.x = h.x;

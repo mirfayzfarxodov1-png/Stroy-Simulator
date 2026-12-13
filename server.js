@@ -31,6 +31,9 @@ http
         "shift.js",
         "parametric.js",
         "shop.js",
+        "tracks.js",
+        "atmosphere.js",
+        "terrain.js",
         "three.min.js",
         "style.css",
       ].includes(path)

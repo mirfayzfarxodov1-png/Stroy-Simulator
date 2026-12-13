@@ -1,4 +1,4 @@
-# Stroy Simulator 0.5
+# Stroy Simulator 0.6
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. 3D sahna Three.js yordamida kodda quriladi. WebGL bo‘lmasa, yengil Canvas rejimi ishga tushadi.
 
@@ -47,3 +47,13 @@ Kassa yonidagi xaridlar orqali mototsikl ($350) yoki pikap ($700) oling. R bilan
 Kassadagi «Xaridlar» bo‘limida zalni $550 ga kengaytiring. Ikkita kuzatuv kamerasi $110, televizor $160 turadi. Ikkalasi o‘rnatilgach kassada «Kameralarni ko‘rish» orqali rakursni almashtirish mumkin. Tovarni olib qochayotgan xaridorni uning yonida yoki kuzatuv ekranidan to‘xtating. Aks holda tovar yo‘qoladi. Kameralar faqat o‘yin sahnasini ko‘rsatadi.
 
 ParametricGeometry moduli Three.js r160 dan moslashtirilgan. Litsenziya THREE-LICENSE.txt faylida.
+
+## Girdob va ovozlar
+
+Arava yoki unga ulangan transport bilan yo‘lga chiqqaningizda yangi hodisa sifatida girdob ham chiqishi mumkin. U 24 metr ichidagi o‘yinchilarni va aravani tortadi, 13 soniyadan so‘ng tarqaladi. Tosh parchalanganda qisqa muddat yo‘l ochiladi.
+
+Savdogar haqoratga tanbeh, kinoya, turtki yoki telefon qo‘ng‘irog‘i bilan javob qaytaradi. Urilsa patrul chaqiradi. Reaksiya barcha o‘yinchilarda bir xil. Dialoglar o‘zbekcha matn sifatida chiqadi.
+
+Menyuda «Ovoz sozlamalari» orqali musiqa va effektlarni alohida boshqaring. «Ustalar ko‘chasi» va «Girdob» instrumental kuylari FluidSynth va TimGM6mb yordamida yozildi. Ovoz effektlari sounds-for-focus 0.1.0 to‘plamidagi shamol, gulxan, suv, yomg‘ir, shag‘al, qurilish, do‘kon, sirena, qog‘oz va klaviatura yozuvlaridan aralashtirildi. AUDIO-LICENSE.txt faylida manba litsenziyasi bor. Ovozlar tracks.js ichida, alohida tarmoq so‘rovi talab qilinmaydi.
+
+Tosh geometriyasi Three.js ConvexGeometry va ConvexHull orqali quriladi. Asfalt, lava va tosh teksturalari simplex-noise orqali hisoblanadi. Litsenziyalar THREE-LICENSE.txt va NOISE-LICENSE.txt fayllarida.

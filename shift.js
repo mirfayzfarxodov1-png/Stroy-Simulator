@@ -19,7 +19,11 @@ for (let i = 0; i < 7; i++) {
   flash.material = new T.MeshBasicMaterial({ color: 0xe4f4ff });
 }
 function updateWeather(t, dt) {
-  const foggy = s && (s.weather || jobOf(Sim.held(s, me))?.kind === 1);
+  const foggy =
+    s &&
+    (s.weather ||
+      (s.hazard?.kind === 3 && Math.abs(s.ps[me].z - s.hazard.z) < 26) ||
+      jobOf(Sim.held(s, me))?.kind === 1);
   const rain = foggy ? 1 : 0,
     night = s?.night ? 1 : 0;
   const sunset = s && !night ? Math.max(0, (s.t - s.dawn - 200) / 40) : 0;

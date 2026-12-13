@@ -56,46 +56,6 @@ function gestures() {
       .join(""),
   );
 }
-let beat = 0,
-  loop;
-function music() {
-  if (!window.AudioContext) return;
-  audio ??= new AudioContext();
-  audio.resume();
-  if (loop) return;
-  function note(n, d, g, type = "triangle") {
-    let osc = audio.createOscillator(),
-      vol = audio.createGain(),
-      time = audio.currentTime;
-    osc.type = type;
-    osc.frequency.value = 440 * Math.pow(2, (n - 69) / 12);
-    osc.connect(vol);
-    vol.connect(audio.destination);
-    vol.gain.setValueAtTime(0.0001, time);
-    vol.gain.exponentialRampToValueAtTime(g, time + 0.014);
-    vol.gain.exponentialRampToValueAtTime(0.0001, time + d);
-    osc.start(time);
-    osc.stop(time + d + 0.03);
-  }
-  loop = setInterval(() => {
-    if (mute || document.hidden) return;
-    let n = beat++ % 64,
-      root = [45, 41, 48, 43][Math.floor(n / 16)],
-      dancing = s && s.ps[me]?.dance > s.t;
-    if (n % 4 === 0) note(root - 12, 0.53, 0.095, "sine");
-    if (n % 8 === 4) note(51, 0.11, 0.07, "triangle");
-    if (n % 2 === 0 || dancing)
-      note(
-        root +
-          [12, 19, 24, 19, 15, 24, 27, 19][(n >> 1) % 8] +
-          (n % 2 ? 12 : 0),
-        0.28,
-        dancing ? 0.067 : 0.032,
-      );
-    if (n % 4 === 2) note(94, 0.043, 0.008, "square");
-  }, 145);
-}
-document.addEventListener("pointerdown", music, { once: true });
 const lessons = [
   "",
   "Bosh ko‘cha orqangda. M ni bosib manzil tanla. Kompas yo‘lni ko‘rsatadi.",

@@ -246,3 +246,36 @@ if (process.argv.includes("--online"))
     "Random hazards, lava crossing, CCTV, recovery and stock loss passed",
   );
 }
+{
+  const s = S.init();
+  S.join(s, 0);
+  S.join(s, 1);
+  const p = s.ps[0],
+    q = s.ps[1];
+  Object.assign(p, { x: -8, z: 8 });
+  const random = Math.random;
+  try {
+    for (let [i, type] of ["warn", "push", "call", "mock"].entries()) {
+      Math.random = () => i / 4 + 0.02;
+      p.x = -8;
+      S.act(s, 0, "insult");
+      assert.equal(s.reactions[0].type, type);
+      S.tick(s, [], 0.7);
+      if (type === "push") assert(p.x > -7);
+      if (type === "call") assert(p.police);
+      S.tick(s, [], 4.1);
+      assert(!s.reactions[0]);
+    }
+  } finally {
+    Math.random = random;
+  }
+  delete p.police;
+  Object.assign(p, { x: 0, z: 40 });
+  Object.assign(q, { x: 0, z: 7 });
+  s.hazard = { kind: 3, at: s.t, x: 1, z: 54 };
+  for (let i = 0; i < 35; i++) S.tick(s, [], 0.05);
+  assert(p.z > 41 && q.z === 7);
+  for (let i = 0; i < 240; i++) S.tick(s, [], 0.05);
+  assert(!s.hazard);
+  console.log("Four vendor reactions, ranged wind and vortex expiry passed");
+}

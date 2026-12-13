@@ -86,6 +86,7 @@ const Sim = (() => {
       chapter: 0,
       trip: 0,
       hit: {},
+      reactions: {},
       wide: false,
       ps: {},
       loads: [],
@@ -380,8 +381,8 @@ const Sim = (() => {
       if (dest < 7 || dest > 207) return;
       let kind =
         s.prevKind == null
-          ? Math.floor(Math.random() * 3)
-          : (s.prevKind + 1 + Math.floor(Math.random() * 2)) % 3;
+          ? Math.floor(Math.random() * 4)
+          : (s.prevKind + 1 + Math.floor(Math.random() * 3)) % 4;
       s.prevKind = kind;
       s.hazard = {
         kind,
@@ -484,18 +485,32 @@ const Sim = (() => {
       p.lessonEnd = s.t + 7;
       return;
     }
-    if (m >= 0 && k === "insult") {
+    if (m >= 0 && (k === "insult" || (k === "hit" && !a))) {
+      const hit = k === "hit",
+        before = (s.reactions ??= {})[m];
+      if (before && s.t - before.at < 2.6 && !hit)
+        return tell("Usta hali jahldan tushmadi");
+      if (hit && p.punch > s.t) return;
+      let type = hit
+        ? "call"
+        : ["warn", "push", "call", "mock"][Math.floor(Math.random() * 4)];
+      if (!hit && type === before?.type)
+        type = type === "warn" ? "mock" : "warn";
+      if (hit) {
+        p.punch = s.t + 0.5;
+        s.hit[m] = s.t + 0.65;
+      }
+      const line = {
+        warn: "Avval muomala, keyin savdo!",
+        push: "Hoy, nariroq tur!",
+        call: "Alo, patrulmi? Do‘konimga keling!",
+        mock: "Chegirma so‘rashni kim o‘rgatgan?",
+      }[type];
+      s.reactions[m] = { type, at: s.t, target: i, line };
+      if (type === "call" && !p.police) p.police = { at: s.t + 10, x: 0, z: 0 };
       p.deal = 0;
-      p.angry = s.t + 6;
-      return tell("Usta: «O‘zing ol, la’nati!» • Chegirma bekor");
-    }
-    if (m >= 0 && k === "hit" && !a && !(p.punch > s.t)) {
-      p.punch = s.t + 0.5;
-      s.hit[m] = s.t + 0.65;
-      p.deal = 0;
-      p.angry = s.t + 10;
-      if (!p.police) p.police = { at: s.t + 10, x: 0, z: 0 };
-      return tell("Savdogar politsiyani chaqirdi!");
+      p.angry = s.t + (hit ? 10 : 6);
+      return tell(line);
     }
     if (k.startsWith("chat:")) {
       s.chat.push(p.name + " • " + k.slice(5, 85));
@@ -633,7 +648,29 @@ const Sim = (() => {
   }
   function tick(s, inputs, dt) {
     s.t += dt;
+    s.reactions ??= {};
     shift(s, dt);
+    if (s.hazard?.kind === 3 && s.t - s.hazard.at > 13) {
+      s.hazard = null;
+      s.retryAt = s.t + 4;
+    }
+    for (const [id, r] of Object.entries(s.reactions)) {
+      const age = s.t - r.at,
+        q = s.ps[r.target];
+      if (age >= 4.6 || !q) {
+        delete s.reactions[id];
+        continue;
+      }
+      if (r.type === "push" && age >= 0.65 && !r.done) {
+        r.done = true;
+        const [x, z] = shops[id];
+        if (!held(s, r.target) && near(q, x, z)) {
+          q.x -= Math.sign(x) * 1.6;
+          q.bump = s.t;
+          say(s, q, "Usta sizni chetga surdi!");
+        }
+      }
+    }
     s.weather = s.night
       ? 0
       : [0, 1, 0, 2, 0, 3][Math.floor((s.t - s.dawn) / 32) % 6];
@@ -719,6 +756,19 @@ const Sim = (() => {
         speed *= 0.55;
         x += 0.68 * Math.sin(s.t * 2);
       }
+      let driftX = 0,
+        driftZ = 0;
+      if (h?.kind === 3 && o.z > 3) {
+        const dx = h.x - o.x,
+          dz = h.z - o.z,
+          r = Math.max(1, Math.hypot(dx, dz));
+        const pull =
+          Math.max(0, 1 - r / 24) *
+          Math.min(1, (s.t - h.at) * 0.85, Math.max(0, 13 - s.t + h.at)) *
+          (a?.model ? 2.7 : hauling ? 4.35 : 6.7);
+        driftX = (dt * pull * (dx - 0.72 * dz)) / r;
+        driftZ = (dt * pull * (dz + 0.72 * dx)) / r;
+      }
       const safe = (X, Z) =>
         !h ||
         !hauling ||
@@ -726,7 +776,8 @@ const Sim = (() => {
         (h.kind === 0
           ? Math.abs(X - h.x) < 1.08
           : h.kind === 1
-            ? Math.abs(X - 2.6 * Math.sin(s.t * 1.7)) > 1.36 ||
+            ? (s.t - h.at) % 4.8 > 3.6 ||
+              Math.abs(X - 2.6 * Math.sin((s.t - h.at) * 1.7)) > 1.36 ||
               Math.abs(Z - h.z) > 1.38
             : true);
       let valid = (X, Z) =>
@@ -745,9 +796,9 @@ const Sim = (() => {
             (X - sx) * Math.sign(sx) < 5.75,
         ) &&
         !(Z < -0.7 && Math.abs(X + 4) < 0.24);
-      let X = Math.min(9, Math.max(-9, o.x + (speed * x) / d));
+      let X = Math.min(9, Math.max(-9, o.x + driftX + (speed * x) / d));
       if (valid(X, o.z)) o.x = X;
-      let Z = Math.min(211, Math.max(-6, o.z + (speed * z) / d));
+      let Z = Math.min(211, Math.max(-6, o.z + driftZ + (speed * z) / d));
       if (valid(o.x, Z)) o.z = Z;
       else if (!safe(o.x, Z) && z && s.t >= (p.warn || 0)) {
         say(

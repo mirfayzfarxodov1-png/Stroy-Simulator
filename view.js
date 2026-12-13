@@ -621,19 +621,25 @@ let s = null,
   localCount = 1;
 function beep(freq = 520) {
   if (mute || !window.AudioContext) return;
+  if (freq < 1000) {
+    foley(freq === 780 ? "paper" : "keys", 0.21);
+    return;
+  }
   audio ??= new AudioContext();
   let o = audio.createOscillator(),
     g = audio.createGain();
   o.frequency.value = freq;
   o.connect(g);
   g.connect(audio.destination);
-  g.gain.value = 0.055;
+  g.gain.value = 0.055 * volumes.effects;
   g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.13);
   o.start();
   o.stop(audio.currentTime + 0.15);
 }
 function sound(b) {
   mute = !mute;
+  music();
+  mixLevel();
   document
     .querySelectorAll('[aria-label="Musiqa"]')
     .forEach((btn) => (btn.textContent = mute ? "×" : "♫"));
@@ -770,7 +776,7 @@ function help() {
 function exitMenu() {
   modal(
     "Menyu",
-    '<button onclick="shiftMenu()">Smena daftari</button><button onclick="storyInfo()">Kinoteatr hikoyasi</button><button onclick="help()">Boshqaruv</button><button onclick="profile()">Profil</button><p>Chiqsangiz, mahalliy o‘yin saqlanmaydi.</p><button onclick="home()">Bosh menyu</button>',
+    '<button onclick="shiftMenu()">Smena daftari</button><button onclick="mixerPanel()">Ovoz sozlamalari</button><button onclick="storyInfo()">Kinoteatr hikoyasi</button><button onclick="help()">Boshqaruv</button><button onclick="profile()">Profil</button><p>Chiqsangiz, mahalliy o‘yin saqlanmaydi.</p><button onclick="home()">Bosh menyu</button>',
   );
 }
 function chat() {
@@ -783,6 +789,7 @@ function chat() {
 function home() {
   epoch++;
   s = null;
+  mixLevel();
   lobby = "";
   code = "";
   panel.close();
@@ -1181,7 +1188,11 @@ function ui(p, a) {
   $("sales").textContent =
     s.sold +
     " savdo  /  " +
-    (s.night ? "Tun" : ["Quyosh", "Yomg‘ir", "Do‘l", "Tornado"][s.weather]);
+    (s.hazard?.kind === 3 && Math.abs(s.hazard.z - p.z) < 26
+      ? "Girdob"
+      : s.night
+        ? "Tun"
+        : ["Quyosh", "Yomg‘ir", "Do‘l", "Tornado"][s.weather]);
   let chapter = Sim.story[s.chapter];
   if (lastChapter !== s.chapter) {
     lastChapter = s.chapter;
@@ -1315,7 +1326,9 @@ function draw(t, dt) {
     for (; n < loads.length; n++) loads[n].visible = false;
     shiftView(p, a, t, dt);
     shopView(p, a, t, dt);
-    storm.visible = s.weather == 3 || jobOf(a)?.kind === 1;
+    atmosphere(p, a, t, dt);
+    storm.visible =
+      s.hazard?.kind !== 3 && (s.weather == 3 || jobOf(a)?.kind === 1);
     storm.position.set(p.x + Math.cos(t) * 4, 0, 5);
     storm.rotation.y = t * 5;
     rain.forEach((o, i) => {
@@ -1409,7 +1422,10 @@ function renderer(flat = false) {
         )
           return;
         let color = o.material.color,
-          tex = o.material.map?.image;
+          tex =
+            o.geometry.isBufferGeometry && o.geometry.type === "PlaneGeometry"
+              ? o.material.map?.image
+              : null;
         let floor = m.elements[13] < 0.05 && h < 0.4;
         if (o.geometry !== cube && o.geometry !== soft && !tex && d > 0.06) {
           let x = W / 2 + (f * e[12]) / d,
