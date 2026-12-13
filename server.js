@@ -27,6 +27,8 @@ http
         "view.js",
         "rounded.js",
         "extra.js",
+        "sky.js",
+        "shift.js",
         "three.min.js",
         "style.css",
       ].includes(path)

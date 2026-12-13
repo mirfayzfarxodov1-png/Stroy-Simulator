@@ -1,4 +1,4 @@
-# Stroy Simulator 0.3
+# Stroy Simulator 0.4
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. 3D sahna Three.js yordamida kodda quriladi. WebGL bo‘lmasa, yengil Canvas rejimi ishga tushadi.
 
@@ -28,4 +28,14 @@ Sinov uchun npm test, server ishlab turganda esa boshqa terminalda node test.js 
 
 Bo‘rondan keyin kinoteatrni ochishga yordam bering. To‘rtta buyurtma kerak. Menyudan Kinoteatr hikoyasini tanlang. Kerakli tovar sotilganda jamoa keyingi bo‘limga o‘tadi. 50 soniya ichida kassaga topshirilgan yuk uchun qo‘shimcha $25 beriladi. G imolarni ochadi, B o‘rta barmoq, V so‘kish, H savdogarga zarba. Politsiya o‘yin vaqti bo‘yicha 10 soniyadan keyin quvishni boshlaydi.
 
-Ismni profil orqali kiriting. 3D ustaxonadagi 5×5 maydonda rang tanlab 6 qavatgacha blok joylang. Model va ismlar shu brauzerda saqlanadi. Boshqa o‘yinchilar ismni ko‘radi, model esa mahalliy bezak. Musiqa birinchi bosishdan keyin boshlanadi. RoundedBoxGeometry Three.js r160 qo‘shimchasidan moslashtirilgan.
+Ismni profil orqali kiriting. Musiqa birinchi bosishdan keyin boshlanadi. Three.js r160 kutubxonasining Sky va RoundedBoxGeometry qo‘shimchalari moslashtirilgan.
+
+## Smena
+
+1. Tovarni kassada nomi bilan ro‘yxatdan o‘tkazing. Har bir qutiga EAN-8 shtrixkodi beriladi. Uni tokchaga joylang.
+2. Ekran tepasidagi «Yopiq»ni bosing. Yakka rejimda O ham ishlaydi. Do‘kon yopilganda yangi xaridor kelmaydi. Ichkarida kutayotgan xaridorning savdosini yakunlang.
+3. Tokchada so‘ralgan tovarni tanlang. Mijozga topshiring va kassaga boring. Shtrixkodni skanerlang, savdoni kassaga uring, pulni oling, tortmani oching va pulni joylang.
+4. Soatni bosib cheklarni ko‘ring. Soat 20:00 da yoki kassada smenani tugatgach, «Hisobot va taqsimot»ni bosing. Tushum hozirgi o‘yinchilar o‘rtasida teng bo‘linadi. Qoldiq bir dollardan o‘rin tartibida beriladi. Topshiriq bonuslari alohida hisoblanadi.
+5. M orqali uy maydonini belgilang. Jamoa uyi $240, karavot $80 turadi. Karavot bo‘lmasa kassada tunash mumkin. Hamma uxlashni tanlaganda yangi kun boshlanadi.
+
+Kassa yonidagi xaridlar orqali mototsikl ($350) yoki pikap ($700) oling. R bilan minib, aravaga yaqinlashing va «Aravani ulash»ni bosing. Yukni tushirish uchun avval aravani ajrating.

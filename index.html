@@ -11,15 +11,15 @@
   </head>
   <body>
     <div id="menu">
+      <div class="chapter">04 &nbsp; / &nbsp; SAVDO SIMULYATORI</div>
       <div class="logo"><strong>STROY</strong><b>SIMULATOR</b></div>
-      <div class="season">01 &nbsp; / &nbsp; USTALAR KO‘CHASI</div>
+      <div class="season">USTALAR KO‘CHASI</div>
       <div class="buttons">
         <button class="play" onclick="start(1)">
-          <i>▶︎</i> O‘ynash <em>01</em>
+          <i>▶︎</i> Smenani boshlash
         </button>
         <button onclick="onlineMenu()"><i>◎</i> Jamoa <em>1–4</em></button>
-        <button onclick="localMenu()"><i>⌨︎</i> Bitta qurilmada</button>
-        <button onclick="studio()"><i>◇</i> 3D ustaxona</button>
+        <button onclick="localMenu()"><i>⌨︎</i> Mahalliy o‘yin</button>
       </div>
     </div>
     <div id="tools">
@@ -27,8 +27,18 @@
       ><button onclick="sound(this)" aria-label="Musiqa">♫</button
       ><button onclick="help()">?</button>
     </div>
-    <div id="version">STROY &nbsp; / &nbsp; 0.3</div>
+    <div id="version">STROY &nbsp; / &nbsp; 0.4</div>
     <section id="hud" hidden>
+      <div id="timebar">
+        <button id="shifttime" onclick="shiftMenu()"></button
+        ><button id="door" onclick="act('toggle')"></button>
+      </div>
+      <div id="barcode" hidden>
+        <b id="barname"></b
+        ><canvas id="barcodeImage" width="166" height="38"></canvas
+        ><small id="bartext"></small>
+      </div>
+      <div id="order" hidden></div>
       <div id="aim"></div>
       <button id="map" onclick="route()">
         <span id="needle">▲</span><span id="way"></span>
@@ -57,7 +67,9 @@
     <script src="three.min.js"></script>
     <script src="rounded.js"></script>
     <script src="sim.js"></script>
+    <script src="sky.js"></script>
     <script src="view.js"></script>
     <script src="extra.js"></script>
+    <script src="shift.js"></script>
   </body>
 </html>

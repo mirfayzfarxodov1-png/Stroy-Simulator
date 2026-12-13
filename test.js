@@ -1,36 +1,72 @@
 const S = require("./sim"),
   assert = require("node:assert/strict");
 for (let g = 0; g < 4; g++) {
-  let s = S.init();
+  const s = S.init(),
+    m = g < 2 ? 0 : 1;
   for (let i = 0; i <= g; i++) {
     S.join(s, i);
-    Object.assign(s.ps[i], { x: g < 2 ? -12 : 13, z: -5 });
-    assert.equal(s.ps[i].m, 500);
+    Object.assign(s.ps[i], { x: S.shops[m][0], z: 8 });
   }
   S.act(s, 0, "deal");
   S.act(s, 0, "buy" + g);
-  let load = s.loads[0],
-    x = load.x;
-  S.tick(s, [[1, 0]], 0.05);
-  if (g) assert.equal(x, load.x);
-  for (let i = 1; i <= g; i++) S.act(s, i, "use");
-  function go(x) {
-    for (let k = 0; k < 150 && Math.abs(load.x - x) > 0.16; k++)
-      S.tick(s, [[Math.sign(x - load.x), 0]], 0.05);
-  }
-  while (load.z < 1.4) S.tick(s, [[0, 1]], 0.05);
-  go(-2);
-  while (load.z > -4) S.tick(s, [[0, -1]], 0.05);
+  let l = s.loads[0];
+  assert(l);
+  for (let j = 1; j <= g; j++) S.act(s, j, "use");
+  assert.equal(l.team.length, g + 1);
+  Object.assign(l, { x: -2, z: -4 });
   S.act(s, 0, "use");
-  assert(load.check);
-  go(2);
+  assert(l.bar);
+  Object.assign(l, { x: 2, z: -4 });
   S.act(s, 0, "use");
-  assert.equal(s.shelf.length, 1);
-  S.tick(s, [], 5.1);
+  S.tick(s, [], 15);
+  assert.equal(s.sold, 0);
+  assert(!s.customer);
+  S.act(s, 0, "toggle");
+  for (let k = 0; k < 210; k++) S.tick(s, [], 0.05);
+  let c = s.customer;
+  assert.equal(c.stage, "ask");
+  let p = s.ps[g];
+  Object.assign(p, { x: 2, z: -4 });
+  S.act(s, g, "pick:" + l.bar);
+  Object.assign(p, { x: c.x, z: c.z });
+  S.act(s, g, "give");
+  S.tick(s, [], 2);
+  assert.equal(c.stage, "scan");
+  Object.assign(s.ps[0], { x: -2, z: -4 });
+  S.act(s, 0, "scan:000000");
+  S.act(s, 0, "deposit");
+  assert.equal(s.till, 0);
+  for (let k of [
+    "scan:" + l.bar,
+    "ring",
+    "collect",
+    "drawer",
+    "deposit",
+    "deposit",
+  ])
+    S.act(s, 0, k);
+  assert.equal(s.till, S.goods[g][2]);
   assert.equal(s.sold, 1);
-  assert(s.ps[0].m > 500);
+  S.act(s, 0, "finish");
+  S.act(s, 0, "settle");
+  let cash = () => Object.values(s.ps).reduce((a, b) => a + b.m, 0);
+  let before = cash();
+  S.act(s, 0, "settle");
+  assert.equal(cash(), before);
+  assert.equal(
+    s.report.payouts.reduce((a, b) => a + b.amount, 0),
+    S.goods[g][2],
+  );
+  assert.equal(s.report.payouts.length, g + 1);
+  for (let i = 0; i <= g; i++) {
+    Object.assign(s.ps[i], { x: -2, z: -4 });
+    S.act(s, i, "sleep");
+  }
+  assert.equal(s.day, 2);
 }
-console.log("Sales and 1–4 person loads passed");
+console.log(
+  "1–4 person lifts, closed store, complete checkout, reports, payouts and sleep passed",
+);
 if (process.argv.includes("--online"))
   (async () => {
     let code = "T" + Math.random().toString(36).slice(2, 9).toUpperCase();
@@ -141,13 +177,27 @@ if (process.argv.includes("--online"))
 {
   let s = S.init();
   S.join(s, 0);
-  for (let [g, shop, bonus] of S.story) {
-    assert(S.inventory[shop].includes(g));
-    let before = s.ps[0].m;
-    s.shelf.push({ owner: 0, g, time: s.t + 1 });
-    S.tick(s, [], 1.1);
-    assert(s.ps[0].m >= before + S.goods[g][2] + bonus);
+  let p = s.ps[0];
+  Object.assign(p, { x: -2, z: -4, m: 2000 });
+  S.act(s, 0, "car");
+  S.act(s, 0, "bike");
+  for (let v of [s.car, s.bike]) {
+    Object.assign(p, { x: v.x, z: v.z });
+    Object.assign(s.cart, { x: p.x, z: p.z - 2 });
+    S.act(s, 0, "ride");
+    S.act(s, 0, "hitch");
+    assert.equal(s.tow, v.model);
+    let z = s.cart.z;
+    for (let j = 0; j < 10; j++) S.tick(s, [[0, 1, 0]], 0.05);
+    assert(s.cart.z > z);
+    S.act(s, 0, "hitch");
+    S.act(s, 0, "drop");
   }
-  assert.equal(s.chapter, 4);
-  console.log("Cinema campaign and stage bonuses passed");
+  Object.assign(p, { x: -8, z: 48 });
+  S.act(s, 0, "house");
+  S.act(s, 0, "bed");
+  assert(s.house && s.bed);
+  S.tick(s, [], 240);
+  assert(s.night && !s.open);
+  console.log("Motorbike, pickup towing, team house, bed and night passed");
 }

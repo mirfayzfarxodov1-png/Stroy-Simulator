@@ -124,7 +124,10 @@ for (let i = -1; i <= 1; i++)
   box(roller, wood, i * 0.55, 0.4, 0, 0.72, 0.51, 0.72, cyl).rotation.z =
     Math.PI / 2;
 function jobOf(a) {
-  let j = a?.job || a?.cargo?.job;
+  let j =
+    a?.job ||
+    a?.cargo?.job ||
+    (s.tow && s.tow === a?.model ? s.cart.cargo?.job : null);
   return j && s.t < j.deadline ? j : null;
 }
 function makeFinger(parent, y, z, length) {
@@ -255,125 +258,6 @@ function effects(p, a, t, dt) {
     $("line").textContent =
       "Mana bizning do‘kon! Orqangda Ustalar ko‘chasi. Kinoteatr uchun Eshik rastasidan bo‘yoq olib kel.";
 }
-// 5×5 construction bench and in-world display
-const display = group(game, 2.92, 0.81, -1.44);
-box(game, navy, 2.92, 0.42, -1.44, 1.28, 0.8, 1.2);
-label(game, "USTAXONA", 2.92, 0.56, -0.823, 1.18, 0.31);
-let model =
-  JSON.parse(localStorage.getItem("stroyBench") || "null") ||
-  Array.from({ length: 25 }, () => []);
-let draft,
-  ink = "#fb9047",
-  erase = false;
-function placeModel() {
-  display.clear();
-  model.forEach((stack, i) =>
-    stack.forEach((c, h) =>
-      box(
-        display,
-        parseInt(c.slice(1), 16),
-        ((i % 5) - 2) * 0.19,
-        h * 0.19 + 0.1,
-        (((i / 5) | 0) - 2) * 0.19,
-        0.19,
-        0.19,
-        0.19,
-      ),
-    ),
-  );
-}
-placeModel();
-function studio() {
-  draft = structuredClone(model);
-  erase = false;
-  modal(
-    "3D ustaxona",
-    '<canvas id=studio width=640 height=290></canvas><div id=grid></div><p>Katakni bosing. Ustma-ust 6 qavatgacha qurishingiz mumkin.</p><div class=palette><input type=color value="' +
-      ink +
-      '" oninput="ink=this.value;erase=false;refreshGrid()"><button id=rubber onclick="erase=!erase;refreshGrid()">O‘chirgich</button></div><button class=play onclick="model=draft;localStorage.setItem(\'stroyBench\',JSON.stringify(model));placeModel();panel.close()">Do‘konimga qo‘yish</button>',
-  );
-  for (let i = 0; i < 25; i++) {
-    let b = document.createElement("button");
-    b.onclick = () => {
-      let a = draft[i];
-      if (erase) a.pop();
-      else if (a.length < 6) a.push(ink);
-      refreshGrid();
-    };
-    $("grid").append(b);
-  }
-  refreshGrid();
-}
-function refreshGrid() {
-  $("rubber").className = erase ? "play" : "";
-  draft.forEach((a, i) => {
-    let b = $("grid").children[i];
-    b.style.background = a.at(-1) || "#304453";
-    b.textContent = a.length || "+";
-  });
-}
-function previewModel(t) {
-  let ctx = $("studio").getContext("2d");
-  ctx.clearRect(0, 0, 640, 290);
-  let c = Math.cos(t * 0.46),
-    d = Math.sin(t * 0.46),
-    blocks = [];
-  const pt = (x, y, z) => [
-    320 + 31 * (x * c - z * d),
-    199 - 27 * y + 14 * (z * c + x * d),
-  ];
-  draft.forEach((a, i) => {
-    let x = (i % 5) - 2,
-      z = ((i / 5) | 0) - 2;
-    [...["#475e68"], ...a].forEach((color, y) =>
-      blocks.push({ x, y: y - 1, z, color }),
-    );
-  });
-  blocks.sort((a, b) => (a.x - b.x) * d + (a.z - b.z) * c + (a.y - b.y) * 0.65);
-  for (let { x, y, z, color } of blocks) {
-    function face(ps, k) {
-      ctx.beginPath();
-      ps.forEach((q) => ctx.lineTo(...q));
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.fillStyle = "rgba(0,0,0," + k + ")";
-      ctx.fill();
-      ctx.strokeStyle = "#10202c66";
-      ctx.stroke();
-    }
-    let h = y < 0 ? -0.09 : y,
-      X = x + 0.5 * Math.sign(d),
-      Z = z + 0.5 * Math.sign(c);
-    face(
-      [
-        pt(X, h, z - 0.5),
-        pt(X, h, z + 0.5),
-        pt(X, y + 1, z + 0.5),
-        pt(X, y + 1, z - 0.5),
-      ],
-      0.38,
-    );
-    face(
-      [
-        pt(x - 0.5, h, Z),
-        pt(x + 0.5, h, Z),
-        pt(x + 0.5, y + 1, Z),
-        pt(x - 0.5, y + 1, Z),
-      ],
-      0.19,
-    );
-    face(
-      [
-        pt(x - 0.5, y + 1, z - 0.5),
-        pt(x + 0.5, y + 1, z - 0.5),
-        pt(x + 0.5, y + 1, z + 0.5),
-        pt(x - 0.5, y + 1, z + 0.5),
-      ],
-      0,
-    );
-  }
-}
 let lastChapter = 0;
 function storyInfo() {
   let c = Sim.story[s.chapter];
@@ -390,4 +274,3 @@ function storyInfo() {
       : "<p>Kinoteatr ochildi! Endi do‘koningizni kengaytirib, erkin savdoni davom ettiring.</p>",
   );
 }
-frame(0);

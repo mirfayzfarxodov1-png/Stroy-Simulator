@@ -54,19 +54,27 @@ const Sim = (() => {
   ];
   const weight = [1, 2, 3, 4, 1, 1, 1, 2, 1, 2];
   const shops = [
-    [-12, -5, "Bozor"],
-    [13, -5, "Ombor"],
-    [31, -5, "Zavod"],
-    [-28, -5, "Elektr"],
+    [-8, 8, "Bozor"],
+    [8, 8, "Ombor"],
+    [8, 48, "Zavod"],
+    [-8, 38, "Elektr"],
     [-8, 18, "Quvur"],
     [8, 18, "Eshik"],
-    [19, 18, "G‘isht"],
-    [8, 30, "Kafel"],
-    [-8, 30, "Ranglar"],
+    [8, 38, "G‘isht"],
+    [8, 28, "Kafel"],
+    [-8, 28, "Ranglar"],
   ];
   function init() {
     return {
       t: 0,
+      day: 1,
+      dawn: 0,
+      night: false,
+      open: false,
+      till: 0,
+      receipts: [],
+      serial: 0,
+      next: 0,
       sold: 0,
       quest: 0,
       chapter: 0,
@@ -103,7 +111,7 @@ const Sim = (() => {
     return dist(p, { x, z }) < 2.25;
   }
   function held(s, i) {
-    return [s.cart, s.car, ...s.loads].find((a) => a?.team.includes(i));
+    return [...vehicles(s), ...s.loads].find((a) => a?.team.includes(i));
   }
   function drop(s, i) {
     let a = held(s, i);
@@ -113,7 +121,7 @@ const Sim = (() => {
     return shops.findIndex(([x, z]) => near(p, x, z));
   }
   function available(s, p) {
-    return [s.cart, s.car, ...s.loads]
+    return [...vehicles(s), ...s.loads]
       .filter((a) => a && a.team.length < a.n && dist(a, p) < 2.5)
       .sort((a, b) => dist(a, p) - dist(b, p))[0];
   }
@@ -121,14 +129,223 @@ const Sim = (() => {
     p.msg = msg;
     p.until = s.t + 2.6;
   }
+  function vehicles(s) {
+    return [s.cart, s.car, s.bike].filter((v) => v && !(v === s.cart && s.tow));
+  }
+  function transport(s, p) {
+    return vehicles(s)
+      .filter((v) => dist(p, v) < 2.6)
+      .sort((a, b) => dist(p, a) - dist(p, b))[0];
+  }
+  function moveTo(o, x, z, d) {
+    let r = Math.hypot(x - o.x, z - o.z);
+    if (r <= d) {
+      o.x = x;
+      o.z = z;
+      return true;
+    }
+    o.x += ((x - o.x) * d) / r;
+    o.z += ((z - o.z) * d) / r;
+    return false;
+  }
+  function shift(s, dt) {
+    if (!s.night && s.t - s.dawn >= 240) {
+      s.night = true;
+      s.open = false;
+      if (s.customer?.stage === "walk") s.customer = null;
+    }
+    if (!s.customer && s.open && s.shelf.length && s.t >= s.next) {
+      let item = s.shelf[s.sold % s.shelf.length];
+      s.customer = {
+        x: -5,
+        z: 19,
+        stage: "walk",
+        want: item.g,
+        person: s.sold % 4,
+        step: 0,
+      };
+    }
+    let c = s.customer;
+    if (!c) return;
+    if (c.carrier != null && !s.ps[c.carrier]) delete c.carrier;
+    if (c.stage === "walk") {
+      let coords = [
+        [-5, 1.6],
+        [-0.35, 1.6],
+        [-0.35, -1.55],
+      ][c.step];
+      if (moveTo(c, ...coords, dt * 2.65) && ++c.step === 3) c.stage = "ask";
+    } else if (c.stage === "toTill" && moveTo(c, -2, -2.55, dt * 1.5))
+      c.stage = "scan";
+  }
+  function business(s, i, k, p, a, tell) {
+    let c = s.customer,
+      desk = near(p, -2, -4),
+      rack = near(p, 2, -4) || (s.wide && near(p, 6, -4));
+    if (k === "toggle") {
+      if (s.night) return tell("Tungi smena tugadi");
+      s.open = !s.open;
+      if (!s.open && c?.stage === "walk") s.customer = null;
+      return tell(s.open ? "Do‘kon ochildi" : "Do‘kon yopildi");
+    }
+    if (k === "finish" && desk && !s.night && !c) {
+      s.night = true;
+      s.open = false;
+      return;
+    }
+    if (k === "settle" && s.night && desk && !s.report && !c) {
+      let ids = Object.keys(s.ps),
+        share = Math.floor(s.till / ids.length),
+        extra = s.till % ids.length;
+      let payouts = ids.map((id, n) => {
+        let amount = share + (n < extra ? 1 : 0);
+        s.ps[id].m += amount;
+        return { name: s.ps[id].name, amount };
+      });
+      s.report = {
+        day: s.day,
+        clerk: p.name,
+        total: s.till,
+        payouts,
+        count: s.receipts.length,
+      };
+      s.till = 0;
+      return tell("Tushum taqsimlandi");
+    }
+    if (k === "house" || k === "bed") {
+      if (!near(p, -8, 48)) return tell("Uy quriladigan yerga boring");
+      if (k === "house" && !s.house && p.m >= 240) {
+        s.house = true;
+        p.m -= 240;
+        return tell("Jamoa uyi qurildi!");
+      }
+      if (k === "bed" && s.house && !s.bed && p.m >= 80) {
+        s.bed = true;
+        p.m -= 80;
+        return tell("Karavot tayyor");
+      }
+      return tell("Uy yoki mablag‘ni tekshiring");
+    }
+    if (k === "sleep" && s.night && s.report) {
+      if (!(s.bed ? near(p, -8, 48) : desk))
+        return tell(s.bed ? "Uyga boring" : "Kassaga boring");
+      p.ready = true;
+      if (!Object.values(s.ps).every((q) => q.ready))
+        return tell("Sheriklarni kutyapmiz");
+      s.day++;
+      s.night = false;
+      s.dawn = s.t;
+      s.receipts = [];
+      s.report = null;
+      s.open = false;
+      for (let q of Object.values(s.ps)) {
+        q.ready = false;
+        if (s.bed) q.m += 15;
+        say(s, q, "Yangi kun • Do‘konni oching");
+      }
+      return;
+    }
+    if (k === "bike" && desk && !s.bike) {
+      if (p.m < 350) return tell("$350 kerak");
+      p.m -= 350;
+      s.bike = { model: "bike", x: -3, z: 3, n: 1, team: [], cargo: null };
+      return tell("Mototsikl tashqarida");
+    }
+    if (k === "hitch" && a && (a === s.car || a === s.bike)) {
+      if (s.tow === a.model) {
+        s.tow = null;
+        return tell("Arava ajratildi");
+      }
+      if (s.tow || s.cart.team.length || dist(a, s.cart) > 4)
+        return tell("Bo‘sh aravaga yaqinlashing");
+      s.tow = a.model;
+      return tell("Arava ulandi");
+    }
+    if (!c) return false;
+    if (
+      k.startsWith("pick:") &&
+      rack &&
+      !a &&
+      c.stage === "ask" &&
+      c.carrier == null
+    ) {
+      let item = s.shelf.find((v) => v.bar === k.slice(5));
+      if (!item) return tell("Tovar topilmadi");
+      c.pick = item.bar;
+      c.carrier = i;
+      return tell(goods[item.g][0] + " • Mijozga bering");
+    }
+    if (c.carrier === i) {
+      if (k === "drop") {
+        delete c.carrier;
+        return tell("Tokchaga qaytarildi");
+      }
+      if (k === "give" || k === "use") {
+        if (!near(p, c.x, c.z)) return tell("Mijozga yaqinlashing");
+        let index = s.shelf.findIndex((l) => l.bar === c.pick);
+        delete c.carrier;
+        if (index < 0 || s.shelf[index].g !== c.want)
+          return tell(
+            "Menga " + goods[c.want][0] + " kerak. Bu boshqa mahsulot!",
+          );
+        c.item = s.shelf.splice(index, 1)[0];
+        c.stage = "toTill";
+        c.price = goods[c.want][2] + (s.wide ? 30 : 0);
+        return tell("Yoqdi! Kassada to‘layman.");
+      }
+      if (!k.startsWith("chat:") && !k.startsWith("name:"))
+        return tell("Avval tovarni topshiring");
+    }
+    if (!desk || a) return false;
+    if (k === "scan:" + c.item?.bar && c.stage === "scan") {
+      c.stage = "ring";
+      return tell(goods[c.want][0] + " • $" + c.price);
+    }
+    if (k === "ring" && c.stage === "ring") {
+      c.stage = "pay";
+      return tell("Mijoz pul uzatdi");
+    }
+    if (k === "collect" && c.stage === "pay") {
+      c.stage = "drawer";
+      return tell("$" + c.price + " olindi");
+    }
+    if (k === "drawer" && c.stage === "drawer") {
+      c.stage = "deposit";
+      return;
+    }
+    if (k === "deposit" && c.stage === "deposit") {
+      s.till += c.price;
+      s.sold++;
+      s.receipts.push({
+        bar: c.item.bar,
+        name: goods[c.want][0],
+        price: c.price,
+        cashier: p.name,
+      });
+      let contract = story[s.chapter];
+      if (contract && contract[0] === c.want) {
+        p.m += contract[2];
+        s.chapter++;
+        s.chapterTime = s.t;
+      }
+      reward(s, p, 0);
+      if (c.want === 4) reward(s, p, 5);
+      s.customer = null;
+      s.next = s.t + 4;
+      return tell("Kassaga +$" + c.price);
+    }
+    return false;
+  }
+
   function act(s, i, k) {
     let p = s.ps[i];
     if (!p || typeof k != "string") return;
     let a = held(s, i),
       b = available(s, p),
-      v = [s.cart, s.car].find((o) => o && dist(o, p) < 2.6),
+      v = transport(s, p),
       m = market(p),
       tell = (t) => say(s, p, t);
+    if (business(s, i, k, p, a, tell) !== false) return;
     if (k.startsWith("name:")) {
       const n = k
         .slice(5)
@@ -240,7 +457,7 @@ const Sim = (() => {
     if (k == "car" && near(p, -2, -4) && !s.car) {
       if (p.m < 700) return tell("$700 kerak");
       p.m -= 700;
-      s.car = { x: 6, z: 2, n: 1, team: [], cargo: null };
+      s.car = { model: "car", x: 3, z: 4, n: 1, team: [], cargo: null };
       return tell("Pikap tashqarida!");
     }
     if (k != "use") return;
@@ -253,6 +470,16 @@ const Sim = (() => {
         return tell("Yana " + (a.n - a.team.length) + " kishi kerak");
       if (!a.check && near(a, -2, -4)) {
         a.check = true;
+        let digits = "24" + String(++s.serial).padStart(5, "0");
+        a.bar =
+          digits +
+          ((10 -
+            ([...digits].reduce(
+              (sum, n, j) => sum + (j % 2 ? 1 : 3) * Number(n),
+              0,
+            ) %
+              10)) %
+            10);
         if (a.job && s.t < a.job.deadline) {
           p.m += 25;
           a.bonus = true;
@@ -260,15 +487,14 @@ const Sim = (() => {
         delete a.job;
         return tell(
           (a.bonus ? "Tez yetkazildi +$25 • " : "") +
-            "Chek №" +
-            (s.sold + s.shelf.length + 1) +
+            goods[a.g][0] +
             " • " +
-            goods[a.g][0],
+            a.bar,
         );
       }
       if (a.check && (near(a, 2, -4) || (s.wide && near(a, 6, -4)))) {
         if (s.shelf.length >= (s.wide ? 8 : 4)) return tell("Tokcha to‘la");
-        s.shelf.push({ g: a.g, owner: a.owner, time: s.t + 5 });
+        s.shelf.push({ g: a.g, owner: a.owner, bar: a.bar });
         s.loads.splice(s.loads.indexOf(a), 1);
         return tell("Tokchaga qo‘yildi!");
       }
@@ -282,7 +508,10 @@ const Sim = (() => {
   }
   function tick(s, inputs, dt) {
     s.t += dt;
-    s.weather = [0, 1, 0, 2, 0, 3][Math.floor(s.t / 32) % 6];
+    shift(s, dt);
+    s.weather = s.night
+      ? 0
+      : [0, 1, 0, 2, 0, 3][Math.floor((s.t - s.dawn) / 32) % 6];
     for (let [id, p] of Object.entries(s.ps)) {
       let i = +id,
         a = held(s, i),
@@ -323,8 +552,8 @@ const Sim = (() => {
       let o = a || p,
         d = Math.max(1, Math.hypot(x, z)),
         speed =
-          (a === s.car && a
-            ? 10
+          (a && (a === s.car || a === s.bike)
+            ? (a === s.bike ? 12 : 10) * (s.tow === a.model ? 0.76 : 1)
             : a === s.cart
               ? a.team.length === 1
                 ? a.cargo
@@ -334,7 +563,10 @@ const Sim = (() => {
               : a
                 ? 3
                 : 5.5) * dt;
-      let job = a?.job || a?.cargo?.job;
+      let job =
+        a?.job ||
+        a?.cargo?.job ||
+        (s.tow && s.tow === a?.model ? s.cart.cargo?.job : null);
       if (job && s.t < job.deadline) {
         if (job.kind === 1 && o.z > -5) {
           x += Math.sin(s.t * 2.1) * 0.72;
@@ -361,18 +593,30 @@ const Sim = (() => {
           Math.abs(Z - job.z) < 1.15 &&
           Math.abs(X - (job.z > 0 ? -1.55 : job.x)) < 2.13
         ) &&
-        !shops.some(([sx, sz], idx) =>
-          idx >= 4
-            ? Math.abs(sz - Z) < 4.25 &&
-              (X - sx) * Math.sign(sx) > 0.55 &&
-              (X - sx) * Math.sign(sx) < 5.75
-            : Math.abs(sx - X) < 4.24 && Z > sz - 5.75 && Z < sz - 0.55,
+        !shops.some(
+          ([sx, sz], idx) =>
+            Math.abs(sz - Z) < 4.25 &&
+            (X - sx) * Math.sign(sx) > 0.55 &&
+            (X - sx) * Math.sign(sx) < 5.75,
         ) &&
         !(Z < -0.7 && Math.abs(X + 4) < 0.24);
-      let X = Math.min(39, Math.max(-39, o.x + (speed * x) / d));
+      let X = Math.min(9, Math.max(-9, o.x + (speed * x) / d));
       if (valid(X, o.z)) o.x = X;
-      let Z = Math.min(36, Math.max(-6, o.z + (speed * z) / d));
+      let Z = Math.min(53, Math.max(-6, o.z + (speed * z) / d));
       if (valid(o.x, Z)) o.z = Z;
+      if (a?.model) {
+        a.yaw = -p.face;
+        if (s.tow === a.model) {
+          const r = dist(a, s.cart);
+          if (r > 2.65 || r < 1.9) {
+            let theta =
+              r > 1 ? Math.atan2(a.x - s.cart.x, a.z - s.cart.z) : p.face;
+            s.cart.x = a.x - 2.6 * Math.sin(theta);
+            s.cart.z = a.z - 2.6 * Math.cos(theta);
+            s.cart.yaw = -theta;
+          }
+        }
+      }
       if (a)
         a.team.forEach((j, l) => {
           let q = s.ps[j];
@@ -385,24 +629,6 @@ const Sim = (() => {
             q.z = o.z + Math.cos(angle) * (l ? -1.64 : 1.64);
           }
         });
-    }
-    while (s.shelf[0]?.time <= s.t) {
-      let l = s.shelf.shift(),
-        p = s.ps[l.owner] || Object.values(s.ps)[0];
-      if (p) {
-        let contract = story[s.chapter];
-        if (contract && contract[0] === l.g) {
-          p.m += contract[2];
-          s.chapter++;
-          s.chapterTime = s.t;
-        }
-        let price = goods[l.g][2] + (s.wide ? 30 : 0);
-        p.m += price;
-        s.sold++;
-        say(s, p, "Sotildi! +$" + price);
-        reward(s, p, 0);
-        if (l.g == 4) reward(s, p, 5);
-      }
     }
   }
   const missions = [
@@ -422,6 +648,7 @@ const Sim = (() => {
     say(s, p, "Vazifa bajarildi! +$" + prize);
   }
   return {
+    transport,
     inventory,
     weight,
     story,

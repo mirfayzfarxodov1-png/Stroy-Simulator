@@ -26,17 +26,16 @@ if (R.isWebGLRenderer) {
   sun.shadow.normalBias = 0.026;
   sun.shadow.bias = -0.00035;
   world.add(sun.target);
-  const sky = new T.Mesh(
-    new T.SphereGeometry(89, 24, 14),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      vertexShader:
-        "varying vec3 pos;void main(){ pos=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader:
-        "varying vec3 pos;void main(){vec3 p=normalize(pos);float t=smoothstep(-.02,.68,p.y);vec3 c=mix(vec3(.95,.95,.84),vec3(.19,.65,.95),t);c+=.34*pow(max(0.,dot(p,normalize(vec3(-.6,.5,.8)))),24.);gl_FragColor=vec4(c,1.);}",
-    }),
-  );
+  const sky = new StroySky();
+  sky.scale.setScalar(130);
+  sky.material.uniforms.overcast = { value: 0 };
+  sky.material.uniforms.dusk = { value: 0 };
+  sky.material.fragmentShader =
+    "uniform float overcast;uniform float dusk;\n" +
+    sky.material.fragmentShader.replace(
+      "gl_FragColor = vec4( retColor, 1.0 );",
+      "retColor=mix(retColor,vec3(.072,.105,.154)+.12*max(direction.y,0.),overcast);retColor=mix(retColor,vec3(.006,.012,.048),dusk);gl_FragColor=vec4(retColor,1.);",
+    );
   sky.renderOrder = -5;
   world.add(sky);
   world.userData.sky = sky;
@@ -201,12 +200,7 @@ const town = group(world),
   intro = group(world),
   game = group(world);
 box(town, 0x91d542, 0, -0.28, 0, 150, 0.35, 120);
-box(town, 0x677489, 5, -0.12, 5.8, 100, 0.2, 6);
-for (let j = -12; j < 18; j++)
-  box(town, white, j * 3, 0.001, 5.8, 1.5, 0.014, 0.125);
-box(town, 0xffcc91, 5, -0.11, -2, 80, 0.21, 9.9);
-for (let j = -16; j < 37; j += 2)
-  box(town, white, j, 0.006, 2.86, 1.95, 0.04, 0.34);
+box(town, 0xe4c6a4, 0, -0.11, -1.4, 19, 0.208, 11.1);
 for (let j = -9; j < 14; j++) {
   let x = j * 4.3,
     h = 4 + Math.cos(j * 45) * 3;
@@ -223,7 +217,7 @@ for (let j = -9; j < 14; j++) {
   for (let k = 1; k < h; k += 1.4)
     for (let f of [-1, 1])
       box(town, 0x458dbb, x + f, k, -15.48, 0.82, 0.8, 0.1);
-  for (let z of [-12, 40]) {
+  for (let z of [-12, 60]) {
     box(town, 0x9b593b, x, 1, z, 0.42, 2.6, 0.45);
     box(town, 0x39b863, x, 3, z, 3.6, 3.9, 3.4, leaf);
     box(town, 0x7ddd3b, x + 0.75, 3.65, z, 2.9, 2.6, 3, leaf);
@@ -375,7 +369,7 @@ for (let i = 0; i < Sim.shops.length; i++) {
       0xe95f89,
     ][i];
   const stall = group(block, x, 0, z);
-  if (i >= 4) stall.rotation.y = (-Math.sign(x) * Math.PI) / 2;
+  stall.rotation.y = (-Math.sign(x) * Math.PI) / 2;
   storeFront(stall, 0, -1, name.toUpperCase(), c);
   let v = builder(game, x, z - 0.08, c, [white, yellow, red][i % 3]);
   v.rotation.y = stall.rotation.y;
@@ -398,27 +392,7 @@ for (let i = 0; i < Sim.shops.length; i++) {
       );
   }
 }
-for (let z of [20.8, 33.8]) {
-  box(block, 0x52627b, 0, -0.049, z, 84, 0.1, 5);
-  for (let x = -40; x <= 40; x += 4)
-    box(block, white, x, 0.009, z, 1.8, 0.012, 0.11);
-}
-for (let x of [-38, -10, 10, 38]) {
-  box(block, 0x52627b, x, -0.059, 21, 4.8, 0.1, 30);
-  for (let z = 10; z < 36; z += 3)
-    box(block, white, x, 0.008, z, 0.12, 0.012, 1.18);
-}
-for (let [x, z] of Sim.shops.slice(4))
-  box(block, 0xf0c790, x, -0.09, z - 1.7, 9, 0.17, 5.4);
-for (let x of [-35, -24, -6, 6, 24, 35]) {
-  for (let z of [2.4, 17.7, 30]) {
-    box(block, navy, x, 1.82, z, 0.12, 3.65, 0.12, cyl);
-    box(block, yellow, x, 0.41, z, 0.25, 0.82, 0.25, cyl);
-    box(block, navy, x, 3.7, z, 0.58, 0.19, 0.58);
-    box(block, white, x, 3.45, z, 0.43, 0.45, 0.43);
-    shade(block, x, z, 1, 0.5);
-  }
-}
+
 for (let x = -36; x <= 36; x += 4) {
   let h = 4 + ((x * x) % 7);
   box(
@@ -426,13 +400,13 @@ for (let x = -36; x <= 36; x += 4) {
     [0xf29274, 0x77c1da, 0xffc041][Math.abs(x / 4) % 3],
     x,
     h / 2,
-    43,
+    64,
     3.85,
     h,
     6,
   );
   for (let y = 1; y < h; y += 1.8)
-    for (let j of [-1, 1]) box(block, 0x386a86, x + j, y, 39.96, 1, 1, 0.1);
+    for (let j of [-1, 1]) box(block, 0x386a86, x + j, y, 60.96, 1, 1, 0.1);
   for (let z of [10, 38])
     if (Math.abs(x) > 13 && Math.abs(x) < 35) {
       box(block, wood, x, 1.16, z, 0.45, 2.5, 0.45, cyl);
@@ -446,16 +420,16 @@ for (let j = -3; j <= 3; j++)
 
 // Shahar magistrali — rastalar oralig‘idagi keng yo‘l.
 const road = group(block);
-box(road, 0x495467, 0, -0.041, 21, 7.6, 0.1, 29);
+box(road, 0x495467, 0, -0.041, 29, 7.6, 0.1, 52);
 for (let j of [-1, 1]) {
-  box(road, 0xcac6b9, 5.9 * j, -0.044, 21, 4.13, 0.1, 29);
-  box(road, 0xffda80, 3.52 * j, 0.021, 21, 0.085, 0.009, 29);
-  for (let z = 9; z < 36; z += 2) {
+  box(road, 0xcac6b9, 5.9 * j, -0.044, 29, 4.13, 0.1, 52);
+  box(road, 0xffda80, 3.52 * j, 0.021, 29, 0.085, 0.009, 52);
+  for (let z = 4; z < 55; z += 2) {
     box(road, 0xeee2d2, j * 3.95, 0.044, z, 0.26, 0.078, 1.94);
     box(road, 0xaaa99d, j * 5.94, 0.017, z, 3.7, 0.01, 0.033);
   }
-  for (let z of [11, 23, 35]) {
-    let post = group(block, j * 4.42, 0, z);
+  for (let z of [13, 23, 33, 43, 53]) {
+    let post = group(block, j * 3.94, 0, z);
     box(post, navy, 0, 2.34, 0, 0.115, 4.68, 0.115, cyl);
     box(post, navy, -j * 0.61, 4.6, 0, 1.37, 0.117, 0.16);
     box(post, 0xffc43e, -j * 1.31, 4.48, 0, 0.88, 0.2, 0.43);
@@ -464,7 +438,9 @@ for (let j of [-1, 1]) {
     for (let dir of [1, -1])
       label(
         post,
-        z === 11 ? "BOZOR" : z === 23 ? "STROY" : "KAFEL",
+        Sim.shops
+          .find(([x, d]) => Math.sign(x) === j && d === z - 5)?.[2]
+          .toUpperCase() || "UY",
         0,
         2.97,
         dir * 0.082,
@@ -472,7 +448,7 @@ for (let j of [-1, 1]) {
         0.48,
         "#155354",
       ).rotation.y = dir < 0 ? Math.PI : 0;
-    let planter = group(block, j * 6, 0, z);
+    let planter = group(block, j * 7.24, 0, z);
     box(planter, 0x985b40, 0, 0.26, 0, 1.8, 0.5, 1.48);
     box(planter, 0xce8653, 0, 0.54, 0, 1.91, 0.16, 1.57);
     for (let a = -2; a < 3; a++)
@@ -488,7 +464,7 @@ for (let j of [-1, 1]) {
       );
   }
 }
-for (let z = 10; z < 35; z += 3)
+for (let z = 10; z < 55; z += 3)
   box(road, white, 0, 0.022, z, 0.13, 0.01, 1.45);
 for (let x = -32; x <= 32; x += 8) {
   let peak = box(
@@ -496,7 +472,7 @@ for (let x = -32; x <= 32; x += 8) {
     0x739fba,
     x,
     1,
-    56,
+    80,
     22,
     11 + Math.abs(x % 13),
     12,
@@ -505,17 +481,17 @@ for (let x = -32; x <= 32; x += 8) {
   peak.rotation.z = 0.46;
 }
 for (let x of [-5, 5]) {
-  let g = group(block, x, 0, 37);
+  let g = group(block, x, 0, 56);
   box(g, navy, 0, 3.6, 0, 0.36, 7.2, 0.36);
   box(g, yellow, 0, 1, 0, 0.43, 1.95, 0.43);
 }
-box(block, navy, 0, 6.26, 37, 10, 1.62, 0.38);
+box(block, navy, 0, 6.26, 56, 10, 1.62, 0.38);
 label(
   block,
   "USTALAR KO‘CHASI",
   0,
   6.22,
-  36.77,
+  55.77,
   9.52,
   1.41,
   "#12313e",
@@ -563,7 +539,7 @@ let avatars = colors.map((c, i) => {
 });
 const cart = vehicle(game),
   car = vehicle(game, true),
-  loads = Array.from({ length: 23 }, () => parcel(game, 0, 0, 0));
+  loads = Array.from({ length: 30 }, () => parcel(game, 0, 0, 0));
 let storm = group(game);
 for (let j = 0; j < 12; j++) {
   let g = box(
@@ -770,14 +746,14 @@ async function answer(yes) {
 function help() {
   modal(
     "Birinchi savdo",
-    "<p>G — imolar, B — o‘rta barmoq, H — urish, V — so‘kish. WASD bilan yuring. Sichqoncha yoki barmoq bilan ekranni surib atrofga qarang. Aylanish uchun ← → ham ishlaydi.</p><p>Xaritadan bozorni tanlang. Sotuvchiga yaqinlashib savdolashing. Yukni kassada E bilan ro‘yxatga oling va tokchada yana E ni bosing.</p><p>R — arava yoki yukni ortish. Q — qo‘yib yuborish. Tushirish uchun «Yukni olish» tugmasi. F — raqs. M — xarita. Onlayn rejimda har kim o‘z qahramonini boshqaradi.</p>",
+    "<p>L — smena hisoboti. Do‘konni oching. Xaridor aytgan tovarni tokchadan oling va unga bering. Kassa yonida shtrix-kodni skanerlang va naqd pulni tortmaga joylang.</p><p>G — imolar, B — o‘rta barmoq, H — urish, V — so‘kish. WASD bilan yuring. Sichqoncha yoki barmoq bilan ekranni surib atrofga qarang. Aylanish uchun ← → ham ishlaydi.</p><p>Xaritadan bozorni tanlang. Sotuvchiga yaqinlashib savdolashing. Yukni kassada E bilan ro‘yxatga oling va tokchada yana E ni bosing.</p><p>R — arava yoki yukni ortish. Q — qo‘yib yuborish. Tushirish uchun «Yukni olish» tugmasi. F — raqs. M — xarita. Onlayn rejimda har kim o‘z qahramonini boshqaradi.</p>",
   );
 }
 
 function exitMenu() {
   modal(
     "Menyu",
-    '<button onclick="storyInfo()">Kinoteatr hikoyasi</button><button onclick="help()">Boshqaruv</button><button onclick="profile()">Profil</button><p>Chiqsangiz, mahalliy o‘yin saqlanmaydi.</p><button onclick="home()">Bosh menyu</button>',
+    '<button onclick="shiftMenu()">Smena daftari</button><button onclick="storyInfo()">Kinoteatr hikoyasi</button><button onclick="help()">Boshqaruv</button><button onclick="profile()">Profil</button><p>Chiqsangiz, mahalliy o‘yin saqlanmaydi.</p><button onclick="home()">Bosh menyu</button>',
   );
 }
 function chat() {
@@ -806,6 +782,7 @@ function start(n, c = "") {
   pitch = 0.015;
   goal = 5;
   lastChapter = 0;
+  reportSeen = 0;
   introUntil = performance.now() + 8500;
   $("actions").innerHTML = "";
   $("teamBtn").hidden = !c;
@@ -862,6 +839,8 @@ onkeydown = (e) => {
   if (e.code === "KeyB") return act("finger");
   if (e.code === "KeyH") return act("hit");
   if (e.code === "KeyV") return act("insult");
+  if (e.code === "KeyL" && localCount < 3) return shiftMenu();
+  if (e.code === "KeyO" && localCount === 1) return act("toggle");
   if (e.code === "KeyM") return route();
   if (e.code == "Escape") return exitMenu();
   if (!code && s.ps[+e.key - 1]) me = +e.key - 1;
@@ -912,7 +891,12 @@ function route() {
   let p = s.ps[me];
   modal(
     "Shahar xaritasi",
-    [...Sim.shops, [0, -1, "Stroy Shop"], [s.cart.x, s.cart.z, "Arava"]]
+    [
+      ...Sim.shops,
+      [0, -1, "Stroy Shop"],
+      [s.cart.x, s.cart.z, "Arava"],
+      [-8, 48, "Uy maydoni"],
+    ]
       .map(
         ([x, z, name], i) =>
           '<button class=route onclick="goal=' +
@@ -944,9 +928,10 @@ function fp(p, a, t, dt) {
   cam.rotation.set(pitch, yaw, dance ? 0.11 * Math.sin(t * 9) : 0, "YXZ");
   cam.updateMatrixWorld();
   hand.visible = true;
-  hand.position.y = (a?.g != null ? -0.38 : -0.01) + bob * 0.55;
+  hand.position.y =
+    (a?.g != null || s.customer?.carrier === me ? -0.38 : -0.01) + bob * 0.55;
   hand.rotation.z = dance ? 0.36 * Math.cos(t * 8) : bob * 0.52;
-  pack.visible = a?.g != null;
+  pack.visible = a?.g != null || s.customer?.carrier === me;
   for (let j = 0; j < 2; j++) {
     let arm = hand.children[j];
     arm.position.y = pack.visible ? 0.04 : dance ? -0.15 : -0.36;
@@ -995,7 +980,19 @@ function fp(p, a, t, dt) {
         ? [2, -4, "Tokcha"]
         : [-2, -4, "Kassa"]
       : Sim.shops[goal] ||
-        (goal === 9 ? [0, -1, "Stroy Shop"] : [s.cart.x, s.cart.z, "Arava"]);
+        (goal === 11
+          ? [-8, 48, "Uy maydoni"]
+          : goal === 9
+            ? [0, -1, "Stroy Shop"]
+            : [s.cart.x, s.cart.z, "Arava"]);
+  let c = s.customer;
+  if (!a && c && goal !== 11) {
+    if (c.stage === "ask")
+      dest = c.carrier === me ? [c.x, c.z, "Mijoz"] : [2, -4, "Tokcha"];
+    if (c.item) dest = [-2, -4, "Kassa"];
+  }
+  if (a?.model && s.tow === a.model && s.cart.cargo)
+    dest = [0, 0, "Stroy Shop"];
   let [x, z, title] = dest,
     dx = x - p.x,
     dz = z - p.z;
@@ -1069,7 +1066,9 @@ function ui(p, a) {
           "</button>",
       );
   let target = m < 0 ? "" : Sim.shops[m][2];
-  if (a) {
+  const reserved = serviceButtons(p, a, add);
+  if (reserved) {
+  } else if (a) {
     target =
       a.team.length +
       "/" +
@@ -1078,9 +1077,12 @@ function ui(p, a) {
       (a.g == null
         ? a === s.cart
           ? "Arava"
-          : "Pikap"
+          : a === s.bike
+            ? "Mototsikl"
+            : "Pikap"
         : Sim.goods[a.g][0] + " → " + (a.check ? "Tokcha" : "Kassa"));
-    if (a.g != null) add("use", a.check ? "Joylash" : "Chek chiqarish");
+    if (a.g != null)
+      add("use", a.check ? "Joylash" : "Kirim • " + Sim.goods[a.g][0]);
     add("drop", "Qo‘yib yuborish");
   } else {
     if (m >= 0) {
@@ -1101,14 +1103,14 @@ function ui(p, a) {
       add("hit", "Urish");
     }
     if (Sim.near(p, -2, -4)) {
-      if (!s.wide) add("expand", "Kengaytirish $550");
-      if (!s.car) add("car", "Pikap $700");
+      if (!s.wide || !s.car || !s.bike)
+        buttons.push('<button onclick="garage()">Xaridlar</button>');
     }
     let b = Sim.available(s, p);
     if (b && b.g != null) add("use", "Yukni ushlash");
   }
-  let v = [s.cart, s.car].find((v) => v && Sim.dist(p, v) < 2.6);
-  if (v && a !== v) {
+  let v = reserved ? null : Sim.transport(s, p);
+  if (v && a !== v && !a?.model) {
     if (!a && v.cargo) add("unload", "Yukni olish");
     if (!a || (a.g != null && !v.cargo))
       add(
@@ -1139,7 +1141,9 @@ function ui(p, a) {
   $("money").textContent = "$" + p.m;
   $("nickname").textContent = p.name;
   $("sales").textContent =
-    s.sold + " savdo  /  " + ["Ochiq", "Yomg‘ir", "Do‘l", "Tornado"][s.weather];
+    s.sold +
+    " savdo  /  " +
+    (s.night ? "Tun" : ["Quyosh", "Yomg‘ir", "Do‘l", "Tornado"][s.weather]);
   let chapter = Sim.story[s.chapter];
   if (lastChapter !== s.chapter) {
     lastChapter = s.chapter;
@@ -1231,6 +1235,7 @@ function draw(t, dt) {
     for (let [o, v] of [
       [cart, s.cart],
       [car, s.car],
+      [bike, s.bike],
     ]) {
       o.visible = !!v;
       if (!v) continue;
@@ -1247,18 +1252,16 @@ function draw(t, dt) {
           l.n == 1 ? 1 : 1.65,
         );
     s.shelf.forEach((l, i) =>
-      place(
-        (i < 4 ? 2 : 6) + (i % 2 ? 0.55 : -0.55),
-        0.74 + (i % 4 > 1 ? 0.9 : 0),
-        -4.34,
-      ),
+      s.customer?.pick === l.bar && s.customer.carrier != null
+        ? null
+        : place(
+            (i < 4 ? 2 : 6) + (i % 2 ? 0.55 : -0.55),
+            0.74 + (i % 4 > 1 ? 0.9 : 0),
+            -4.34,
+          ),
     );
     for (; n < loads.length; n++) loads[n].visible = false;
-    customer.visible = !!s.shelf.length;
-    if (customer.visible) {
-      customer.position.z = -2.52 + 1.73 * (s.shelf[0].time - s.t);
-      customer.rotation.y = Math.PI;
-    }
+    shiftView(p, a, t, dt);
     storm.visible = s.weather == 3 || jobOf(a)?.kind === 1;
     storm.position.set(p.x + Math.cos(t) * 4, 0, 5);
     storm.rotation.y = t * 5;
@@ -1276,13 +1279,13 @@ function draw(t, dt) {
       }
     });
   }
+  updateWeather(t, dt);
   if (R.isWebGLRenderer) {
     world.userData.sky.position.copy(cam.position);
     sun.target.position.set(cam.position.x, 0, cam.position.z);
     sun.position.copy(sun.target.position).add(new T.Vector3(-13, 22, 10));
   }
   R.render(world, cam);
-  if (panel.open && $("studio")) previewModel(t);
 }
 onresize = () => {
   cam.aspect = innerWidth / innerHeight;
@@ -1331,8 +1334,8 @@ function renderer() {
         H = domElement.height,
         f = H * 0.5 * camera.projectionMatrix.elements[5];
       const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, "#59cfff");
-      sky.addColorStop(0.58, "#e1fbff");
+      sky.addColorStop(0, climate.top);
+      sky.addColorStop(0.58, climate.low);
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
       const drawList = [];
