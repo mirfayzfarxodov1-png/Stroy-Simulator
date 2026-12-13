@@ -1,4 +1,4 @@
-# Stroy Simulator 0.4
+# Stroy Simulator 0.5
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. 3D sahna Three.js yordamida kodda quriladi. WebGL bo‘lmasa, yengil Canvas rejimi ishga tushadi.
 
@@ -11,7 +11,7 @@ Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. 3D sahna Three.js yordam
 
 ## O‘ynash
 
-WASD bilan yuring, tasvirni sichqoncha yoki barmoq bilan surib qarang. Yakka rejimda chap va o‘ng strelka bilan ham aylanish mumkin. M yoki kompasni bosib manzil tanlang. Sotuvchi oldida savdolashing. E bilan kassada chek chiqaring, keyin tokchaga joylang. Q bilan yukni qo‘yib yuboring. R bilan aravani boshqaring yoki yuk orting. Yukni olish tugmasi aravadagi yukni tushiradi. Aravani bir kishi sekin, ikki kishi tez tortadi. F bilan raqsga tushing.
+WASD bilan yuring, tasvirni sichqoncha yoki barmoq bilan surib qarang. Yakka rejimda chap va o‘ng strelka bilan ham aylanish mumkin. M yoki kompasni bosib manzil tanlang. Sotuvchi oldida savdolashing. Kassada E bilan kompyuterni oching. Prixod → Tovar yaratish orqali qutidagi nomni yozing. Zavod barkodi bo‘lsa skanerlang. Saqlang, chek chiqaring va yorliqni yopishtiring. Tokchada E ni bosing. Q bilan yukni qo‘yib yuboring. R bilan aravani boshqaring yoki yuk orting. Yukni olish tugmasi aravadagi yukni tushiradi. Aravani bir kishi sekin, ikki kishi tez tortadi. F bilan raqsga tushing.
 
 Bitta klaviaturada 1–4 orqali kamera almashadi. Har kim o‘z tugmalaridan foydalanadi.
 
@@ -39,3 +39,11 @@ Ismni profil orqali kiriting. Musiqa birinchi bosishdan keyin boshlanadi. Three.
 5. M orqali uy maydonini belgilang. Jamoa uyi $240, karavot $80 turadi. Karavot bo‘lmasa kassada tunash mumkin. Hamma uxlashni tanlaganda yangi kun boshlanadi.
 
 Kassa yonidagi xaridlar orqali mototsikl ($350) yoki pikap ($700) oling. R bilan minib, aravaga yaqinlashing va «Aravani ulash»ni bosing. Yukni tushirish uchun avval aravani ajrating.
+
+## Uzoq qatnov va kuzatuv
+
+210 metrlik yo‘lda arava yoki unga ulangan transport bilan yurganda tasodifiy xavflar paydo bo‘ladi. Lava ustida aravani sariq chiziqlar orasida tuting, tosh yo‘ldan chiqishini kuting va suv oqimiga qarshi boshqaring. Eng uzoq rasta 200 metrda. Izolenta, bolt, ruletka va rozetka ham sotiladi.
+
+Kassadagi «Xaridlar» bo‘limida zalni $550 ga kengaytiring. Ikkita kuzatuv kamerasi $110, televizor $160 turadi. Ikkalasi o‘rnatilgach kassada «Kameralarni ko‘rish» orqali rakursni almashtirish mumkin. Tovarni olib qochayotgan xaridorni uning yonida yoki kuzatuv ekranidan to‘xtating. Aks holda tovar yo‘qoladi. Kameralar faqat o‘yin sahnasini ko‘rsatadi.
+
+ParametricGeometry moduli Three.js r160 dan moslashtirilgan. Litsenziya THREE-LICENSE.txt faylida.

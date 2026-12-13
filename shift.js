@@ -97,7 +97,7 @@ box(bike, 0x546d7a, 0, 1.3, 0.62, 0.89, 0.063, 0.064);
 oval(bike, white, 0, 1.12, 0.95, 0.35, 0.35, 0.16);
 box(bike, red, 0, 0.9, -0.96, 0.32, 0.17, 0.12);
 const rope = box(game, 0x806246, 0, 0.51, 0, 0.065, 0.065, 2.6);
-const site = group(game, -8, 0, 48);
+const site = group(game, -8, 0, 200);
 box(site, 0xc6a379, -1.9, 0, 0, 5.6, 0.13, 7);
 label(site, "UY MAYDONI", 0.72, 2.92, 0, 3.9, 0.8, "#134138").rotation.y =
   Math.PI / 2;
@@ -193,6 +193,13 @@ function serviceButtons(p, a, add) {
   if (a?.model && (s.tow === a.model || (!s.tow && Sim.dist(a, s.cart) < 4)))
     add("hitch", s.tow ? "Aravani ajratish" : "Aravani ulash");
   if (a) return false;
+  if (s.tv && s.cameras && desk) add("monitor", "Kameralarni ko‘rish");
+  if (
+    c?.stage.startsWith("steal") &&
+    (Sim.near(p, c.x, c.z) || (desk && s.cameras && s.tv))
+  )
+    add("stopThief", "O‘g‘rini to‘xtatish");
+
   if (c?.carrier === me) {
     if (Sim.near(p, c.x, c.z)) add("give", "Mijozga berish");
     add("drop", "Tokchaga qaytarish");
@@ -227,7 +234,7 @@ function serviceButtons(p, a, add) {
     else if (!s.bed && (!p.ready || Object.values(s.ps).every((q) => q.ready)))
       add("sleep", "Do‘konda tunash");
   }
-  if (Sim.near(p, -8, 48)) {
+  if (Sim.near(p, -8, 200)) {
     if (!s.house) add("house", "Uy qurish · $240");
     else if (!s.bed) add("bed", "Karavot · $80");
     else if (
@@ -367,6 +374,20 @@ function shiftView(p, a, t, dt) {
     info = "Mijoz chaqirish uchun do‘konni oching";
   if (a?.bar)
     info = Sim.goods[a.g][0] + "   /   " + a.bar + "   /   Tokchaga qo‘ying";
+  if (c?.stage.startsWith("steal"))
+    info =
+      s.tv && s.cameras ? "CAM 01   /   Shubhali xaridor" : "Xaridor zalda";
+  if (a?.g != null)
+    info =
+      Sim.goods[a.g][0] +
+      "   /   " +
+      (a.check
+        ? "Tokchaga joylang"
+        : a.printed
+          ? "Yorliqni yopishtiring"
+          : a.bar
+            ? "Chekni chop eting"
+            : "Kassada Prixodni oching");
   updateBarcode(a, c, desk);
   if (priorStage === "deposit" && !c) {
     depositAt = t;
@@ -399,6 +420,12 @@ function garage() {
         ["bike", "Mototsikl", 350],
         ["car", "Pikap", 700],
         ["expand", "Qo‘shimcha zal", 550],
+        ...(s.wide
+          ? [
+              ["cameras", "2 ta kamera", 110],
+              ["tv", "Katta televizor", 160],
+            ]
+          : []),
       ]
         .filter(([k]) => !s[k === "expand" ? "wide" : k])
         .map(
@@ -420,7 +447,10 @@ function updateBarcode(a, c, desk) {
   if (!l || $("bartext").textContent === l.bar) return;
   $("barname").textContent = Sim.goods[l.g][0];
   $("bartext").textContent = l.bar;
-  let ctx = $("barcodeImage").getContext("2d");
+  barcodeDraw(l, $("barcodeImage"));
+}
+function barcodeDraw(l, canvas) {
+  let ctx = canvas.getContext("2d");
   const table = [
     "0001101",
     "0011001",
@@ -447,4 +477,3 @@ function updateBarcode(a, c, desk) {
   for (let i = 0; i < bits.length; i++)
     if (bits[i] === "1") ctx.fillRect(16 + 2 * i, 0, 2, 38);
 }
-frame(0);

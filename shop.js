@@ -1,0 +1,456 @@
+// Receiving station and scan/print workflow
+const workstation = group(game, -2.94, 1.08, -4);
+box(workstation, navy, 0, 0.29, 0, 0.77, 0.48, 0.12);
+box(workstation, 0x487279, 0, 0.08, 0, 0.13, 0.24, 0.08);
+label(workstation, "PRIXOD", 0, 0.31, 0.07, 0.66, 0.26, "#0c373a", "#8dffce");
+box(workstation, 0x314354, 0, 0, 0.26, 0.72, 0.06, 0.24);
+for (let i = -3; i <= 3; i++)
+  box(workstation, white, i * 0.09, 0.037, 0.24, 0.065, 0.014, 0.09);
+box(game, wood, -2.94, 0.48, -2.92, 0.68, 0.14, 0.62);
+box(game, navy, -2.94, 0.78, -2.59, 0.68, 0.65, 0.11);
+box(game, navy, -2.94, 0.24, -2.92, 0.18, 0.48, 0.18, cyl);
+panel.addEventListener("close", () => {
+  if ($("office") && s) act("stand");
+});
+const packLabel = label(
+  pack,
+  "",
+  0,
+  0.09,
+  0.419,
+  0.78,
+  0.18,
+  "#fff1ce",
+  "#172838",
+);
+const productColors = [
+  0x139fa1,
+  0x99acb5,
+  0xce8841,
+  0x525d70,
+  0xddd9bd,
+  0xffbd26,
+  0x637eab,
+  0x6385a1,
+  0xb64b34,
+  wood,
+  0x1570ab,
+  0xe5d4ae,
+  0x626689,
+  0xe49e12,
+];
+// Small retail items are modelled on a backing card.
+function sample(o, g) {
+  let model = group(o, 0, 0.14, 0.055);
+  if (g === 10) {
+    box(model, 0x182949, 0, 0, 0, 0.67, 0.67, 0.36, cyl).rotation.x =
+      Math.PI / 2;
+    box(model, 0xf8e9bc, 0, 0, 0.19, 0.35, 0.35, 0.025, cyl).rotation.x =
+      Math.PI / 2;
+    box(model, 0x285886, 0, 0, 0.21, 0.27, 0.27, 0.025, cyl).rotation.x =
+      Math.PI / 2;
+  } else if (g === 11) {
+    box(model, 0xfff4d6, 0, 0, 0, 0.64, 0.63, 0.29);
+    for (let j of [-1, 1])
+      box(model, navy, j * 0.13, 0, 0.15, 0.09, 0.09, 0.025, cyl).rotation.x =
+        Math.PI / 2;
+  } else if (g === 13) {
+    box(model, yellow, 0, 0, 0, 0.65, 0.56, 0.38);
+    box(model, navy, 0, 0, 0.2, 0.38, 0.38, 0.03, cyl).rotation.x = Math.PI / 2;
+    box(model, white, 0.34, -0.18, 0.01, 0.43, 0.06, 0.14);
+  } else {
+    for (let i of [-1, 0, 1]) {
+      box(model, 0xc0d8e0, i * 0.21, 0, 0, 0.073, 0.55, 0.073, cyl);
+      box(
+        model,
+        0x657c95,
+        i * 0.21,
+        0.25,
+        0,
+        0.18,
+        g === 12 ? 0.14 : 0.04,
+        0.18,
+        cyl,
+      );
+      if (g === 12)
+        for (let y of [-0.21, -0.13, -0.05])
+          box(model, 0x82949a, i * 0.21, y, 0, 0.105, 0.03, 0.105, cyl);
+    }
+  }
+  return model;
+}
+function styleParcel(o, l) {
+  if (!l) return;
+  const small = l.g >= 10 || l.g === 6;
+  if (o.sampleID !== l.g) {
+    if (o.sample) o.sample.visible = false;
+    o.sampleID = l.g;
+    if (small) {
+      o.samples ??= {};
+      o.sample = o.samples[l.g] ??= sample(o, l.g);
+      o.sample.visible = true;
+    }
+  }
+  o.children[1].visible = !small;
+  o.children[0].scale.set(0.87, small ? 0.2 : 0.76, 0.78);
+  o.children[0].position.y = small ? -0.24 : 0;
+  if (small) o.scale.multiplyScalar(0.57);
+  const color = productColors[l.g];
+  if (!mats.has(color)) mats.set(color, new T.MeshLambertMaterial({ color }));
+  o.children[0].material = mats.get(color);
+  for (const part of o.children.slice(2, 8))
+    part.visible = !!(l.check || l.factory || (!l.id && l.bar));
+}
+function terminal(l, page = 0) {
+  const name = Sim.goods[l.g][0];
+  const codeText = l.factory || "Yangi barkod kerak";
+  let card =
+    '<section id="office" data-id="' +
+    l.id +
+    '"><header>STROY • KIRIM &nbsp; / &nbsp; № ' +
+    l.id +
+    '</header><div class="paper"><b>' +
+    name +
+    "</b> × 1<br>" +
+    codeText +
+    "</div>";
+  if (l.bar)
+    card +=
+      '<div class="paper">STROY SHOP &nbsp; / &nbsp; ' +
+      name +
+      '<br><canvas width="166" height="38" id="receipt"></canvas><br>' +
+      l.bar +
+      '</div><button class="play" id="printItem">' +
+      (l.printed ? "Yorliqni yopishtirish" : "Chekni chop etish") +
+      "</button>";
+  else if (!page)
+    card += '<button class="play" id="nextItem">Prixod →</button>';
+  else if (page === 1)
+    card += '<button class="play" id="nextItem">＋ Tovar yaratish</button>';
+  else
+    card +=
+      '<form id="stockForm"><label>Tovar nomi<input id="productName" required maxlength="24" placeholder="Qutidagi nomni yozing" autocomplete="off"></label>' +
+      (l.factory
+        ? '<button type="button" id="factoryScan">Barkodni skanerlash</button>'
+        : "<small>Kod saqlash vaqtida beriladi.</small>") +
+      '<p id="stockError" role="status"></p><button class="play">Saqlash</button></form>';
+  modal("Kassa kompyuteri", card + "</section>");
+  if ($("nextItem")) $("nextItem").onclick = () => terminal(l, page + 1);
+  if (l.bar) {
+    barcodeDraw(l, $("receipt"));
+    $("printItem").onclick = () => {
+      if (l.printed) {
+        panel.close();
+        act("use");
+      } else {
+        act("print");
+        $("printItem").disabled = true;
+        $("printItem").textContent = "Chop etilmoqda…";
+      }
+    };
+  }
+  let scanned = "";
+  if ($("factoryScan"))
+    $("factoryScan").onclick = () => {
+      scanned = l.factory;
+      beep(1350);
+      $("factoryScan").textContent = "✓ " + scanned;
+    };
+  if ($("stockForm"))
+    $("stockForm").onsubmit = (e) => {
+      e.preventDefault();
+      let n = $("productName").value.trim(),
+        norm = (x) => x.toLowerCase().replace(/[‘’'ʻ`]/g, "");
+      if (norm(n) !== norm(name))
+        return ($("stockError").textContent =
+          "Qutidagi nom bilan mos kelmadi.");
+      if (l.factory && !scanned)
+        return ($("stockError").textContent = "Barkodni skanerlang.");
+      act("stock:" + l.id + ":" + n + ":" + scanned);
+      $("stockError").textContent = "Saqlanmoqda…";
+    };
+}
+// Rounded housings and rippled surfaces from Three.js ParametricGeometry
+function surface(fn, u = 24, v = 10) {
+  const geo = new ParametricGeometry(fn, u, v);
+  geo.computeVertexNormals();
+  return geo;
+}
+const dome = surface((u, v, p) => {
+  const a = u * 2 * Math.PI,
+    b = v * Math.PI * 0.5,
+    r = 0.5 * Math.cos(b);
+  p.set(Math.cos(a) * r, -Math.sin(b) * 0.5, Math.sin(a) * r);
+});
+const equipment = group(game);
+const feeds = [
+  [-3.42, 3.04, -1.2],
+  [3.3, 3.03, -6.34],
+].map(([x, y, z], i) => {
+  let body = group(equipment, x, y, z);
+  box(body, white, 0, 0.09, 0, 0.48, 0.19, 0.48, cyl);
+  box(body, 0x24334b, 0, 0, 0, 0.46, 0.41, 0.46, dome).material.side =
+    T.DoubleSide;
+  oval(body, red, i ? -0.1 : 0.1, -0.09, i ? 0.16 : -0.16, 0.08, 0.08, 0.08);
+  const eye = new T.PerspectiveCamera(61, 16 / 9, 0.12, 30);
+  eye.position.set(x, y - 0.22, z);
+  eye.lookAt(i ? 0 : 2, 1, i ? -1.55 : -3.55);
+  return eye;
+});
+const television = group(game, -2, 2.14, -6.77);
+box(television, 0x172336, 0, 0, 0, 3.25, 1.89, 0.14);
+const broadcast = renderer(true);
+broadcast.setSize(480, 270);
+const feedTexture = new T.CanvasTexture(broadcast.domElement);
+feedTexture.colorSpace = T.SRGBColorSpace;
+const screen = obj(
+  television,
+  new T.Mesh(
+    new T.PlaneGeometry(3.1, 1.74),
+    new T.MeshBasicMaterial({ map: feedTexture }),
+  ),
+  0,
+  0,
+  0.08,
+);
+let eyeIndex = 0,
+  lastFrame = -10;
+function watchStore() {
+  modal(
+    "Kuzatuv",
+    '<div id="liveCam"></div><button onclick="eyeIndex=1-eyeIndex">Kamera almashtirish</button><button class="play" onclick="act(&quot;stopThief&quot;)">O‘g‘rini to‘xtatish</button>',
+  );
+  $("liveCam").append(broadcast.domElement);
+}
+function surveillance(p, t) {
+  equipment.visible = !!s.cameras;
+  television.visible = !!s.tv;
+  screen.visible = !!s.cameras;
+  const watch = panel.open && $("liveCam");
+  if (!s.tv || !s.cameras || (!watch && p.z > 6) || t - lastFrame < 0.106)
+    return;
+  lastFrame = t;
+  television.visible = hand.visible = equipment.visible = false;
+  const active = watch ? eyeIndex : Math.floor(t / 7) % 2;
+  broadcast.render(game, feeds[active]);
+  hand.visible = equipment.visible = television.visible = true;
+  let ctx = broadcast.domElement.getContext("2d");
+  ctx.fillStyle = "#071723ce";
+  ctx.fillRect(0, 0, 480, 28);
+  ctx.fillStyle = "#ff5539";
+  ctx.beginPath();
+  ctx.arc(16, 14, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.font = "bold 14px monospace";
+  ctx.fillStyle = "#fff";
+  ctx.fillText(
+    "CAM 0" + (active + 1) + "   /   " + $("shifttime").textContent,
+    32,
+    19,
+  );
+  feedTexture.needsUpdate = true;
+}
+const fractured = group(game),
+  river = group(game),
+  stone = group(game);
+const ripple = surface(
+  (u, v, p) =>
+    p.set(
+      u - 0.5,
+      0.14 * Math.sin(24 * u + 16 * v) + 0.15 * Math.sin(28 * v - 4 * u),
+      v - 0.5,
+    ),
+  40,
+  24,
+);
+for (const [root, color] of [
+  [fractured, 0xff5618],
+  [river, 0x1695d1],
+]) {
+  const base = box(root, color, 0, 0.033, 0, 18, 0.012, 8);
+  base.material = new T.MeshBasicMaterial({ color });
+  const waves = box(root, color, 0, 0.044, 0, 18, 0.14, 8, ripple);
+  waves.material = new T.MeshBasicMaterial({ color, side: T.DoubleSide });
+  for (let i = 0; i < 38; i++) {
+    let o = box(
+      root,
+      i % 2 ? 0xffbc35 : 0xffed8f,
+      8.5 * Math.sin(i * 12.87),
+      0.087,
+      ((i * 2.373) % 7.6) - 3.8,
+      0.25 + (i % 4) * 0.2,
+      0.024,
+      0.12,
+    );
+    o.material = new T.MeshBasicMaterial({
+      color: root === river ? 0xb4efff : i % 2 ? 0xffa51c : 0xffed8f,
+    });
+    o.rotation.y = Math.sin(i);
+  }
+}
+const bridge = group(fractured);
+for (let i = -5; i <= 5; i++) {
+  box(bridge, 0x444457, 0, 0.119, i * 0.76, 3.62, 0.11, 0.73).rotation.y =
+    (i % 2) * 0.025;
+  for (let j of [-1, 1])
+    box(
+      bridge,
+      i % 2 ? yellow : navy,
+      1.71 * j,
+      0.196,
+      i * 0.76,
+      0.18,
+      0.09,
+      0.72,
+    );
+}
+const rocks = box(stone, 0x774537, 0, 0.83, 0, 1.8, 1.77, 1.8, leaf);
+for (let i = 0; i < 5; i++)
+  box(stone, 0xae7043, 0, 0.26, 0.4 * Math.cos(i), 0.45, 0.5, 0.54, leaf);
+function roadEvent(p, t) {
+  const h = s.hazard;
+  fractured.visible = h?.kind === 0;
+  stone.visible = h?.kind === 1;
+  river.visible = h?.kind === 2;
+  if (!h) return;
+  let root = [fractured, stone, river][h.kind];
+  root.position.z = h.z;
+  root.position.y = -0.35 * Math.max(0, 1 - (s.t - h.at) * 2);
+  if (h.kind === 1) {
+    stone.position.x = 2.6 * Math.sin(s.t * 1.7);
+    rocks.rotation.z = -stone.position.x;
+  } else {
+    bridge.position.x = h.x;
+    root.children[1].position.y = 0.044 + 0.012 * Math.sin(t * 6);
+    for (let i = 2; i < 40; i++)
+      root.children[i].position.y = 0.075 + 0.026 * Math.sin(t * 5 + i);
+  }
+  if (Math.abs(p.z - h.z) < 21 && !p.police)
+    $("alert").textContent =
+      [
+        "Lava • Sariq chiziqlar orasidan o‘ting",
+        "Ko‘chki • Toshdan chetlaning",
+        "Toshqin • Oqim aravani suradi",
+      ][h.kind] +
+      "  /  " +
+      Math.round(Math.abs(p.z - h.z)) +
+      " m";
+}
+let seat = 0;
+const sticker = label(
+  hand,
+  "",
+  0.15,
+  -0.12,
+  -0.63,
+  0.29,
+  0.105,
+  "#fff8e6",
+  "#152431",
+);
+function shopView(p, a, t, dt) {
+  const c = s.customer,
+    office = panel.open && $("office");
+  if (office) {
+    if (
+      !a ||
+      a.id !== Number(office.dataset.id) ||
+      a.check ||
+      !Sim.near(a, -2, -4)
+    )
+      panel.close();
+    else if (
+      (a.bar && !$("receipt")) ||
+      (a.printed && $("printItem")?.disabled)
+    )
+      terminal(a);
+  }
+  seat += ((office ? 1 : 0) - seat) * Math.min(1, dt * 8);
+  if (seat > 0.002) {
+    cam.position.lerp(new T.Vector3(-2.94, 1.52, -2.86), seat);
+    cam.quaternion.slerp(
+      new T.Quaternion().setFromEuler(new T.Euler(-0.15, 0, 0)),
+      seat,
+    );
+    cam.updateMatrixWorld();
+  }
+  let heldItem =
+    a?.g != null
+      ? a
+      : s.shelf.find((q) => q.bar === c?.pick && c.carrier === me);
+  if (heldItem) {
+    pack.scale.setScalar(0.71);
+    styleParcel(pack, heldItem);
+    packLabel.position.y = heldItem.g >= 10 || heldItem.g === 6 ? -0.23 : 0.09;
+    retitle(
+      packLabel,
+      Sim.goods[heldItem.g][0] +
+        (heldItem.check ? " • " + heldItem.bar.slice(-3) : ""),
+    );
+    if (heldItem.g >= 10 || heldItem.g === 6) {
+      hand.position.y = -0.22;
+      hand.children[0].position.x = -0.17;
+      hand.children[1].position.x = 0.17;
+    }
+  }
+  if (office) pack.visible = false;
+  const f = Math.min(1, Math.max(0, (s.t - (p.started ?? -10)) / 0.62)),
+    reach = Math.sin(Math.PI * f);
+  let right = hand.children[1];
+  sticker.visible = false;
+  if (f < 1) {
+    right.position.x -= 0.17 * reach;
+    right.position.y += 0.14 * reach;
+    right.position.z -= 0.36 * reach;
+    if (p.motion === "cash" && note.visible) {
+      note.position.lerpVectors(
+        new T.Vector3(-1.56, 1.24, -3.15),
+        note.position.clone(),
+        f,
+      );
+      note.position.y += reach * 0.14;
+    }
+    if (p.motion === "give" && c?.item) {
+      let start = new T.Vector3(0, -0.24, -0.82)
+        .applyQuaternion(cam.quaternion)
+        .add(cam.position);
+      itemBox.position.lerp(start, 1 - f);
+      itemBox.position.y += 0.18 * reach;
+    }
+    if (p.motion === "stick" && a?.bar) {
+      sticker.visible = true;
+      sticker.position.set(0.21 * (1 - f), 0.23 * (1 - f), -0.54 - 0.01 * f);
+      retitle(sticker, a.bar);
+    }
+  }
+  if (c?.item || c?.loot) {
+    let product = c.item || c.loot;
+    itemBox.scale.setScalar(0.66);
+    styleParcel(itemBox, product);
+    itemTag.position.y = product.g >= 10 || product.g === 6 ? -0.23 : 0;
+  }
+  if (c?.item && c.stage === "toTill") {
+    customer.limbs[1].rotation.x = -1.35;
+    customer.limbs[3].rotation.x = -1.35;
+    itemBox.position.z -= 0.46;
+  } else customer.limbs[3].rotation.x = 0;
+  customerTalk.visible = !c?.stage.startsWith("steal");
+  if (c?.stage.startsWith("steal")) {
+    const grab = c.stage === "stealGrab",
+      run = c.stage === "stealRun",
+      lean = grab ? Math.sin((Math.PI * (s.t - c.at)) / 2) : 0;
+    customer.rotation.y = run ? -0.23 : Math.PI;
+    customer.body.rotation.x = 0.39 * lean;
+    customer.limbs[1].rotation.x = run ? -1.3 : -1.6 * lean;
+    customer.limbs[0].rotation.x = grab ? 0 : 0.59 * Math.sin(t * 11);
+    customer.limbs[2].rotation.x = -customer.limbs[0].rotation.x;
+    if (c.loot) {
+      itemBox.visible = true;
+      itemBox.position.set(c.x + 0.28, 1.01, c.z + 0.44);
+      retitle(itemTag, c.loot.bar);
+    }
+  } else customer.body.rotation.x = 0;
+  roadEvent(p, t);
+  surveillance(p, t);
+}
+frame(0);

@@ -849,3 +849,51 @@ dialog .play {
     top: 21%;
   }
 }
+#office {
+  background: #0c2a31;
+  padding: 16px;
+  border: 1px solid #498a84;
+  border-radius: 14px;
+  color: #c1f5ea;
+  display: grid;
+  gap: 12px;
+}
+#office header {
+  letter-spacing: 2px;
+  font-size: 12px;
+  font-weight: bold;
+}
+.paper {
+  color: #192f38;
+  background: #fff7dc;
+  border-radius: 4px;
+  text-align: center;
+  font: 16px/1.45 monospace;
+  padding: 12px;
+  border-bottom: 3px dashed #bba678;
+}
+.paper canvas {
+  margin: 6px auto 0;
+  display: block;
+}
+#stockError {
+  color: #ffba87;
+  margin: 4px 0;
+}
+#liveCam canvas {
+  display: block;
+  width: 100%;
+  border-radius: 9px;
+}
+dialog:has(#liveCam) {
+  width: min(760px, 94vw);
+}
+dialog:has(#office) {
+  background: #112129f7;
+  width: min(430px, 95vw);
+}
+#office input {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+}

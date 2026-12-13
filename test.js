@@ -15,6 +15,14 @@ for (let g = 0; g < 4; g++) {
   assert.equal(l.team.length, g + 1);
   Object.assign(l, { x: -2, z: -4 });
   S.act(s, 0, "use");
+  assert(!l.check);
+  S.act(s, 0, "stock:" + l.id + ":wrong:");
+  assert(!l.bar);
+  S.act(s, 0, "stock:" + l.id + ":" + S.goods[g][0] + ":" + (l.factory || ""));
+  assert(!l.check);
+  S.act(s, 0, "print");
+  S.act(s, 0, "use");
+  assert(l.check);
   assert(l.bar);
   Object.assign(l, { x: 2, z: -4 });
   S.act(s, 0, "use");
@@ -153,7 +161,7 @@ if (process.argv.includes("--online"))
   assert.equal(p.name, "Mirfayz");
   S.act(s, 0, "finger");
   assert.equal(p.emote, "finger");
-  Object.assign(p, { x: 8, z: 18 });
+  Object.assign(p, { x: 8, z: 44 });
   S.act(s, 0, "deal");
   S.act(s, 0, "insult");
   assert.equal(p.deal, 0);
@@ -193,11 +201,48 @@ if (process.argv.includes("--online"))
     S.act(s, 0, "hitch");
     S.act(s, 0, "drop");
   }
-  Object.assign(p, { x: -8, z: 48 });
+  Object.assign(p, { x: -8, z: 200 });
   S.act(s, 0, "house");
   S.act(s, 0, "bed");
   assert(s.house && s.bed);
   S.tick(s, [], 240);
   assert(s.night && !s.open);
   console.log("Motorbike, pickup towing, team house, bed and night passed");
+}
+{
+  let s = S.init();
+  S.join(s, 0);
+  const p = s.ps[0],
+    v = s.cart;
+  Object.assign(p, { x: 0, z: 8 });
+  Object.assign(v, { x: 0, z: 8, team: [0] });
+  S.tick(s, [[0, 1]], 0.05);
+  assert(s.hazard && s.hazard.z > 17);
+  s.hazard = { kind: 0, x: 1.58, z: 19, at: s.t };
+  for (let i = 0; i < 100; i++) S.tick(s, [[0, 1]], 0.05);
+  assert(v.z <= 15);
+  for (let i = 0; i < 14; i++) S.tick(s, [[1, 0]], 0.05);
+  for (let i = 0; i < 95; i++) S.tick(s, [[0, 1]], 0.05);
+  assert(v.z > 23);
+  S.act(s, 0, "drop");
+  Object.assign(p, { x: -2, z: -4, m: 1000 });
+  S.act(s, 0, "tv");
+  assert(!s.tv);
+  for (let k of ["expand", "tv", "cameras"]) S.act(s, 0, k);
+  assert(s.wide && s.tv && s.cameras && p.m === 180);
+  s.shelf = [{ g: 10, bar: "47000018" }];
+  s.open = true;
+  for (let i = 0; i < 300; i++) S.tick(s, [], 0.05);
+  assert(s.customer.loot);
+  assert(!s.shelf.length);
+  S.act(s, 0, "stopThief");
+  assert.equal(s.shelf.length, 1);
+  assert(!s.customer);
+  s.sinceTheft = 0;
+  for (let i = 0; i < 540; i++) S.tick(s, [], 0.05);
+  assert.equal(s.stolen, 1);
+  assert(!s.shelf.length);
+  console.log(
+    "Random hazards, lava crossing, CCTV, recovery and stock loss passed",
+  );
 }

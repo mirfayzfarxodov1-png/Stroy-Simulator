@@ -10,17 +10,21 @@ const Sim = (() => {
     ["Quvur", 100, 205],
     ["G‘isht", 75, 150],
     ["Eshik", 175, 335],
+    ["Izolenta", 12, 30],
+    ["Rozetka", 24, 57],
+    ["Bolt", 8, 21],
+    ["Ruletka", 19, 42],
   ];
   const inventory = [
-    [0, 1],
+    [0, 1, 10],
     [2, 3, 6],
     [4],
-    [5, 6],
-    [7, 8],
+    [5, 6, 11],
+    [7, 8, 12],
     [9, 0],
     [1, 8],
     [4, 5],
-    [0, 6],
+    [0, 6, 13],
   ];
   const story = [
     [
@@ -52,17 +56,17 @@ const Sim = (() => {
       "Foyega kafel yetmayapti. Zavoddan yetkazsak, birinchi qator bizniki!",
     ],
   ];
-  const weight = [1, 2, 3, 4, 1, 1, 1, 2, 1, 2];
+  const weight = [1, 2, 3, 4, 1, 1, 1, 2, 1, 2, 1, 1, 1, 1];
   const shops = [
     [-8, 8, "Bozor"],
     [8, 8, "Ombor"],
-    [8, 48, "Zavod"],
-    [-8, 38, "Elektr"],
-    [-8, 18, "Quvur"],
-    [8, 18, "Eshik"],
-    [8, 38, "G‘isht"],
-    [8, 28, "Kafel"],
-    [-8, 28, "Ranglar"],
+    [8, 200, "Zavod"],
+    [-8, 144, "Elektr"],
+    [-8, 44, "Quvur"],
+    [8, 44, "Eshik"],
+    [8, 144, "G‘isht"],
+    [8, 94, "Kafel"],
+    [-8, 94, "Ranglar"],
   ];
   function init() {
     return {
@@ -74,6 +78,8 @@ const Sim = (() => {
       till: 0,
       receipts: [],
       serial: 0,
+      batch: 0,
+      stolen: 0,
       next: 0,
       sold: 0,
       quest: 0,
@@ -166,7 +172,7 @@ const Sim = (() => {
       };
     }
     let c = s.customer;
-    if (!c) return;
+    if (!c || security(s, dt)) return;
     if (c.carrier != null && !s.ps[c.carrier]) delete c.carrier;
     if (c.stage === "walk") {
       let coords = [
@@ -174,7 +180,13 @@ const Sim = (() => {
         [-0.35, 1.6],
         [-0.35, -1.55],
       ][c.step];
-      if (moveTo(c, ...coords, dt * 2.65) && ++c.step === 3) c.stage = "ask";
+      if (moveTo(c, ...coords, dt * 2.65) && ++c.step === 3) {
+        c.stage =
+          s.wide && (!s.sinceTheft || s.sinceTheft >= 4 || Math.random() < 0.25)
+            ? "stealWalk"
+            : "ask";
+        s.sinceTheft = c.stage === "ask" ? (s.sinceTheft || 0) + 1 : 1;
+      }
     } else if (c.stage === "toTill" && moveTo(c, -2, -2.55, dt * 1.5))
       c.stage = "scan";
   }
@@ -213,7 +225,7 @@ const Sim = (() => {
       return tell("Tushum taqsimlandi");
     }
     if (k === "house" || k === "bed") {
-      if (!near(p, -8, 48)) return tell("Uy quriladigan yerga boring");
+      if (!near(p, -8, 200)) return tell("Uy quriladigan yerga boring");
       if (k === "house" && !s.house && p.m >= 240) {
         s.house = true;
         p.m -= 240;
@@ -227,7 +239,7 @@ const Sim = (() => {
       return tell("Uy yoki mablag‘ni tekshiring");
     }
     if (k === "sleep" && s.night && s.report) {
-      if (!(s.bed ? near(p, -8, 48) : desk))
+      if (!(s.bed ? near(p, -8, 200) : desk))
         return tell(s.bed ? "Uyga boring" : "Kassaga boring");
       p.ready = true;
       if (!Object.values(s.ps).every((q) => q.ready))
@@ -290,6 +302,9 @@ const Sim = (() => {
           );
         c.item = s.shelf.splice(index, 1)[0];
         c.stage = "toTill";
+        p.started = s.t;
+        p.motion = "give";
+        c.handover = s.t;
         c.price = goods[c.want][2] + (s.wide ? 30 : 0);
         return tell("Yoqdi! Kassada to‘layman.");
       }
@@ -307,6 +322,8 @@ const Sim = (() => {
     }
     if (k === "collect" && c.stage === "pay") {
       c.stage = "drawer";
+      p.motion = "cash";
+      p.started = s.t;
       return tell("$" + c.price + " olindi");
     }
     if (k === "drawer" && c.stage === "drawer") {
@@ -314,6 +331,8 @@ const Sim = (() => {
       return;
     }
     if (k === "deposit" && c.stage === "deposit") {
+      p.motion = "deposit";
+      p.started = s.t;
       s.till += c.price;
       s.sold++;
       s.receipts.push({
@@ -337,6 +356,59 @@ const Sim = (() => {
     return false;
   }
 
+  function ean(digits) {
+    return (
+      digits +
+      ((10 -
+        ([...digits].reduce(
+          (sum, n, j) => sum + (j % 2 ? 1 : 3) * Number(n),
+          0,
+        ) %
+          10)) %
+        10)
+    );
+  }
+  function disruption(s, o, z) {
+    if (!z || o.z < 4 || o.z > 207) return;
+    let h = s.hazard;
+    if (h && Math.abs(o.z - h.z) > 16 && s.t > h.at + 3) {
+      s.hazard = null;
+      s.retryAt = s.t + 2 + Math.random() * 3;
+    }
+    if (!s.hazard && s.t >= (s.retryAt || 0)) {
+      let dest = o.z + Math.sign(z) * (10 + Math.random() * 5);
+      if (dest < 7 || dest > 207) return;
+      let kind =
+        s.prevKind == null
+          ? Math.floor(Math.random() * 3)
+          : (s.prevKind + 1 + Math.floor(Math.random() * 2)) % 3;
+      s.prevKind = kind;
+      s.hazard = {
+        kind,
+        z: dest,
+        x: (Math.random() < 0.5 ? -1 : 1) * 1.58,
+        at: s.t,
+      };
+    }
+  }
+  function security(s, dt) {
+    let c = s.customer;
+    if (!c || !c.stage.startsWith("steal")) return false;
+    if (c.stage === "stealWalk" && moveTo(c, 1.8, -3.45, dt * 2)) {
+      c.stage = "stealGrab";
+      c.at = s.t;
+    } else if (c.stage === "stealGrab" && s.t - c.at > 2) {
+      c.loot = s.shelf.shift();
+      c.stage = "stealRun";
+    } else if (c.stage === "stealRun" && moveTo(c, 0, 6, dt * 1.65)) {
+      s.stolen++;
+      s.customer = null;
+      s.next = s.t + 5;
+      for (let p of Object.values(s.ps))
+        say(s, p, goods[c.loot.g][0] + " yo‘qoldi!");
+    }
+    return true;
+  }
   function act(s, i, k) {
     let p = s.ps[i];
     if (!p || typeof k != "string") return;
@@ -345,6 +417,52 @@ const Sim = (() => {
       v = transport(s, p),
       m = market(p),
       tell = (t) => say(s, p, t);
+    if (k === "seat" || k === "stand") {
+      p.seated = k === "seat" && a?.g != null && near(a, -2, -4);
+      return;
+    }
+    if (k === "cameras" || k === "tv") {
+      let cost = k === "tv" ? 160 : 110;
+      if (!s.wide || !near(p, -2, -4) || s[k] || p.m < cost)
+        return tell("Zal yoki mablag‘ni tekshiring");
+      p.m -= cost;
+      s[k] = true;
+      return tell(k === "tv" ? "TV o‘rnatildi" : "Kameralar o‘rnatildi");
+    }
+    if (k === "stopThief") {
+      const c = s.customer;
+      if (
+        c?.stage.startsWith("steal") &&
+        (near(p, c.x, c.z) || (s.tv && s.cameras && near(p, -2, -4)))
+      ) {
+        if (c.loot) s.shelf.unshift(c.loot);
+        s.customer = null;
+        s.next = s.t + 4;
+        return tell("Tovar saqlab qolindi!");
+      }
+      return;
+    }
+    if (k.startsWith("stock:") || k === "print") {
+      if (a?.g == null || a.team.length < a.n || !near(a, -2, -4) || a.check)
+        return;
+      if (k === "print") {
+        if (!a.bar) return;
+        a.printed = true;
+        return tell("Chek tayyor • Yorliqni yopishtiring");
+      }
+      let [, id, name, bar] = k.split(":");
+      if (a.bar || String(a.id) !== id) return;
+      const norm = (v) =>
+        String(v)
+          .toLowerCase()
+          .trim()
+          .replace(/[‘’'ʻ`]/g, "");
+      if (norm(name) !== norm(goods[a.g][0]))
+        return tell("Qutidagi nomni tekshiring");
+      if (a.factory && bar !== a.factory) return tell("Barkodni tekshiring");
+      a.bar = a.factory || ean("24" + String(++s.serial).padStart(5, "0"));
+      return tell("Kirim saqlandi • " + a.bar);
+    }
     if (business(s, i, k, p, a, tell) !== false) return;
     if (k.startsWith("name:")) {
       const n = k
@@ -445,7 +563,18 @@ const Sim = (() => {
         z: p.z > 9 ? p.z * 0.56 : 0,
       };
       if (p.z > 9) job.x = 0;
-      s.loads.push({ g, n, job, x: p.x, z: p.z, team: [i], owner: i });
+      let id = ++s.batch;
+      s.loads.push({
+        id,
+        factory: g % 2 === 0 ? ean("47" + String(id).padStart(5, "0")) : null,
+        g,
+        n,
+        job,
+        x: p.x,
+        z: p.z,
+        team: [i],
+        owner: i,
+      });
       return tell(n > 1 ? "Sheriklar E ni bossin" : "Kassaga olib boring");
     }
     if (k == "expand" && near(p, -2, -4) && !s.wide) {
@@ -469,17 +598,12 @@ const Sim = (() => {
       if (a.team.length < a.n)
         return tell("Yana " + (a.n - a.team.length) + " kishi kerak");
       if (!a.check && near(a, -2, -4)) {
+        if (!a.bar) return tell("Kompyuterda Prixodni oching");
+        if (!a.printed) return tell("Avval chekni chop eting");
+        p.seated = false;
         a.check = true;
-        let digits = "24" + String(++s.serial).padStart(5, "0");
-        a.bar =
-          digits +
-          ((10 -
-            ([...digits].reduce(
-              (sum, n, j) => sum + (j % 2 ? 1 : 3) * Number(n),
-              0,
-            ) %
-              10)) %
-            10);
+        p.motion = "stick";
+        p.started = s.t;
         if (a.job && s.t < a.job.deadline) {
           p.m += 25;
           a.bonus = true;
@@ -493,7 +617,8 @@ const Sim = (() => {
         );
       }
       if (a.check && (near(a, 2, -4) || (s.wide && near(a, 6, -4)))) {
-        if (s.shelf.length >= (s.wide ? 8 : 4)) return tell("Tokcha to‘la");
+        if (s.shelf.length + (s.customer?.loot ? 1 : 0) >= (s.wide ? 8 : 4))
+          return tell("Tokcha to‘la");
         s.shelf.push({ g: a.g, owner: a.owner, bar: a.bar });
         s.loads.splice(s.loads.indexOf(a), 1);
         return tell("Tokchaga qo‘yildi!");
@@ -540,6 +665,7 @@ const Sim = (() => {
           say(s, p, "Politsiya • Jarima $" + fine);
         }
       }
+      if (p.seated && (!a || !near(a, -2, -4) || x || z)) p.seated = false;
       if (market(p) !== p.shop && p.shop !== undefined) p.deal = 0;
       p.shop = market(p);
       if (s.sold >= 3) reward(s, p, 2);
@@ -586,8 +712,27 @@ const Sim = (() => {
       }
       if (Number.isFinite(u[2])) p.face = u[2];
       else if (x || z) p.face = Math.atan2(x, z);
+      const hauling = a === s.cart || !!(s.tow && s.tow === a?.model);
+      if (hauling) disruption(s, o, z);
+      let h = s.hazard;
+      if (h && hauling && Math.abs(o.z - h.z) < 4 && h.kind === 2) {
+        speed *= 0.55;
+        x += 0.68 * Math.sin(s.t * 2);
+      }
+      const safe = (X, Z) =>
+        !h ||
+        !hauling ||
+        Math.abs(Z - h.z) > 4 ||
+        (h.kind === 0
+          ? Math.abs(X - h.x) < 1.08
+          : h.kind === 1
+            ? Math.abs(X - 2.6 * Math.sin(s.t * 1.7)) > 1.36 ||
+              Math.abs(Z - h.z) > 1.38
+            : true);
       let valid = (X, Z) =>
+        safe(X, Z) &&
         !(
+          !hauling &&
           job?.kind === 0 &&
           s.t < job.deadline &&
           Math.abs(Z - job.z) < 1.15 &&
@@ -602,8 +747,18 @@ const Sim = (() => {
         !(Z < -0.7 && Math.abs(X + 4) < 0.24);
       let X = Math.min(9, Math.max(-9, o.x + (speed * x) / d));
       if (valid(X, o.z)) o.x = X;
-      let Z = Math.min(53, Math.max(-6, o.z + (speed * z) / d));
+      let Z = Math.min(211, Math.max(-6, o.z + (speed * z) / d));
       if (valid(o.x, Z)) o.z = Z;
+      else if (!safe(o.x, Z) && z && s.t >= (p.warn || 0)) {
+        say(
+          s,
+          p,
+          h.kind === 0
+            ? "Lava! Ko‘prik o‘rtasiga o‘ting"
+            : "Tosh! O‘tib ketishini kuting",
+        );
+        p.warn = s.t + 1;
+      }
       if (a?.model) {
         a.yaw = -p.face;
         if (s.tow === a.model) {

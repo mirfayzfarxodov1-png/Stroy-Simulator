@@ -199,7 +199,7 @@ function vehicle(p, car = false) {
 const town = group(world),
   intro = group(world),
   game = group(world);
-box(town, 0x91d542, 0, -0.28, 0, 150, 0.35, 120);
+box(town, 0x91d542, 0, -0.28, 96, 150, 0.35, 300);
 box(town, 0xe4c6a4, 0, -0.11, -1.4, 19, 0.208, 11.1);
 for (let j = -9; j < 14; j++) {
   let x = j * 4.3,
@@ -217,7 +217,7 @@ for (let j = -9; j < 14; j++) {
   for (let k = 1; k < h; k += 1.4)
     for (let f of [-1, 1])
       box(town, 0x458dbb, x + f, k, -15.48, 0.82, 0.8, 0.1);
-  for (let z of [-12, 60]) {
+  for (let z of [-12, 217]) {
     box(town, 0x9b593b, x, 1, z, 0.42, 2.6, 0.45);
     box(town, 0x39b863, x, 3, z, 3.6, 3.9, 3.4, leaf);
     box(town, 0x7ddd3b, x + 0.75, 3.65, z, 2.9, 2.6, 3, leaf);
@@ -323,6 +323,9 @@ box(game, navy, -2, 1.17, -4, 0.97, 0.48, 0.54);
 label(game, "KASSA", -2, 1.97, -4, 2, 0.59, "#136453");
 const block = group(game),
   vendors = [];
+const divider = box(game, 0xe87636, 3.83, 1.7, -3.97, 0.34, 3.5, 6);
+box(extension, wood, 6, 3.46, -3.95, 4.4, 0.24, 6.65);
+box(extension, 0xe87636, 8, 1.7, -3.97, 0.34, 3.5, 6);
 const guide = builder(game, -1.55, 1.13, green, yellow);
 guide.rotation.y = 0.28;
 const hand = group(cam);
@@ -339,7 +342,7 @@ const pack = parcel(hand, 0, 0.01, -0.79);
 pack.scale.setScalar(0.71);
 box(block, wood, 0, 3.46, -3.95, 8.5, 0.24, 6.65);
 for (let j of [-1, 1]) {
-  box(block, 0xe87636, j * 3.83, 1.7, -3.97, 0.34, 3.5, 6);
+  if (j < 0) box(block, 0xe87636, j * 3.83, 1.7, -3.97, 0.34, 3.5, 6);
   box(block, navy, j * 3.72, 1.5, -0.85, 0.27, 3.25, 0.28);
   box(block, yellow, j * 3.72, 0.45, -0.85, 0.31, 0.65, 0.32);
   box(block, white, j * 1.88, 3.29, -3.1, 2, 0.075, 0.38);
@@ -400,14 +403,14 @@ for (let x = -36; x <= 36; x += 4) {
     [0xf29274, 0x77c1da, 0xffc041][Math.abs(x / 4) % 3],
     x,
     h / 2,
-    64,
+    222,
     3.85,
     h,
     6,
   );
   for (let y = 1; y < h; y += 1.8)
-    for (let j of [-1, 1]) box(block, 0x386a86, x + j, y, 60.96, 1, 1, 0.1);
-  for (let z of [10, 38])
+    for (let j of [-1, 1]) box(block, 0x386a86, x + j, y, 218.96, 1, 1, 0.1);
+  for (let z of [10, 38, 75, 110, 160, 195])
     if (Math.abs(x) > 13 && Math.abs(x) < 35) {
       box(block, wood, x, 1.16, z, 0.45, 2.5, 0.45, cyl);
       box(block, green, x, 2.73, z, 2.8, 3.25, 2.7, leaf);
@@ -420,15 +423,18 @@ for (let j = -3; j <= 3; j++)
 
 // Shahar magistrali — rastalar oralig‘idagi keng yo‘l.
 const road = group(block);
-box(road, 0x495467, 0, -0.041, 29, 7.6, 0.1, 52);
+for (let z = 8; z < 214; z += 10)
+  box(road, 0x495467, 0, -0.041, z, 7.6, 0.1, 10.01);
 for (let j of [-1, 1]) {
-  box(road, 0xcac6b9, 5.9 * j, -0.044, 29, 4.13, 0.1, 52);
-  box(road, 0xffda80, 3.52 * j, 0.021, 29, 0.085, 0.009, 52);
-  for (let z = 4; z < 55; z += 2) {
+  for (let z = 8; z < 214; z += 10) {
+    box(road, 0xcac6b9, 5.9 * j, -0.044, z, 4.13, 0.1, 10.01);
+    box(road, 0xffda80, 3.52 * j, 0.021, z, 0.085, 0.009, 10.01);
+  }
+  for (let z = 4; z < 213; z += 2) {
     box(road, 0xeee2d2, j * 3.95, 0.044, z, 0.26, 0.078, 1.94);
     box(road, 0xaaa99d, j * 5.94, 0.017, z, 3.7, 0.01, 0.033);
   }
-  for (let z of [13, 23, 33, 43, 53]) {
+  for (let z of [13, 49, 99, 149, 205]) {
     let post = group(block, j * 3.94, 0, z);
     box(post, navy, 0, 2.34, 0, 0.115, 4.68, 0.115, cyl);
     box(post, navy, -j * 0.61, 4.6, 0, 1.37, 0.117, 0.16);
@@ -464,7 +470,18 @@ for (let j of [-1, 1]) {
       );
   }
 }
-for (let z = 10; z < 55; z += 3)
+for (let side of [-1, 1])
+  for (let z = 17; z < 204; z += 7) {
+    let x = side * (10 + 2 * Math.cos(z));
+    if (Sim.shops.some(([a, b]) => Math.abs(b - z) < 8)) continue;
+    box(road, wood, x, 1.1, z, 0.46, 2.3, 0.46, cyl);
+    box(road, 0x2d8956, x, 2.6, z, 2.6, 3.2, 2.8, leaf);
+    box(road, 0xa0cf43, x + 0.3, 3.7, z, 2, 2.2, 2, leaf);
+    box(road, 0x608b8b, side * 23, 1, z, 17, 7 + Math.sin(z) * 4, 13, leaf);
+    box(road, white, side * 3.73, 0.48, z, 0.16, 0.96, 0.16);
+    box(road, red, side * 3.73, 0.83, z, 0.18, 0.15, 0.18);
+  }
+for (let z = 10; z < 213; z += 3)
   box(road, white, 0, 0.022, z, 0.13, 0.01, 1.45);
 for (let x = -32; x <= 32; x += 8) {
   let peak = box(
@@ -472,7 +489,7 @@ for (let x = -32; x <= 32; x += 8) {
     0x739fba,
     x,
     1,
-    80,
+    238,
     22,
     11 + Math.abs(x % 13),
     12,
@@ -481,17 +498,17 @@ for (let x = -32; x <= 32; x += 8) {
   peak.rotation.z = 0.46;
 }
 for (let x of [-5, 5]) {
-  let g = group(block, x, 0, 56);
+  let g = group(block, x, 0, 214);
   box(g, navy, 0, 3.6, 0, 0.36, 7.2, 0.36);
   box(g, yellow, 0, 1, 0, 0.43, 1.95, 0.43);
 }
-box(block, navy, 0, 6.26, 56, 10, 1.62, 0.38);
+box(block, navy, 0, 6.26, 214, 10, 1.62, 0.38);
 label(
   block,
   "USTALAR KO‘CHASI",
   0,
   6.22,
-  55.77,
+  213.77,
   9.52,
   1.41,
   "#12313e",
@@ -746,7 +763,7 @@ async function answer(yes) {
 function help() {
   modal(
     "Birinchi savdo",
-    "<p>L — smena hisoboti. Do‘konni oching. Xaridor aytgan tovarni tokchadan oling va unga bering. Kassa yonida shtrix-kodni skanerlang va naqd pulni tortmaga joylang.</p><p>G — imolar, B — o‘rta barmoq, H — urish, V — so‘kish. WASD bilan yuring. Sichqoncha yoki barmoq bilan ekranni surib atrofga qarang. Aylanish uchun ← → ham ishlaydi.</p><p>Xaritadan bozorni tanlang. Sotuvchiga yaqinlashib savdolashing. Yukni kassada E bilan ro‘yxatga oling va tokchada yana E ni bosing.</p><p>R — arava yoki yukni ortish. Q — qo‘yib yuborish. Tushirish uchun «Yukni olish» tugmasi. F — raqs. M — xarita. Onlayn rejimda har kim o‘z qahramonini boshqaradi.</p>",
+    "<p>L — smena hisoboti. Do‘konni oching. Xaridor aytgan tovarni tokchadan oling va unga bering. Kassa yonida shtrix-kodni skanerlang va naqd pulni tortmaga joylang.</p><p>G — imolar, B — o‘rta barmoq, H — urish, V — so‘kish. WASD bilan yuring. Sichqoncha yoki barmoq bilan ekranni surib atrofga qarang. Aylanish uchun ← → ham ishlaydi.</p><p>Xaritadan bozorni tanlang. Sotuvchiga yaqinlashib savdolashing. Kassada E ni bosing. Prixod → Tovar yaratish orqali nomni yozing. Barkod bo‘lsa skanerlang, saqlang, chekni chiqaring va yorliqni yopishtiring. Tokchada E ni bosing.</p><p>R — arava yoki yukni ortish. Q — qo‘yib yuborish. Tushirish uchun «Yukni olish» tugmasi. F — raqs. M — xarita. Onlayn rejimda har kim o‘z qahramonini boshqaradi.</p>",
   );
 }
 
@@ -801,6 +818,20 @@ function start(n, c = "") {
 }
 function act(k, i = me) {
   if (!s) return;
+  if (k === "monitor") return watchStore();
+  let cargo = Sim.held(s, i);
+  if (
+    k === "use" &&
+    cargo?.g != null &&
+    !cargo.check &&
+    cargo.team.length === cargo.n &&
+    Sim.near(cargo, -2, -4) &&
+    !cargo.printed
+  ) {
+    me = i;
+    act("seat", i);
+    return terminal(cargo);
+  }
   beep(k == "use" ? 780 : 420);
   if (code) queue.push(k);
   else Sim.act(s, i, k);
@@ -895,7 +926,7 @@ function route() {
       ...Sim.shops,
       [0, -1, "Stroy Shop"],
       [s.cart.x, s.cart.z, "Arava"],
-      [-8, 48, "Uy maydoni"],
+      [-8, 200, "Uy maydoni"],
     ]
       .map(
         ([x, z, name], i) =>
@@ -981,7 +1012,7 @@ function fp(p, a, t, dt) {
         : [-2, -4, "Kassa"]
       : Sim.shops[goal] ||
         (goal === 11
-          ? [-8, 48, "Uy maydoni"]
+          ? [-8, 200, "Uy maydoni"]
           : goal === 9
             ? [0, -1, "Stroy Shop"]
             : [s.cart.x, s.cart.z, "Arava"]);
@@ -1082,7 +1113,14 @@ function ui(p, a) {
             : "Pikap"
         : Sim.goods[a.g][0] + " → " + (a.check ? "Tokcha" : "Kassa"));
     if (a.g != null)
-      add("use", a.check ? "Joylash" : "Kirim • " + Sim.goods[a.g][0]);
+      add(
+        "use",
+        a.check
+          ? "Joylash"
+          : a.printed
+            ? "Yorliqni yopishtirish"
+            : "Kompyuter • " + Sim.goods[a.g][0],
+      );
     add("drop", "Qo‘yib yuborish");
   } else {
     if (m >= 0) {
@@ -1103,7 +1141,7 @@ function ui(p, a) {
       add("hit", "Urish");
     }
     if (Sim.near(p, -2, -4)) {
-      if (!s.wide || !s.car || !s.bike)
+      if (!s.wide || !s.car || !s.bike || !s.tv || !s.cameras)
         buttons.push('<button onclick="garage()">Xaridlar</button>');
     }
     let b = Sim.available(s, p);
@@ -1190,7 +1228,7 @@ function draw(t, dt) {
     friend.limbs[3].rotation.z = 1.05 + 0.23 * Math.sin(t * 4);
     friend.body.position.y = Math.abs(Math.sin(t * 3)) * 0.11;
   } else {
-    if (!code && !panel.open)
+    if (!code && (!panel.open || $("liveCam")))
       Sim.tick(
         s,
         binds.map((_, i) => input(i)),
@@ -1201,6 +1239,7 @@ function draw(t, dt) {
     ui(p, a);
     fp(p, a, t, dt);
     extension.visible = s.wide;
+    divider.visible = !s.wide;
     avatars.forEach((o, i) => {
       let q = s.ps[i];
       o.visible = !!q && i !== me;
@@ -1224,13 +1263,23 @@ function draw(t, dt) {
         l.rotation.z = dance && j % 2 ? (j == 1 ? -2 : 2) : 0;
       });
       poseOther(o, q, t);
+      if (q.seated) {
+        o.position.set(-2.94, -0.12, -2.92);
+        o.body.rotation.y = Math.PI;
+        for (let j of [0, 2]) o.limbs[j].rotation.x = -1.35;
+        for (let j of [1, 3])
+          o.limbs[j].rotation.x = -1.28 + 0.11 * Math.sin(14 * t + j);
+      } else if (s.t - q.started < 0.62)
+        o.limbs[3].rotation.x =
+          -1.58 * Math.sin((Math.PI * (s.t - q.started)) / 0.62);
     });
     let n = 0;
-    function place(x, y, z, w = 1) {
+    function place(x, y, z, w = 1, product) {
       let l = loads[n++];
       l.visible = true;
       l.position.set(x, y, z);
-      l.scale.x = w;
+      l.scale.set(w, 1, 1);
+      styleParcel(l, product);
     }
     for (let [o, v] of [
       [cart, s.cart],
@@ -1241,7 +1290,7 @@ function draw(t, dt) {
       if (!v) continue;
       o.position.set(v.x, 0.02, v.z);
       o.rotation.y = -(v.yaw || 0);
-      if (v.cargo) place(v.x, 1, v.z - 0.32);
+      if (v.cargo) place(v.x, 1, v.z - 0.32, 1, v.cargo);
     }
     for (let l of s.loads)
       if (!l.team.includes(me))
@@ -1250,6 +1299,7 @@ function draw(t, dt) {
           l.team.length ? 1.13 : 0.42,
           l.z + (l.n == 1 ? 0.58 : 0),
           l.n == 1 ? 1 : 1.65,
+          l,
         );
     s.shelf.forEach((l, i) =>
       s.customer?.pick === l.bar && s.customer.carrier != null
@@ -1258,10 +1308,13 @@ function draw(t, dt) {
             (i < 4 ? 2 : 6) + (i % 2 ? 0.55 : -0.55),
             0.74 + (i % 4 > 1 ? 0.9 : 0),
             -4.34,
+            1,
+            l,
           ),
     );
     for (; n < loads.length; n++) loads[n].visible = false;
     shiftView(p, a, t, dt);
+    shopView(p, a, t, dt);
     storm.visible = s.weather == 3 || jobOf(a)?.kind === 1;
     storm.position.set(p.x + Math.cos(t) * 4, 0, 5);
     storm.rotation.y = t * 5;
@@ -1301,11 +1354,12 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 
-function renderer() {
+function renderer(flat = false) {
   const domElement = document.createElement("canvas");
   const gl =
-    domElement.getContext("webgl2", { antialias: true }) ||
-    domElement.getContext("webgl", { antialias: true });
+    !flat &&
+    (domElement.getContext("webgl2", { antialias: true }) ||
+      domElement.getContext("webgl", { antialias: true }));
   if (gl)
     return new T.WebGLRenderer({
       canvas: domElement,
@@ -1357,7 +1411,7 @@ function renderer() {
         let color = o.material.color,
           tex = o.material.map?.image;
         let floor = m.elements[13] < 0.05 && h < 0.4;
-        if (o.geometry !== cube && !tex && d > 0.06) {
+        if (o.geometry !== cube && o.geometry !== soft && !tex && d > 0.06) {
           let x = W / 2 + (f * e[12]) / d,
             y = H / 2 - (f * e[13]) / d,
             rx = Math.max(0.6, (f * Math.hypot(e[0], e[4], e[8]) * 0.5) / d),
@@ -1452,7 +1506,7 @@ function renderer() {
         });
       }
       scene.traverseVisible((o) => {
-        if (!o.isMesh) return;
+        if (!o.isMesh || o.isSky || o === world.userData.sky) return;
         if (o.isInstancedMesh) {
           for (let i = 0; i < o.count; i++) {
             o.getMatrixAt(i, instance);

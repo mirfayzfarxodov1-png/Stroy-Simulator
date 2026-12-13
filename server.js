@@ -29,6 +29,8 @@ http
         "extra.js",
         "sky.js",
         "shift.js",
+        "parametric.js",
+        "shop.js",
         "three.min.js",
         "style.css",
       ].includes(path)

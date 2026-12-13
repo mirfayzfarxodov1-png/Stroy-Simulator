@@ -224,6 +224,8 @@ function effects(p, a, t, dt) {
     );
   });
   let job = jobOf(a);
+  if (job?.kind === 0 && (a === s.cart || (s.tow && s.tow === a?.model)))
+    job = null;
   gap.visible = job?.kind === 0;
   roller.visible = job?.kind === 2;
   if (job) {
