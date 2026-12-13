@@ -21,9 +21,15 @@ http
   .createServer(async (req, res) => {
     const path = req.url.split("?")[0].slice(1) || "index.html";
     if (
-      ["index.html", "sim.js", "view.js", "three.min.js", "style.css"].includes(
-        path,
-      )
+      [
+        "index.html",
+        "sim.js",
+        "view.js",
+        "rounded.js",
+        "extra.js",
+        "three.min.js",
+        "style.css",
+      ].includes(path)
     ) {
       res.setHeader(
         "Content-Type",

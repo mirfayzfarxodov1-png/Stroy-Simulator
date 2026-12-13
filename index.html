@@ -1,43 +1,53 @@
 <!doctype html>
 <html lang="uz">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1,user-scalable=no"
-  /><title>Stroy Simulator</title
-  ><link rel="stylesheet" href="style.css" />
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no"
+    />
+    <title>Stroy Simulator · Ustalar ko‘chasi</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
   <body>
     <div id="menu">
       <div class="logo"><strong>STROY</strong><b>SIMULATOR</b></div>
+      <div class="season">01 &nbsp; / &nbsp; USTALAR KO‘CHASI</div>
       <div class="buttons">
-        <button class="play" onclick="start(1)"><i>▶︎</i> O‘ynash</button>
+        <button class="play" onclick="start(1)">
+          <i>▶︎</i> O‘ynash <em>01</em>
+        </button>
+        <button onclick="onlineMenu()"><i>◎</i> Jamoa <em>1–4</em></button>
         <button onclick="localMenu()"><i>⌨︎</i> Bitta qurilmada</button>
-        <button onclick="onlineMenu()"><i>✦</i> Jamoa <em>1–4</em></button>
+        <button onclick="studio()"><i>◇</i> 3D ustaxona</button>
       </div>
     </div>
     <div id="tools">
-      <button onclick="sound(this)" aria-label="Ovoz">♫</button
+      <button id="user" onclick="profile()"></button
+      ><button onclick="sound(this)" aria-label="Musiqa">♫</button
       ><button onclick="help()">?</button>
     </div>
-    <div id="version">STROY / 0.2 • SHAHAR</div>
+    <div id="version">STROY &nbsp; / &nbsp; 0.3</div>
     <section id="hud" hidden>
       <div id="aim"></div>
       <button id="map" onclick="route()">
         <span id="needle">▲</span><span id="way"></span>
       </button>
-      <div id="dialogue">
-        <b>USTA SALIM</b>Mana bizning do‘kon! Arava yonimizda. Orqadagi
-        yo‘llardan bozorga borib, bo‘yoq olib kelamiz.
-      </div>
+      <div id="dialogue"><b>USTA SALIM</b><span id="line"></span></div>
       <div id="offer" hidden></div>
-      <div id="stats"></div>
+      <button id="stats" onclick="profile()">
+        <span id="nickname"></span><strong id="money"></strong
+        ><small id="sales"></small>
+      </button>
       <div id="task"></div>
+      <div id="alert"></div>
       <div id="feed"></div>
       <div id="controls">
-        <button id="teamBtn" onclick="onlineMenu()">+ ID</button
-        ><button onclick="chat()">Chat</button
-        ><button onclick="act('dance')">Raqs</button
-        ><button onclick="help()">?</button
-        ><button onclick="exitMenu()">☰</button>
+        <button id="teamBtn" onclick="onlineMenu()">+ ID</button>
+        <button onclick="chat()">Chat</button>
+        <button onclick="gestures()">Imolar</button>
+        <button onclick="sound(this)" aria-label="Musiqa">♫</button>
+        <button onclick="exitMenu()">☰</button>
       </div>
       <div id="pad"><i></i></div>
       <div id="actions"></div>
@@ -45,7 +55,9 @@
     </section>
     <dialog id="panel"></dialog>
     <script src="three.min.js"></script>
+    <script src="rounded.js"></script>
     <script src="sim.js"></script>
     <script src="view.js"></script>
+    <script src="extra.js"></script>
   </body>
 </html>

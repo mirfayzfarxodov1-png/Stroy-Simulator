@@ -22,23 +22,56 @@ const Sim = (() => {
     [4, 5],
     [0, 6],
   ];
+  const story = [
+    [
+      0,
+      5,
+      70,
+      "Eski kinoteatr",
+      "Bo‘ron kinoteatr peshtoqini ko‘chiribdi. Eshik rastasidan bo‘yoq olib kel. Kechqurun premyera!",
+    ],
+    [
+      8,
+      4,
+      95,
+      "Suv bosgan kirish",
+      "Bu yerda kino emas, baliq ko‘rsatamiz shekilli! Quvur rastasidan g‘isht kerak.",
+    ],
+    [
+      5,
+      7,
+      130,
+      "Chiroqsiz premyera",
+      "Elektrchi chiroqlarni Kafel rastasida unutibdi. Borib top, tomoshabinlar kutyapti!",
+    ],
+    [
+      4,
+      2,
+      180,
+      "So‘nggi qatnov",
+      "Foyega kafel yetmayapti. Zavoddan yetkazsak, birinchi qator bizniki!",
+    ],
+  ];
   const weight = [1, 2, 3, 4, 1, 1, 1, 2, 1, 2];
   const shops = [
     [-12, -5, "Bozor"],
     [13, -5, "Ombor"],
     [31, -5, "Zavod"],
     [-28, -5, "Elektr"],
-    [-20, 18, "Quvur"],
-    [0, 18, "Eshik"],
+    [-8, 18, "Quvur"],
+    [8, 18, "Eshik"],
     [19, 18, "G‘isht"],
-    [33, 30, "Kafel"],
-    [-32, 30, "Ranglar"],
+    [8, 30, "Kafel"],
+    [-8, 30, "Ranglar"],
   ];
   function init() {
     return {
       t: 0,
       sold: 0,
       quest: 0,
+      chapter: 0,
+      trip: 0,
+      hit: {},
       wide: false,
       ps: {},
       loads: [],
@@ -53,6 +86,9 @@ const Sim = (() => {
       x: [-0.35, -1.6, 1.25, 2.1][i],
       z: 4.8,
       m: 500,
+      name: "Usta " + (i + 1),
+      emote: "",
+      pose: 0,
       deal: 0,
       dance: 0,
       face: 0,
@@ -93,8 +129,41 @@ const Sim = (() => {
       v = [s.cart, s.car].find((o) => o && dist(o, p) < 2.6),
       m = market(p),
       tell = (t) => say(s, p, t);
+    if (k.startsWith("name:")) {
+      const n = k
+        .slice(5)
+        .replace(/[^\p{L}\p{N} _’‘'-]/gu, "")
+        .trim()
+        .slice(0, 16);
+      if (n) p.name = n;
+      return;
+    }
+    if (["finger", "wave", "clap", "dance"].includes(k)) {
+      p.emote = k;
+      p.pose = s.t + 3.5;
+      p.dance = k === "dance" ? p.pose : 0;
+      return;
+    }
+    if (k === "talk" && near(p, -1.55, 1.13)) {
+      p.lesson = ((p.lesson || 0) % 5) + 1;
+      p.lessonEnd = s.t + 7;
+      return;
+    }
+    if (m >= 0 && k === "insult") {
+      p.deal = 0;
+      p.angry = s.t + 6;
+      return tell("Usta: «O‘zing ol, la’nati!» • Chegirma bekor");
+    }
+    if (m >= 0 && k === "hit" && !a && !(p.punch > s.t)) {
+      p.punch = s.t + 0.5;
+      s.hit[m] = s.t + 0.65;
+      p.deal = 0;
+      p.angry = s.t + 10;
+      if (!p.police) p.police = { at: s.t + 10, x: 0, z: 0 };
+      return tell("Savdogar politsiyani chaqirdi!");
+    }
     if (k.startsWith("chat:")) {
-      s.chat.push(i + 1 + " • " + k.slice(5, 85));
+      s.chat.push(p.name + " • " + k.slice(5, 85));
       s.chat = s.chat.slice(-4);
       return;
     }
@@ -136,6 +205,7 @@ const Sim = (() => {
     }
     if (k === "unload") return;
     if (k == "deal" && m >= 0) {
+      if (p.angry > s.t) return tell("Avval tinchlaning!");
       p.deal = Math.min(3, p.deal + 1);
       return tell(
         ["", "Mayli, 5% arzon!", "10% bo‘lsin!", "15% oxirgi narx!"][p.deal],
@@ -151,7 +221,14 @@ const Sim = (() => {
       if (s.loads.length >= 12) return tell("Avval yuklarni soting");
       p.m -= cost;
       p.deal = 0;
-      s.loads.push({ g, n, x: p.x, z: p.z, team: [i], owner: i });
+      const job = {
+        kind: s.trip++ % 3,
+        deadline: s.t + 50,
+        x: Math.round(p.x * 0.52),
+        z: p.z > 9 ? p.z * 0.56 : 0,
+      };
+      if (p.z > 9) job.x = 0;
+      s.loads.push({ g, n, job, x: p.x, z: p.z, team: [i], owner: i });
       return tell(n > 1 ? "Sheriklar E ni bossin" : "Kassaga olib boring");
     }
     if (k == "expand" && near(p, -2, -4) && !s.wide) {
@@ -176,8 +253,17 @@ const Sim = (() => {
         return tell("Yana " + (a.n - a.team.length) + " kishi kerak");
       if (!a.check && near(a, -2, -4)) {
         a.check = true;
+        if (a.job && s.t < a.job.deadline) {
+          p.m += 25;
+          a.bonus = true;
+        }
+        delete a.job;
         return tell(
-          "Chek №" + (s.sold + s.shelf.length + 1) + " • " + goods[a.g][0],
+          (a.bonus ? "Tez yetkazildi +$25 • " : "") +
+            "Chek №" +
+            (s.sold + s.shelf.length + 1) +
+            " • " +
+            goods[a.g][0],
         );
       }
       if (a.check && (near(a, 2, -4) || (s.wide && near(a, 6, -4)))) {
@@ -204,6 +290,27 @@ const Sim = (() => {
         x = +u[0] || 0,
         z = +u[1] || 0;
       if (!Number.isFinite(x + z)) continue;
+      if (p.police && s.t >= p.police.at) {
+        let c = p.police;
+        if (!c.started) {
+          c.started = true;
+          c.x = p.x - 7 * Math.sin(p.face);
+          c.z = p.z - 7 * Math.cos(p.face);
+        }
+        let d = dist(p, c),
+          step = Math.min(
+            1,
+            (5.85 * Math.min(dt, Math.max(0, s.t - c.at))) / Math.max(d, 0.01),
+          );
+        c.x += (p.x - c.x) * step;
+        c.z += (p.z - c.z) * step;
+        if (dist(p, c) < 1.15) {
+          let fine = Math.min(45, Math.max(0, p.m - 35));
+          p.m -= fine;
+          delete p.police;
+          say(s, p, "Politsiya • Jarima $" + fine);
+        }
+      }
       if (market(p) !== p.shop && p.shop !== undefined) p.deal = 0;
       p.shop = market(p);
       if (s.sold >= 3) reward(s, p, 2);
@@ -227,6 +334,19 @@ const Sim = (() => {
               : a
                 ? 3
                 : 5.5) * dt;
+      let job = a?.job || a?.cargo?.job;
+      if (job && s.t < job.deadline) {
+        if (job.kind === 1 && o.z > -5) {
+          x += Math.sin(s.t * 2.1) * 0.72;
+          speed *= 0.79;
+        }
+        if (
+          job.kind === 2 &&
+          dist(o, { x: job.x + 2.6 * Math.sin(s.t * 1.8), z: job.z }) < 1.35
+        ) {
+          speed *= 0.23;
+        }
+      }
       if (o.z > 0 && o.z < 9) {
         if (s.weather == 1) speed *= 0.78;
         if (s.weather == 2) speed *= 0.6;
@@ -235,10 +355,20 @@ const Sim = (() => {
       if (Number.isFinite(u[2])) p.face = u[2];
       else if (x || z) p.face = Math.atan2(x, z);
       let valid = (X, Z) =>
-        !shops.some(
-          ([sx, sz]) =>
-            Math.abs(sx - X) < 4.24 && Z > sz - 5.75 && Z < sz - 0.55,
-        ) && !(Z < -0.7 && Math.abs(X + 4) < 0.24);
+        !(
+          job?.kind === 0 &&
+          s.t < job.deadline &&
+          Math.abs(Z - job.z) < 1.15 &&
+          Math.abs(X - (job.z > 0 ? -1.55 : job.x)) < 2.13
+        ) &&
+        !shops.some(([sx, sz], idx) =>
+          idx >= 4
+            ? Math.abs(sz - Z) < 4.25 &&
+              (X - sx) * Math.sign(sx) > 0.55 &&
+              (X - sx) * Math.sign(sx) < 5.75
+            : Math.abs(sx - X) < 4.24 && Z > sz - 5.75 && Z < sz - 0.55,
+        ) &&
+        !(Z < -0.7 && Math.abs(X + 4) < 0.24);
       let X = Math.min(39, Math.max(-39, o.x + (speed * x) / d));
       if (valid(X, o.z)) o.x = X;
       let Z = Math.min(36, Math.max(-6, o.z + (speed * z) / d));
@@ -260,6 +390,12 @@ const Sim = (() => {
       let l = s.shelf.shift(),
         p = s.ps[l.owner] || Object.values(s.ps)[0];
       if (p) {
+        let contract = story[s.chapter];
+        if (contract && contract[0] === l.g) {
+          p.m += contract[2];
+          s.chapter++;
+          s.chapterTime = s.t;
+        }
         let price = goods[l.g][2] + (s.wide ? 30 : 0);
         p.m += price;
         s.sold++;
@@ -288,6 +424,7 @@ const Sim = (() => {
   return {
     inventory,
     weight,
+    story,
     missions,
     init,
     join,

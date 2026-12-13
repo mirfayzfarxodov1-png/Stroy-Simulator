@@ -9,6 +9,38 @@ world.background = new T.Color(0x71d8ff);
 world.fog = new T.Fog(0xa4e9ff, 23, 65);
 const sun = new T.DirectionalLight(0xffedd0, 2.15);
 sun.position.set(-7, 12, 6);
+if (R.isWebGLRenderer) {
+  R.shadowMap.enabled = true;
+  R.shadowMap.type = T.PCFSoftShadowMap;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, {
+    left: -18,
+    right: 18,
+    bottom: -18,
+    top: 18,
+    near: 0.4,
+    far: 65,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.026;
+  sun.shadow.bias = -0.00035;
+  world.add(sun.target);
+  const sky = new T.Mesh(
+    new T.SphereGeometry(89, 24, 14),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      vertexShader:
+        "varying vec3 pos;void main(){ pos=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader:
+        "varying vec3 pos;void main(){vec3 p=normalize(pos);float t=smoothstep(-.02,.68,p.y);vec3 c=mix(vec3(.95,.95,.84),vec3(.19,.65,.95),t);c+=.34*pow(max(0.,dot(p,normalize(vec3(-.6,.5,.8)))),24.);gl_FragColor=vec4(c,1.);}",
+    }),
+  );
+  sky.renderOrder = -5;
+  world.add(sky);
+  world.userData.sky = sky;
+}
 world.add(sun, new T.HemisphereLight(0xfffaff, 0xd2ceff, 1.85));
 const navy = 0x202f4c,
   wood = 0xce6430,
@@ -19,6 +51,7 @@ const navy = 0x202f4c,
   green = 0x139878,
   skin = 0xffa56a,
   colors = [blue, red, green, 0x903ece];
+const soft = new RoundedBoxGeometry(1, 1, 1, 1, 0.09);
 const cube = new T.BoxGeometry(),
   ball = new T.SphereGeometry(0.5, 12, 9),
   leaf = new T.DodecahedronGeometry(0.55),
@@ -33,9 +66,22 @@ function group(p, x = 0, y = 0, z = 0) {
   return obj(p, new T.Group(), x, y, z);
 }
 function box(p, c, x, y, z, w, h, d, g = cube) {
+  if (
+    R.isWebGLRenderer &&
+    g === cube &&
+    w > 0.1 &&
+    h > 0.1 &&
+    d > 0.1 &&
+    Math.max(w, h, d) < 1.8
+  )
+    g = soft;
   if (!mats.has(c)) mats.set(c, new T.MeshLambertMaterial({ color: c }));
   let o = obj(p, new T.Mesh(g, mats.get(c)), x, y, z);
   o.scale.set(w, h, d);
+  if (R.isWebGLRenderer) {
+    o.receiveShadow = true;
+    o.castShadow = h > 0.22 && w < 10 && c !== white;
+  }
   return o;
 }
 function oval(...a) {
@@ -328,20 +374,23 @@ for (let i = 0; i < Sim.shops.length; i++) {
       0x2579b3,
       0xe95f89,
     ][i];
-  storeFront(block, x, z - 1, name.toUpperCase(), c);
+  const stall = group(block, x, 0, z);
+  if (i >= 4) stall.rotation.y = (-Math.sign(x) * Math.PI) / 2;
+  storeFront(stall, 0, -1, name.toUpperCase(), c);
   let v = builder(game, x, z - 0.08, c, [white, yellow, red][i % 3]);
+  v.rotation.y = stall.rotation.y;
   vendors.push(v);
   for (let j of [-1, 1]) {
     for (let k = 0; k < 2; k++)
-      parcel(block, x + j * 2.55, 0.4 + k * 0.78, z + 0.42, k ? c : 0xcf8d46);
-    box(block, wood, x + j * 1.6, 0.45, z + 0.13, 0.88, 0.9, 0.67);
+      parcel(stall, j * 2.55, 0.4 + k * 0.78, 0.42, k ? c : 0xcf8d46);
+    box(stall, wood, j * 1.6, 0.45, 0.13, 0.88, 0.9, 0.67);
     for (let h = 0; h < 3; h++)
       box(
-        block,
+        stall,
         h == 1 ? yellow : c,
-        x + j * 1.6,
+        j * 1.6,
         1.07 + h * 0.33,
-        z + 0.13,
+        0.13,
         0.54,
         0.31,
         0.54,
@@ -385,7 +434,7 @@ for (let x = -36; x <= 36; x += 4) {
   for (let y = 1; y < h; y += 1.8)
     for (let j of [-1, 1]) box(block, 0x386a86, x + j, y, 39.96, 1, 1, 0.1);
   for (let z of [10, 38])
-    if (Math.abs(x) !== 8 && Math.abs(x) !== 12) {
+    if (Math.abs(x) > 13 && Math.abs(x) < 35) {
       box(block, wood, x, 1.16, z, 0.45, 2.5, 0.45, cyl);
       box(block, green, x, 2.73, z, 2.8, 3.25, 2.7, leaf);
       box(block, 0x80c933, x + 0.35, 3.35, z, 2.4, 2.4, 2.5, leaf);
@@ -395,10 +444,121 @@ for (let x = -36; x <= 36; x += 4) {
 for (let j = -3; j <= 3; j++)
   box(block, white, j * 0.56, 0.016, 5.85, 0.32, 0.02, 4.8);
 
+// Shahar magistrali — rastalar oralig‘idagi keng yo‘l.
+const road = group(block);
+box(road, 0x495467, 0, -0.041, 21, 7.6, 0.1, 29);
+for (let j of [-1, 1]) {
+  box(road, 0xcac6b9, 5.9 * j, -0.044, 21, 4.13, 0.1, 29);
+  box(road, 0xffda80, 3.52 * j, 0.021, 21, 0.085, 0.009, 29);
+  for (let z = 9; z < 36; z += 2) {
+    box(road, 0xeee2d2, j * 3.95, 0.044, z, 0.26, 0.078, 1.94);
+    box(road, 0xaaa99d, j * 5.94, 0.017, z, 3.7, 0.01, 0.033);
+  }
+  for (let z of [11, 23, 35]) {
+    let post = group(block, j * 4.42, 0, z);
+    box(post, navy, 0, 2.34, 0, 0.115, 4.68, 0.115, cyl);
+    box(post, navy, -j * 0.61, 4.6, 0, 1.37, 0.117, 0.16);
+    box(post, 0xffc43e, -j * 1.31, 4.48, 0, 0.88, 0.2, 0.43);
+    box(post, white, -j * 1.31, 4.37, 0, 0.7, 0.05, 0.35);
+    box(post, 0x155354, 0, 2.97, 0, 1.32, 0.86, 0.13);
+    for (let dir of [1, -1])
+      label(
+        post,
+        z === 11 ? "BOZOR" : z === 23 ? "STROY" : "KAFEL",
+        0,
+        2.97,
+        dir * 0.082,
+        1.27,
+        0.48,
+        "#155354",
+      ).rotation.y = dir < 0 ? Math.PI : 0;
+    let planter = group(block, j * 6, 0, z);
+    box(planter, 0x985b40, 0, 0.26, 0, 1.8, 0.5, 1.48);
+    box(planter, 0xce8653, 0, 0.54, 0, 1.91, 0.16, 1.57);
+    for (let a = -2; a < 3; a++)
+      oval(
+        planter,
+        a % 2 ? 0x3e994c : 0x64b755,
+        a * 0.32,
+        0.78,
+        0,
+        0.82,
+        0.62 + Math.cos(a) * 0.22,
+        1.2,
+      );
+  }
+}
+for (let z = 10; z < 35; z += 3)
+  box(road, white, 0, 0.022, z, 0.13, 0.01, 1.45);
+for (let x = -32; x <= 32; x += 8) {
+  let peak = box(
+    block,
+    0x739fba,
+    x,
+    1,
+    56,
+    22,
+    11 + Math.abs(x % 13),
+    12,
+    leaf,
+  );
+  peak.rotation.z = 0.46;
+}
+for (let x of [-5, 5]) {
+  let g = group(block, x, 0, 37);
+  box(g, navy, 0, 3.6, 0, 0.36, 7.2, 0.36);
+  box(g, yellow, 0, 1, 0, 0.43, 1.95, 0.43);
+}
+box(block, navy, 0, 6.26, 37, 10, 1.62, 0.38);
+label(
+  block,
+  "USTALAR KO‘CHASI",
+  0,
+  6.22,
+  36.77,
+  9.52,
+  1.41,
+  "#12313e",
+  "#ffcf54",
+).rotation.y = Math.PI;
+for (let j of [-1, 1]) {
+  let rack = group(block, j * 3.5, 0, -2.6);
+  for (let y of [0.44, 1.15, 1.86]) {
+    box(rack, 0x694433, 0, y, 0, 0.65, 0.08, 2.88);
+    for (let k = -2; k <= 2; k++) {
+      box(
+        rack,
+        [0xd3b372, 0xe65935, 0x337979, 0xc9cbd3, 0x648ece][k + 2],
+        0,
+        y + 0.27,
+        k * 0.53,
+        0.42,
+        0.45,
+        0.42,
+        cyl,
+      );
+      box(rack, white, 0, y + 0.46, k * 0.53, 0.447, 0.07, 0.447, cyl);
+    }
+  }
+}
+for (let j of [-1, 1])
+  for (let i = 0; i < 4; i++)
+    box(
+      block,
+      0xffebc5,
+      j * (0.72 + i * 0.8),
+      2.72,
+      0.02,
+      0.13,
+      0.13,
+      0.13,
+      ball,
+    );
+
 let customer = builder(game, 2, 0, 0xa94082, 0xfa97c4);
 let avatars = colors.map((c, i) => {
   let a = builder(game, 0, 0, c, [yellow, red, green, white][i]);
-  label(a, String(i + 1), 0, 2.78, 0, 0.56, 0.53);
+  a.tag = label(a, String(i + 1), 0, 2.78, 0, 1.9, 0.48);
   return a;
 });
 const cart = vehicle(game),
@@ -446,6 +606,8 @@ function batch(root) {
       );
       o.removeFromParent();
     });
+    mesh.castShadow = list.some((o) => o.castShadow);
+    mesh.receiveShadow = true;
     root.add(mesh);
   }
 }
@@ -479,7 +641,9 @@ function beep(freq = 520) {
 }
 function sound(b) {
   mute = !mute;
-  b.textContent = mute ? "×" : "♫";
+  document
+    .querySelectorAll('[aria-label="Musiqa"]')
+    .forEach((btn) => (btn.textContent = mute ? "×" : "♫"));
   beep();
 }
 function modal(title, html) {
@@ -606,14 +770,14 @@ async function answer(yes) {
 function help() {
   modal(
     "Birinchi savdo",
-    "<p>WASD bilan yuring. Sichqoncha yoki barmoq bilan ekranni surib atrofga qarang. Aylanish uchun ← → ham ishlaydi.</p><p>Xaritadan bozorni tanlang. Sotuvchiga yaqinlashib savdolashing. Yukni kassada E bilan ro‘yxatga oling va tokchada yana E ni bosing.</p><p>R — arava yoki yukni ortish. Q — qo‘yib yuborish. Tushirish uchun «Yukni olish» tugmasi. F — raqs. M — xarita. Onlayn rejimda har kim o‘z qahramonini boshqaradi.</p>",
+    "<p>G — imolar, B — o‘rta barmoq, H — urish, V — so‘kish. WASD bilan yuring. Sichqoncha yoki barmoq bilan ekranni surib atrofga qarang. Aylanish uchun ← → ham ishlaydi.</p><p>Xaritadan bozorni tanlang. Sotuvchiga yaqinlashib savdolashing. Yukni kassada E bilan ro‘yxatga oling va tokchada yana E ni bosing.</p><p>R — arava yoki yukni ortish. Q — qo‘yib yuborish. Tushirish uchun «Yukni olish» tugmasi. F — raqs. M — xarita. Onlayn rejimda har kim o‘z qahramonini boshqaradi.</p>",
   );
 }
 
 function exitMenu() {
   modal(
     "Menyu",
-    '<p>Chiqsangiz, mahalliy o‘yin saqlanmaydi.</p><button onclick="home()">Bosh menyu</button>',
+    '<button onclick="storyInfo()">Kinoteatr hikoyasi</button><button onclick="help()">Boshqaruv</button><button onclick="profile()">Profil</button><p>Chiqsangiz, mahalliy o‘yin saqlanmaydi.</p><button onclick="home()">Bosh menyu</button>',
   );
 }
 function chat() {
@@ -640,7 +804,8 @@ function start(n, c = "") {
   prev = "";
   yaw = 0;
   pitch = 0.015;
-  goal = 0;
+  goal = 5;
+  lastChapter = 0;
   introUntil = performance.now() + 8500;
   $("actions").innerHTML = "";
   $("teamBtn").hidden = !c;
@@ -653,7 +818,9 @@ function start(n, c = "") {
   for (let i = 0; i < n; i++) Sim.join(s, i);
   $("menu").hidden = $("tools").hidden = $("version").hidden = true;
   $("hud").hidden = false;
+  for (let j = 0; j < n; j++) act("name:" + savedName(j), j);
   if (c) sync(epoch);
+  music();
 }
 function act(k, i = me) {
   if (!s) return;
@@ -691,6 +858,10 @@ onkeydown = (e) => {
     if (e.code == "Enter") start(1);
     return;
   }
+  if (e.code === "KeyG") return gestures();
+  if (e.code === "KeyB") return act("finger");
+  if (e.code === "KeyH") return act("hit");
+  if (e.code === "KeyV") return act("insult");
   if (e.code === "KeyM") return route();
   if (e.code == "Escape") return exitMenu();
   if (!code && s.ps[+e.key - 1]) me = +e.key - 1;
@@ -781,7 +952,8 @@ function fp(p, a, t, dt) {
     arm.position.y = pack.visible ? 0.04 : dance ? -0.15 : -0.36;
     arm.position.x = (j ? 1 : -1) * Math.min(0.34, cam.aspect * 0.32);
   }
-  guide.limbs[1].rotation.z = -2.2 + 0.32 * Math.sin(t * 5);
+  guide.limbs[1].rotation.z = p.lesson ? -0.56 + 0.28 * Math.sin(t * 5) : -0.14;
+  guide.body.position.y = 0.018 * Math.sin(t * 3);
   guide.rotation.y = Math.atan2(p.x + 1.55, p.z - 1.13);
   let m = Sim.market(p),
     el = $("offer");
@@ -816,8 +988,9 @@ function fp(p, a, t, dt) {
           .join(" · ");
     }
   }
-  let dest =
-    a?.g != null
+  let dest = a?.cargo
+    ? [0, 0, "Stroy Shop"]
+    : a?.g != null
       ? a.check
         ? [2, -4, "Tokcha"]
         : [-2, -4, "Kassa"]
@@ -831,6 +1004,7 @@ function fp(p, a, t, dt) {
   $("way").textContent = title + " · " + Math.round(Math.hypot(dx, dz)) + " m";
   $("dialogue").hidden = performance.now() > introUntil || walk || !!a;
   if (walk || a) introUntil = 0;
+  effects(p, a, t, dt);
 }
 
 let pad = $("pad");
@@ -923,6 +1097,8 @@ function ui(p, a) {
         );
       }
       add("deal", "Savdolashish");
+      add("insult", "So‘kish");
+      add("hit", "Urish");
     }
     if (Sim.near(p, -2, -4)) {
       if (!s.wide) add("expand", "Kengaytirish $550");
@@ -954,26 +1130,37 @@ function ui(p, a) {
     buttons.push(
       '<button onclick="me=(me+1)%localCount">P' + (me + 1) + " ⇄</button>",
     );
+  if (Sim.near(p, -1.55, 1.13)) add("talk", "Salimdan so‘rash");
   let str = buttons.join("");
   if (str != prev) {
     $("actions").innerHTML = str;
     prev = str;
   }
-  $("stats").textContent =
-    (code ? code + " • " : "") +
-    "P" +
-    (me + 1) +
-    "   $" +
-    p.m +
-    "   •   " +
-    s.sold +
-    " sotildi   •   " +
-    ["Quyosh", "Yomg‘ir", "Do‘l", "Tornado"][s.weather];
+  $("money").textContent = "$" + p.m;
+  $("nickname").textContent = p.name;
+  $("sales").textContent =
+    s.sold + " savdo  /  " + ["Ochiq", "Yomg‘ir", "Do‘l", "Tornado"][s.weather];
+  let chapter = Sim.story[s.chapter];
+  if (lastChapter !== s.chapter) {
+    lastChapter = s.chapter;
+    goal = chapter?.[1] ?? 9;
+  }
   let mission =
     s.quest === 1 && Object.keys(s.ps).length === 1
       ? "2 ta savdo +$60"
       : Sim.missions[s.quest];
-  $("task").textContent = [target, mission ? "★ " + mission : ""]
+  $("task").textContent = [
+    target,
+    chapter
+      ? "◈ " +
+        chapter[3] +
+        " · " +
+        Sim.goods[chapter[0]][0] +
+        " +$" +
+        chapter[2]
+      : "✓ Premyera boshlandi",
+    mission ? "★ " + mission : "",
+  ]
     .filter(Boolean)
     .join("\n");
   $("toast").textContent = p.until > s.t ? p.msg : "";
@@ -1032,6 +1219,7 @@ function draw(t, dt) {
               : 0;
         l.rotation.z = dance && j % 2 ? (j == 1 ? -2 : 2) : 0;
       });
+      poseOther(o, q, t);
     });
     let n = 0;
     function place(x, y, z, w = 1) {
@@ -1071,7 +1259,7 @@ function draw(t, dt) {
       customer.position.z = -2.52 + 1.73 * (s.shelf[0].time - s.t);
       customer.rotation.y = Math.PI;
     }
-    storm.visible = s.weather == 3;
+    storm.visible = s.weather == 3 || jobOf(a)?.kind === 1;
     storm.position.set(p.x + Math.cos(t) * 4, 0, 5);
     storm.rotation.y = t * 5;
     rain.forEach((o, i) => {
@@ -1088,7 +1276,13 @@ function draw(t, dt) {
       }
     });
   }
+  if (R.isWebGLRenderer) {
+    world.userData.sky.position.copy(cam.position);
+    sun.target.position.set(cam.position.x, 0, cam.position.z);
+    sun.position.copy(sun.target.position).add(new T.Vector3(-13, 22, 10));
+  }
   R.render(world, cam);
+  if (panel.open && $("studio")) previewModel(t);
 }
 onresize = () => {
   cam.aspect = innerWidth / innerHeight;
@@ -1103,7 +1297,7 @@ function frame(ms) {
   last = t;
   requestAnimationFrame(frame);
 }
-frame(0);
+
 function renderer() {
   const domElement = document.createElement("canvas");
   const gl =

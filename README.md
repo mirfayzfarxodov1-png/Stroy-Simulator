@@ -1,4 +1,4 @@
-# Stroy Simulator 0.2
+# Stroy Simulator 0.3
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. 3D sahna Three.js yordamida kodda quriladi. WebGL bo‘lmasa, yengil Canvas rejimi ishga tushadi.
 
@@ -23,3 +23,9 @@ Bitta klaviaturada 1–4 orqali kamera almashadi. Har kim o‘z tugmalaridan foy
 | 4 | Num 8456 | Num 0 | Num 1 | Num 2 | Num 3 |
 
 Sinov uchun npm test, server ishlab turganda esa boshqa terminalda node test.js --online buyrug‘ini bajaring.
+
+## Ustalar ko‘chasi
+
+Bo‘rondan keyin kinoteatrni ochishga yordam bering. To‘rtta buyurtma kerak. Menyudan Kinoteatr hikoyasini tanlang. Kerakli tovar sotilganda jamoa keyingi bo‘limga o‘tadi. 50 soniya ichida kassaga topshirilgan yuk uchun qo‘shimcha $25 beriladi. G imolarni ochadi, B o‘rta barmoq, V so‘kish, H savdogarga zarba. Politsiya o‘yin vaqti bo‘yicha 10 soniyadan keyin quvishni boshlaydi.
+
+Ismni profil orqali kiriting. 3D ustaxonadagi 5×5 maydonda rang tanlab 6 qavatgacha blok joylang. Model va ismlar shu brauzerda saqlanadi. Boshqa o‘yinchilar ismni ko‘radi, model esa mahalliy bezak. Musiqa birinchi bosishdan keyin boshlanadi. RoundedBoxGeometry Three.js r160 qo‘shimchasidan moslashtirilgan.
