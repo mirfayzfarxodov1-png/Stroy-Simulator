@@ -43,6 +43,7 @@ const productColors = [
 // Small retail items are modelled on a backing card.
 function sample(o, g) {
   let model = group(o, 0, 0.14, 0.055);
+  box(model, 0xd7e4df, 0, 0, -0.22, 0.8, 0.77, 0.036);
   if (g === 10) {
     box(model, 0x182949, 0, 0, 0, 0.67, 0.67, 0.36, cyl).rotation.x =
       Math.PI / 2;
@@ -100,16 +101,22 @@ function styleParcel(o, l) {
   if (o.paint) o.paint.visible = !!can;
   o.children[0].visible = !can;
   o.children[1].visible = !small && !can;
-  for (const part of o.children.slice(2, 8)) {
-    part.position.x = can
-      ? 0.113
-      : part === o.children[2]
-        ? 0.225
-        : 0.15 + (o.children.indexOf(part) - 3) * 0.034;
-    if (can && part !== o.children[2])
-      part.position.x += -0.068 + (o.children.indexOf(part) - 3) * 0.034;
-    part.position.z =
-      (can ? 0.303 : 0.399) + (part === o.children[2] ? 0 : 0.011);
+  // Replace the generic bars with the EAN assigned to this physical parcel.
+  for (const part of o.children.slice(2, 8)) part.visible = false;
+  if (o !== itemBox) {
+    const bar = l.factory || ((l.check || !l.id) && l.bar);
+    if (bar && !o.eanLabel) o.eanLabel = label(o, "", 0, 0, 0, 0.36, 0.135);
+    if (o.eanLabel) {
+      o.eanLabel.visible = !!bar;
+      if (bar) {
+        o.eanLabel.position.set(
+          0,
+          small ? -0.24 : can ? -0.09 : -0.14,
+          can ? 0.34 : 0.43,
+        );
+        codeTexture(o.eanLabel, bar);
+      }
+    }
   }
   o.children[0].scale.set(0.87, small ? 0.2 : 0.76, 0.78);
   o.children[0].position.y = small ? -0.24 : 0;
@@ -117,8 +124,6 @@ function styleParcel(o, l) {
   const color = productColors[l.g];
   if (!mats.has(color)) mats.set(color, new T.MeshLambertMaterial({ color }));
   o.children[0].material = mats.get(color);
-  for (const part of o.children.slice(2, 8))
-    part.visible = !!(l.check || l.factory || (!l.id && l.bar));
 }
 function terminal(l, page = 0) {
   const name = Sim.goods[l.g][0];
@@ -140,7 +145,7 @@ function terminal(l, page = 0) {
       '<br><canvas width="166" height="38" id="receipt"></canvas><br>' +
       l.bar +
       '</div><button class="play" id="printItem">' +
-      (l.printed ? "Yorliqni yopishtirish" : "Chekni chop etish") +
+      (l.printed ? "Yorliqni qo‘lga olish" : "Chekni chop etish") +
       "</button>";
   else if (!page)
     card += '<button class="play" id="nextItem">Prixod →</button>';
@@ -160,7 +165,6 @@ function terminal(l, page = 0) {
     $("printItem").onclick = () => {
       if (l.printed) {
         panel.close();
-        act("use");
       } else {
         act("print");
         $("printItem").disabled = true;
@@ -368,6 +372,7 @@ const sticker = label(
   "#152431",
 );
 function shopView(p, a, t, dt) {
+  carryFrame(s.customer || s.departing, t);
   const c = s.customer,
     office = panel.open && $("office");
   if (office) {
@@ -428,7 +433,17 @@ function shopView(p, a, t, dt) {
   const f = Math.min(1, Math.max(0, (s.t - (p.started ?? -10)) / 0.62)),
     reach = Math.sin(Math.PI * f);
   let right = hand.children[1];
-  sticker.visible = false;
+  sticker.visible = !!(a?.printed && !a.check && !panel.open);
+  if (sticker.visible) {
+    sticker.scale.set(0.29, 0.105, 1);
+    codeTexture(sticker, a.bar);
+    sticker.position.set(
+      Math.min(0.134, cam.aspect * 0.11),
+      0.32 + 0.005 * Math.sin(t * 3),
+      -0.55,
+    );
+    right.position.set(sticker.position.x + 0.092, 0.25, -0.59);
+  }
   if (f < 1) {
     right.position.x -= 0.17 * reach;
     right.position.y += 0.14 * reach;
@@ -441,7 +456,7 @@ function shopView(p, a, t, dt) {
       );
       note.position.y += reach * 0.14;
     }
-    if (p.motion === "give" && c?.item) {
+    if (p.motion === "give" && c?.item && !carryBasket.visible) {
       let start = new T.Vector3(0, -0.24, -0.82)
         .applyQuaternion(cam.quaternion)
         .add(cam.position);
@@ -450,27 +465,46 @@ function shopView(p, a, t, dt) {
     }
     if (p.motion === "stick" && a?.bar) {
       sticker.visible = true;
-      sticker.position.set(0.21 * (1 - f), 0.23 * (1 - f), -0.54 - 0.01 * f);
-      retitle(sticker, a.bar);
+      const spot = pack.eanLabel;
+      const u = T.MathUtils.smoothstep(f, 0, 0.78);
+      sticker.position.set(0.134, 0.32, -0.55);
+      if (spot) {
+        spot.visible = f >= 0.78;
+        sticker.visible = !spot.visible;
+        sticker.position.lerp(
+          spot.position.clone().multiplyScalar(pack.scale.x).add(pack.position),
+          u,
+        );
+        sticker.scale
+          .set(0.29, 0.105, 1)
+          .lerp(spot.scale.clone().multiplyScalar(pack.scale.x), u);
+        if (f < 0.78)
+          right.position
+            .copy(sticker.position)
+            .add(new T.Vector3(0.085, -0.045, -0.03));
+      }
+      codeTexture(sticker, a.bar);
     }
   }
   if (c?.item || c?.loot) {
     let product = c.item || c.loot;
     itemBox.scale.setScalar(0.66);
     styleParcel(itemBox, product);
+    itemTag.scale.set(0.54, 0.19, 1);
+    itemTag.position.z = product.g === 0 && itemBox.paint ? 0.33 : 0.425;
     itemTag.position.y = product.g >= 10 || product.g === 6 ? -0.23 : 0;
   }
-  if (c?.item && c.stage === "toTill") {
+  if (carryBasket.visible) {
+    itemBox.visible = false;
     customer.limbs[1].rotation.x = -1.35;
     customer.limbs[3].rotation.x = -1.35;
-    itemBox.position.z -= 0.46;
-  } else customer.limbs[3].rotation.x = 0;
-  customerTalk.visible = !c?.stage.startsWith("steal");
+  } else customer.limbs[3].rotation.x = customer.limbs[0].rotation.x;
+  customerTalk.visible = !!c && !c.stage.startsWith("steal");
   if (c?.stage.startsWith("steal")) {
     const grab = c.stage === "stealGrab",
       run = c.stage === "stealRun",
       lean = grab ? Math.sin((Math.PI * (s.t - c.at)) / 2) : 0;
-    customer.rotation.y = run ? -0.23 : Math.PI;
+
     customer.body.rotation.x = 0.39 * lean;
     customer.limbs[1].rotation.x = run ? -1.3 : -1.6 * lean;
     customer.limbs[0].rotation.x = grab ? 0 : 0.59 * Math.sin(t * 11);
@@ -478,11 +512,48 @@ function shopView(p, a, t, dt) {
     if (c.loot) {
       itemBox.visible = true;
       itemBox.position.set(c.x + 0.28, 1.01, c.z + 0.44);
-      retitle(itemTag, c.loot.bar);
+      codeTexture(itemTag, c.loot.bar);
     }
   } else customer.body.rotation.x = 0;
   roadEvent(p, t);
   surveillance(p, t);
+}
+
+// The customer keeps accepted goods in a slatted basket until checkout.
+const carryBasket = group(customer, 0, 0.94, 0.48);
+box(carryBasket, 0x0c484c, 0, 0, 0, 0.76, 0.045, 0.4);
+for (const sign of [-1, 1]) {
+  for (const y of [0.075, 0.16, 0.245]) {
+    box(carryBasket, 0x108d85, 0, y, sign * 0.19, 0.76, 0.048, 0.025);
+    box(carryBasket, 0x108d85, sign * 0.366, y, 0, 0.028, 0.048, 0.39);
+  }
+  for (const x of [-0.35, 0, 0.35])
+    box(carryBasket, 0x123744, x, 0.13, sign * 0.19, 0.028, 0.265, 0.031);
+  box(carryBasket, 0xff8739, sign * 0.31, 0.29, 0, 0.082, 0.042, 0.41);
+}
+const basketGoods = [-0.232, 0, 0.232].map((x) =>
+  parcel(carryBasket, x, 0.17, 0),
+);
+function carryFrame(c, t) {
+  carryBasket.visible =
+    !!c?.basket?.length && ["ask", "toTill", "leave"].includes(c.stage);
+  if (!carryBasket.visible) return;
+  carryBasket.position.y =
+    0.94 +
+    0.012 * Math.sin(3 * t) +
+    0.018 * customer.stride * Math.sin(2 * customer.phase);
+  carryBasket.rotation.z = 0.025 * customer.stride * Math.sin(customer.phase);
+  basketGoods.forEach((mesh, i) => {
+    const line = c.basket[i];
+    mesh.visible = !!line;
+    if (!line) return;
+    const u = T.MathUtils.smoothstep(s.t - line.given, 0, 0.48);
+    mesh.scale.setScalar(0.26 + 0.16 * (1 - u));
+    styleParcel(mesh, line);
+    mesh.position.y = 0.17 + 0.27 * Math.sin(Math.PI * u);
+    mesh.position.z = 0.46 * (1 - u);
+    mesh.rotation.x = -0.27 * (1 - u);
+  });
 }
 if (R.isWebGLRenderer) R.setAnimationLoop(frame);
 else frame(0);

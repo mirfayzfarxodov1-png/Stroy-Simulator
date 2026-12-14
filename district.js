@@ -44,6 +44,16 @@ function mountDesktop(base) {
   box(scanner, 0x202b33, 0, 0.16, -0.04, 0.15, 0.085, 0.185);
   box(scanner, 0xff4829, 0, 0.16, -0.135, 0.12, 0.024, 0.008);
   box(scanner, 0xf2ad4d, 0, 0.08, -0.055, 0.032, 0.055, 0.032);
+  assetTasks.push(
+    glbLoader
+      .loadAsync("models/scanner.glb")
+      .then(({ scene }) => {
+        scanner.clear();
+        scene.rotation.y = Math.PI;
+        scanner.add(scene);
+      })
+      .catch(console.warn),
+  );
   invoice = label(game, "", 0, 0, 0, 0.38, 0.21, "#fffce7", "#12212c");
   invoice.visible = false;
   for (const j of [-1, 1]) {
@@ -80,7 +90,7 @@ function paintScreen(title, detail = "") {
       g.fillRect(x, 57, 109, 95);
       g.font = "bold 55px Arial";
       g.fillStyle = "#082c36";
-      g.fillText(i ? "$" : "+ ", x + 37, 123);
+      g.fillText(i ? "≡" : "+ ", x + 37, 123);
       g.font = "bold 25px Arial";
       g.fillStyle = "white";
       g.fillText(word, x + 16, 194);
@@ -115,7 +125,7 @@ function pcPage(title, html, detail) {
 function computer() {
   pcPage(
     "Ish stoli",
-    '<div class="apps"><button onclick="receiveStock()"><i>＋</i>Prixod</button><button onclick="checkout()"><i>$</i>Kassa</button></div>',
+    '<div class="apps"><button onclick="receiveStock()"><i>＋</i>Prixod</button><button onclick="checkout()"><i>≡</i>Kassa</button></div>',
   );
 }
 function receiveStock() {
@@ -125,55 +135,157 @@ function receiveStock() {
   pcPage("Prixod", "<p>Yangi tovarni qo‘lingizda kompyuterga olib keling.</p>");
 }
 function checkout() {
-  let c = s.customer;
-  const stage = c?.stage || "empty";
+  const c = s.customer,
+    stage = c?.stage || "empty";
   let detail = "Mijoz kutilmoqda",
-    html = "<p>Mijoz tovarni kassaga olib kelishini kuting.</p>";
+    html = "<p>Mijoz kassaga kelishini kuting.</p>";
   if (Sim.held(s, me)) html = "<p>Avval yukni tokchaga qo‘ying.</p>";
   else if (c?.item && stage !== "toTill") {
-    const name = Sim.goods[c.item.g][0];
-    detail = stage === "scan" ? "Barkodni o‘qing" : name + "  ·  $" + c.price;
+    detail = c.scanned + " / " + c.count + "   •   " + Sim.som(c.subtotal);
     html =
-      '<div class="paper"><b>' +
-      detail +
-      '</b><br><canvas width="166" height="38" id="scanBar"></canvas><br>' +
-      c.item.bar +
-      "</div>";
+      '<div class="basket">' +
+      c.basket
+        .map(
+          (l, i) =>
+            '<div class="' +
+            (i < c.scanned ? "done" : "") +
+            '"><span>' +
+            (i < c.scanned ? "✓ " : i + 1 + "　") +
+            Sim.goods[l.g][0] +
+            "</span><strong>" +
+            (i < c.scanned ? Sim.som(l.price) : "—") +
+            "</strong></div>",
+        )
+        .join("") +
+      '</div><div class="sum">Jami <b>' +
+      Sim.som(c.subtotal) +
+      "</b></div>";
     if (stage === "scan")
-      html += '<button id="readCode" class="play">Skanerni ishlatish</button>';
+      html +=
+        '<button id="readCode" class="play">Skanerni qo‘lga olish</button>';
     else if (stage === "ring")
       html +=
         '<button id="issue" class="play">Chek chiqarib mijozga berish</button>';
     else
       html +=
-        "<p>Chek berildi　 /　" +
-        scanName[stage] +
-        '</p><button onclick="panel.close()">Kassaga qaytish</button>';
+        '<button onclick="panel.close()">' + scanName[stage] + " →</button>";
   }
   pcPage("Kassa", '<div id="posWindow">' + html + "</div>", detail);
   $("posWindow").dataset.stage = stage;
-  if ($("scanBar")) barcodeDraw(c.item, $("scanBar"));
-  if ($("readCode"))
-    $("readCode").onclick = () => {
-      $("readCode").disabled = true;
-      $("posWindow").classList.add("reading");
-      setTimeout(() => {
-        if (
-          panel.open &&
-          $("posWindow")?.dataset.stage === "scan" &&
-          s?.customer?.item?.bar === c.item.bar
-        ) {
-          act("pos/scan:" + c.item.bar);
-          beep(1450);
-        }
-      }, 970);
-    };
+  if ($("readCode")) $("readCode").onclick = () => aimScanner(c);
   if ($("issue"))
     $("issue").onclick = () => {
       act("pos/ring");
       panel.close();
     };
 }
+function aimScanner(c) {
+  const win = $("posWindow");
+  win.className = "aim";
+  win.innerHTML =
+    '<div id="scanInfo"></div><button id="target" disabled aria-label="Shtrix-kodni o‘qish"></button><button id="backPOS">← Kassa</button>';
+  $("backPOS").onclick = checkout;
+  win.lift = performance.now();
+  $("target").onclick = () => {
+    if (win.pulse || !win.bar || s.customer?.item?.bar !== win.bar) return;
+    win.pulse = performance.now();
+  };
+}
+function codeTexture(mesh, bar) {
+  if (mesh.code === bar) return;
+  mesh.code = bar;
+  const tex = mesh.material.map,
+    g = tex.image.getContext("2d");
+  const strip = document.createElement("canvas");
+  strip.width = 166;
+  strip.height = 38;
+  barcodeDraw({ bar }, strip);
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, 512, 128);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(strip, 0, 6, 512, 78);
+  g.fillStyle = "#0c1e2c";
+  g.font = "bold 38px monospace";
+  g.textAlign = "center";
+  g.fillText(bar.split("").join(" "), 256, 121);
+  tex.needsUpdate = true;
+}
+function scanFrame(c, active) {
+  const win = $("posWindow"),
+    now = performance.now();
+  scanner.position.set(-2.46, 1.16, -4.32);
+  scanner.rotation.set(0, Math.PI, 0);
+  scanLine.visible = false;
+  if (!active || !win?.classList.contains("aim") || c?.stage !== "scan") return;
+  const bar = c.item.bar;
+  if (win.bar !== bar) {
+    win.bar = bar;
+    win.pulse = 0;
+    win.slide = now;
+    $("scanInfo").textContent =
+      c.scanned +
+      1 +
+      "/" +
+      c.count +
+      "   ·   " +
+      Sim.goods[c.item.g][0] +
+      "   /   Kodni bosing   ·   " +
+      Sim.som(c.subtotal);
+  }
+  const lift = T.MathUtils.smoothstep(now - win.lift, 0, 530);
+  const slide = T.MathUtils.smoothstep(now - win.slide, 0, 320);
+  const age = win.pulse ? now - win.pulse : 0;
+  const reach = Math.sin(Math.PI * Math.min(1, age / 460));
+  itemBox.position.x -= (1 - slide) * 0.46;
+  if (itemBox.scale.x < 0.5) {
+    itemBox.scale.setScalar(0.57);
+    itemBox.position.y = 1.56;
+  }
+  itemTag.getWorldPosition(scanPoint);
+  if (!vr.active) {
+    cam.position.set(-2.77, 1.59, -3.04);
+    cam.lookAt(-2.77, 1.38, -4.08);
+    cam.updateMatrixWorld();
+  }
+  scanner.position.lerp(
+    new T.Vector3(
+      -2.77 + Math.min(0.245, cam.aspect * 0.17) - reach * 0.09,
+      1.255 + reach * 0.1,
+      -3.43 - reach * 0.15,
+    ),
+    lift,
+  );
+  scanner.rotation.set(-0.33 * lift, 0.49 * lift, 0.09 * lift, "YXZ");
+  const arm = hand.children[1];
+  arm.position.copy(
+    hand.worldToLocal(scanner.localToWorld(new T.Vector3(0, 0.045, 0))),
+  );
+  arm.rotation.set(-1.1, 0.23, 0.05);
+  const point = scanPoint.clone().project(cam);
+  const btn = $("target");
+  btn.style.left = (point.x + 1) * 50 + "%";
+  btn.style.top = (1 - point.y) * 50 + "%";
+  btn.style.width =
+    (itemTag.scale.x * itemBox.scale.x * innerHeight) /
+      (2 *
+        Math.tan((cam.fov * Math.PI) / 360) *
+        cam.position.distanceTo(scanPoint)) +
+    "px";
+  btn.disabled = lift < 1 || slide < 1 || !!win.pulse;
+  scanLine.visible = age > 60 && age < 405;
+  scanLine.position.y = 0.36 - (0.72 * age) / 460;
+  if (age >= 460 && !win.sent) {
+    win.sent = bar;
+    act("pos/scan:" + bar);
+  }
+  if (win.sent !== bar || age > 1800) {
+    win.sent = null;
+    if (age > 1800) win.pulse = 0;
+  }
+}
+const scanPoint = new T.Vector3();
+const scanLine = box(itemTag, 0xff192b, 0, 0, 0.012, 0.94, 0.044, 0.002);
+scanLine.material = new T.MeshBasicMaterial({ color: 0xff1528 });
 const recentClaps = {};
 function clapSounds(p) {
   for (const [i, q] of Object.entries(s.ps)) {
@@ -306,19 +418,7 @@ function districtFrame(p, a, t, dt) {
     )
       checkout();
   } else paintScreen("Ish stoli");
-  const progress = $("posWindow")?.classList.contains("reading") && pc;
-  scanner.rotation.x = progress ? -0.68 + 0.18 * Math.sin(t * 22) : 0;
-  scanner.position.y = progress ? 1.32 : 1.16;
-  if (progress && !vr.active) {
-    cam.position.set(-2.5, 1.74, -5.02);
-    cam.lookAt(-2.76, 1.29, -4.09);
-    cam.updateMatrixWorld();
-    const arm = hand.children[1];
-    arm.position.copy(
-      hand.worldToLocal(scanner.localToWorld(new T.Vector3(0, 0.05, 0.1))),
-    );
-    arm.rotation.set(-1.18, 0.08, 0.1);
-  }
+  scanFrame(c, pc);
   const age = s.t - c?.issued;
   invoice.visible = age >= 0 && age < 2.8;
   if (invoice.visible) {
@@ -334,12 +434,21 @@ function districtFrame(p, a, t, dt) {
       g.textAlign = "center";
       g.font = "bold 43px Arial";
       g.fillText("STROY SHOP", 256, 55);
-      g.fillText(Sim.goods[c.want][0] + "   $" + c.price, 256, 124);
+      g.font = "bold 26px Arial";
+      c.basket.forEach((l, i) =>
+        g.fillText(
+          Sim.goods[l.g][0] + "   " + Sim.som(l.price),
+          256,
+          88 + i * 28,
+          480,
+        ),
+      );
+      g.fillText("Jami   " + Sim.som(c.price), 256, 180);
       const codeCanvas = document.createElement("canvas");
       codeCanvas.width = 166;
       codeCanvas.height = 38;
       barcodeDraw(c.item, codeCanvas);
-      g.drawImage(codeCanvas, 36, 160, 440, 90);
+      g.drawImage(codeCanvas, 36, 193, 440, 66);
       g.font = "32px monospace";
       g.fillText(c.item.bar, 256, 299);
       tex.needsUpdate = true;

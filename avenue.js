@@ -181,7 +181,7 @@ function route() {
       Math.round(Math.hypot(spot[0] - p.x, spot[1] - p.z)) + " m　→";
     $("wares").textContent =
       id === -4
-        ? "07-shkaf → do‘kon kassasi  ·  90 s  ·  +$145"
+        ? "07-shkaf → do‘kon kassasi  ·  90 s  ·  +145 000 so‘m"
         : Sim.inventory[id]?.map((k) => Sim.goods[k][0]).join("  ·  ") ||
           "Manzilga yo‘l";
     atlas12.dirty = true;

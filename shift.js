@@ -175,7 +175,7 @@ for (let i = 0; i < 4; i++) {
   box(bill, 0x418759, 0, 0, 0, 0.54, 0.26, 0.009);
   box(bill, 0xbae48c, 0, 0, 0.006, 0.496, 0.214, 0.006);
   oval(bill, 0x337449, 0, 0, 0.013, 0.17, 0.17, 0.014);
-  label(bill, "$", 0, 0, 0.025, 0.12, 0.123, "#307452", "#eefcd3");
+  label(bill, "UZS", 0, 0, 0.025, 0.12, 0.123, "#307452", "#eefcd3");
 }
 let depositAt = -10,
   noteFrom = new T.Vector3(),
@@ -241,8 +241,8 @@ function serviceButtons(p, a, add) {
       add("sleep", "Do‘konda tunash");
   }
   if (Sim.near(p, -8, 200)) {
-    if (!s.house) add("house", "Uy qurish · $240");
-    else if (!s.bed) add("bed", "Karavot · $80");
+    if (!s.house) add("house", "Uy qurish · 240 000 so‘m");
+    else if (!s.bed) add("bed", "Karavot · 80 000 so‘m");
     else if (
       s.report &&
       (!p.ready || Object.values(s.ps).every((q) => q.ready))
@@ -260,14 +260,15 @@ function shiftMenu() {
   let rows = [
     "Kun " + s.day + "   /   " + (s.night ? "Tun" : "Kunduz"),
     ...s.receipts.map(
-      (l) => l.bar + " · " + l.name + " · $" + l.price + " · " + l.cashier,
+      (l) =>
+        l.bar + " · " + l.name + " · " + Sim.som(l.price) + " · " + l.cashier,
     ),
-    "Jami $" + (r ? r.total : s.till),
+    "Jami " + Sim.som(r ? r.total : s.till),
   ];
   if (r)
     rows.push(
       "Kassir · " + r.clerk,
-      ...r.payouts.map((q) => q.name + "   +$" + q.amount),
+      ...r.payouts.map((q) => q.name + "   +" + Sim.som(q.amount)),
       s.bed
         ? "Uyda uxlang."
         : "Uy va karavot sotib oling yoki do‘konda tunang.",
@@ -275,6 +276,44 @@ function shiftMenu() {
   else rows.push("Taqsimlash uchun kassada smenani tugating.");
   $("ledger").textContent = rows.join("\n");
 }
+function moveShopper(c, dt) {
+  customer.position.set(c.x, 0.04, c.z);
+  const moving = ["leave", "walk", "toTill", "stealWalk", "stealRun"].includes(
+    c.stage,
+  );
+  const dx = c.x - (customer.lastX ?? c.x),
+    dz = c.z - (customer.lastZ ?? c.z);
+  customer.lastX = c.x;
+  customer.lastZ = c.z;
+  const distance = Math.min(0.45, Math.hypot(dx, dz));
+  if (moving && distance > 0.0001) customer.heading = Math.atan2(dx, dz);
+  const angle = moving
+    ? (customer.heading ?? Math.PI)
+    : c.stage === "ask"
+      ? Math.atan2(p.x - c.x, p.z - c.z)
+      : Math.PI;
+  const delta = angle - customer.rotation.y;
+  customer.rotation.y +=
+    Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-14 * dt));
+  customer.phase = (customer.phase || 0) + distance * 4.05;
+  customer.stride = T.MathUtils.damp(
+    customer.stride || 0,
+    moving ? 1 : 0,
+    12,
+    dt,
+  );
+  const swing = 0.53 * customer.stride * Math.sin(customer.phase);
+  customer.limbs[1].rotation.x = c.stage === "pay" ? -1.52 : -swing;
+  customer.limbs[0].rotation.x = swing;
+  customer.limbs[2].rotation.x = -swing;
+  customerTalk.rotation.y = cam.rotation.y - customer.rotation.y;
+  const width = Math.min(
+    2.42,
+    cam.position.distanceTo(customer.position) * 0.6,
+  );
+  customerTalk.scale.set(width, width * 0.19, 1);
+}
+let previousCount = 0;
 function shiftView(p, a, t, dt) {
   let c = s.customer,
     night = s.night,
@@ -285,13 +324,16 @@ function shiftView(p, a, t, dt) {
     String(Math.floor(mins / 60)).padStart(2, "0") +
     ":" +
     String(mins % 60).padStart(2, "0");
-  $("shifttime").textContent = s.day + "-kun   " + clock + "   /   $" + s.till;
+  $("shifttime").textContent =
+    s.day + "-kun   " + clock + "   /   " + Sim.som(s.till);
   $("door").textContent = s.open ? "● Ochiq" : "● Yopiq";
   $("door").className = s.open ? "open" : "";
   retitle(sign, s.open ? "OCHIQ" : "YOPIQ", s.open ? "#12714f" : "#9c302b");
   retitle(
     register,
-    item ? Sim.goods[c.want][0] + " $" + c.price : "Kassa $" + s.till,
+    item
+      ? c.scanned + "/" + c.count + "  " + Sim.som(c.subtotal)
+      : "Kassa " + Sim.som(s.till),
   );
   house.visible = !!s.house;
   bed.visible = !!s.bed;
@@ -308,9 +350,10 @@ function shiftView(p, a, t, dt) {
     if (o.visible) retitle(o, Sim.goods[l.g][0] + " " + l.bar.slice(-3));
   });
   let info = "";
-  customer.visible = !!c;
+  customer.visible = !!(c || s.departing);
+  if (customer.visible) moveShopper(c || s.departing, dt);
   itemBox.visible = !!item;
-  laser.visible = c?.stage === "scan";
+  laser.visible = false;
   laser.position.z = -3.94 + 0.24 * Math.sin(5 * t);
   tray.visible = c?.stage === "deposit" || tray.position.z < -4.49;
   tray.position.z +=
@@ -319,24 +362,12 @@ function shiftView(p, a, t, dt) {
   note.visible = ["pay", "drawer", "deposit"].includes(c?.stage);
   if (c) {
     let title = Sim.goods[c.want][0];
-    customer.position.set(c.x, 0.04, c.z);
-    customer.rotation.y =
-      c.stage === "walk"
-        ? Math.PI
-        : c.stage === "ask"
-          ? Math.atan2(p.x - c.x, p.z - c.z)
-          : Math.PI;
-    customer.limbs[1].rotation.x = c.stage === "pay" ? -1.52 : 0;
-    customer.limbs[0].rotation.x =
-      c.stage === "walk" ? 0.54 * Math.sin(t * 10) : 0;
-    customer.limbs[2].rotation.x = -customer.limbs[0].rotation.x;
-    customerTalk.rotation.y = cam.rotation.y - customer.rotation.y;
     retitle(
       customerTalk,
       c.stage === "ask"
-        ? title + " kerak!"
+        ? c.basket.length + 1 + "/" + c.count + "  " + title + " kerak!"
         : c.stage === "pay"
-          ? "Mana, $" + c.price
+          ? "Mana, " + Sim.som(c.price)
           : "Rahmat!",
     );
     info =
@@ -348,13 +379,13 @@ function shiftView(p, a, t, dt) {
           : s.ps[c.carrier]?.name + " olib kelyapti"
         : scanName[c.stage]);
     if (item) {
-      info += "  ·  $" + c.price;
+      info += "  ·  " + Sim.som(c.price);
       itemBox.position.set(
         c.stage === "toTill" ? c.x : -2.77,
         1.39,
         c.stage === "toTill" ? c.z : -4.08,
       );
-      retitle(itemTag, item.bar);
+      codeTexture(itemTag, item.bar);
     }
     if (note.visible) {
       if (c.stage === "pay") {
@@ -368,7 +399,8 @@ function shiftView(p, a, t, dt) {
         note.quaternion.copy(cam.quaternion);
       }
     }
-    if (priorStage === "scan" && c.stage === "ring") beep(1230);
+    if (priorStage === "scan" && c.scanned > previousCount && desk) beep(1480);
+    previousCount = c.scanned;
   } else if (night)
     info = !s.report
       ? "Kassaga boring • Hisobot va taqsimot"
@@ -442,15 +474,15 @@ function garage() {
             k +
             "');panel.close()\">" +
             title +
-            "  ·  $" +
-            cost +
+            "  ·  " +
+            Sim.som(cost) +
             "</button>",
         )
         .join(""),
   );
 }
 function updateBarcode(a, c, desk) {
-  const l = desk && (a?.bar ? a : c?.item);
+  const l = desk && !a?.printed && (a?.bar ? a : c?.item);
   $("barcode").hidden = !l;
   if (!l || $("bartext").textContent === l.bar) return;
   $("barname").textContent = Sim.goods[l.g][0];

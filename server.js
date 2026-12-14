@@ -43,6 +43,7 @@ http
           "terminal",
           "cab",
           "paint",
+          "scanner",
         ].map((k) => "models/" + k + ".glb"),
         "rounded.js",
         "extra.js",

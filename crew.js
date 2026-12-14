@@ -37,11 +37,9 @@ const gaitRotation = new T.Quaternion();
 function articulate(o, n, t) {
   const slot = avatars.indexOf(o),
     q = slot < 0 ? null : s?.ps[slot],
-    c = o === customer ? s?.customer : null;
-  const running = c?.stage === "stealRun";
-  const walking = running || c?.stage === "walk" || c?.stage === "toTill";
-  const amount = q?.seated ? 0 : walking ? 1 : o.stride || 0;
-  const phase = (q ? (o.phase || 0) / 6.283 : t * (running ? 2.15 : 1.27)) % 1;
+    c = o === customer ? s?.customer || s?.departing : null;
+  const amount = q?.seated || q?.height ? 0 : o.stride || 0;
+  const phase = (q || c ? (o.phase || 0) / 6.283 : t * 1.27) % 1;
   const freeHands =
     !q ||
     (!Sim.held(s, slot) &&
@@ -72,6 +70,18 @@ function articulate(o, n, t) {
   n.Torso.rotation.x =
     0.012 * Math.sin(t * 2.2 + o.position.x) + amount * 0.056;
   n.Pelvis.position.y = 0.94 - 0.032 * amount * (1 - Math.cos(phase * 12.566));
+  if (q?.height) {
+    const tuck = Math.min(1, q.height * 1.4);
+    n.LegL.rotation.x = -0.58 * tuck;
+    n.LegR.rotation.x = -0.28 * tuck;
+    n.KneeL.rotation.x = 0.94 * tuck;
+    n.KneeR.rotation.x = 0.65 * tuck;
+    n.ArmL.rotation.x = n.ArmR.rotation.x = -0.8 * tuck;
+  }
+  if (c?.basket?.length && ["ask", "toTill", "leave"].includes(c.stage)) {
+    n.ArmL.rotation.x = n.ArmR.rotation.x = -1.19;
+    n.ElbowL.rotation.x = n.ElbowR.rotation.x = -0.36;
+  }
   if (o === customer && c?.stage === "pay") {
     n.ArmL.rotation.x = -1.16;
     n.ElbowL.rotation.x = -0.51;

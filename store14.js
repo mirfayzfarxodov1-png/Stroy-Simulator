@@ -147,6 +147,6 @@ function refreshShop(p) {
       "#fff6de",
     );
   }
-  const price = s.customer?.price;
-  retitle(saleScreen, price ? "$" + price : "01", "#e05317", "#fff9e5");
+  const price = s.customer?.subtotal;
+  retitle(saleScreen, price ? Sim.som(price) : "01", "#e05317", "#fff9e5");
 }

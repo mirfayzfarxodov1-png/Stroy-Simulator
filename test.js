@@ -417,3 +417,53 @@ if (process.argv.includes("--online"))
     "Express distance, four couriers, timeout, retry and daily payout passed",
   );
 }
+{
+  const s = S.init();
+  S.join(s, 0);
+  const p = s.ps[0],
+    act = (k) => S.act(s, 0, k);
+  act("jump");
+  S.tick(s, [], 0.32);
+  assert(Math.abs(p.height - 0.768) < 0.001);
+  act("jump");
+  S.tick(s, [], 0.34);
+  assert.equal(p.height, 0);
+  assert.equal(S.som(325), "325 000 so‘m");
+  s.sold = 1;
+  s.shelf = [1, 10, 1].map((g, i) => ({ g, bar: "2400001" + i }));
+  act("toggle");
+  for (let i = 0; i < 225; i++) S.tick(s, [], 0.05);
+  const c = s.customer;
+  for (let i = 0; i < 3; i++) {
+    assert.equal(c.stage, "ask");
+    Object.assign(p, { x: 2, z: -4 });
+    act("pick:" + s.shelf.find((l) => l.g === c.want).bar);
+    Object.assign(p, { x: c.x, z: c.z });
+    act("give");
+  }
+  assert.equal(s.shelf.length, 0);
+  S.tick(s, [], 2);
+  Object.assign(p, { x: -2, z: -4 });
+  act("scan:" + c.basket[1].bar);
+  assert.equal(c.scanned, 0);
+  let sum = 0;
+  for (const line of c.basket) {
+    act("ring");
+    assert.equal(c.stage, "scan");
+    act("scan:" + line.bar);
+    act("scan:" + line.bar);
+    sum += line.price;
+    assert.equal(c.subtotal, sum);
+    assert.equal(s.till, 0);
+  }
+  for (const k of ["ring", "collect", "drawer", "deposit", "deposit"]) act(k);
+  assert.equal(s.till, 500);
+  assert.equal(s.receipts.length, 1);
+  assert.equal(s.receipts[0].lines.length, 3);
+  assert.equal(s.departing.stage, "leave");
+  for (let j = 0; j < 240; j++) S.tick(s, [], 0.05);
+  assert(!s.departing);
+  console.log(
+    "Jump, UZS and three-item sale with duplicate and out-of-order scans passed",
+  );
+}

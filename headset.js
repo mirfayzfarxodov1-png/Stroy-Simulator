@@ -247,7 +247,7 @@ const vr = (() => {
     }
     const line1 = panel.open
       ? panel.querySelector("h2")?.textContent
-      : p.name + "   $" + p.m + "    •    " + $("way").textContent;
+      : p.name + "   " + Sim.som(p.m) + "    •    " + $("way").textContent;
     const line2 = panel.open
       ? panel.querySelector(".paper, p")?.textContent ||
         "↑ ↓   Tanlash     •     O‘ng trigger   Tasdiqlash"

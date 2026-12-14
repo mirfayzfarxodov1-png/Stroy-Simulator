@@ -1,4 +1,4 @@
-# Stroy Simulator 0.14
+# Stroy Simulator 0.15
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
 
@@ -10,6 +10,14 @@ Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl 
 - Onlayn jamoa uchun Node.js 24 bilan npm start buyrug‘ini bajaring. Qo‘shimcha paketlar kerak emas. Kompyuterda http://localhost:3000, bir xil Wi-Fi tarmog‘idagi boshqa qurilmada kompyuterning mahalliy IP manzili va 3000-port orqali kiring.
 - Har kim alohida brauzerda Jamoa oynasini ochadi. Do‘stingizning sakkiz belgili ID sini kiriting va Taklif qilish tugmasini bosing. Siz Xonaga kirish, do‘stingiz Qabul qilish tugmasini bosadi. Boshqa o‘yinchi chaqirish uchun o‘yin ichida + ID ni tanlang. Taklif 60 soniya amal qiladi. ID brauzer seansiga tegishli. O‘yin ID si saytga kirish ruxsatini bermaydi.
 - Seanslar vaqtinchalik. 20 soniya aloqasiz qolgan o‘yinchi chiqariladi. Mahalliy server qayta boshlansa xonalar yopiladi.
+
+## 0.15 • Savat va skaner
+
+- Piyoda bo‘sh qo‘l bilan Space yoki ↑ Sakrash tugmasini bosing. Mototsiklda Space avvalgidek ishlaydi.
+- Prixodda tovarni saqlang va chop eting. «Yorliqni qo‘lga olish»ni bosing. E yoki «Yorliqni yopishtirish» bilan qutiga yopishtiring.
+- Tokchada yetarli zaxira bo‘lsa, xaridor 2 yoki 3 ta mahsulot so‘raydi. Har birini tokchadan olib bering. Xaridor kassaga kelgach E → Kassa → Skanerni qo‘lga olish tugmasini tanlang. Har bir kodning o‘zini bosing. Jami summani tekshiring va chekni bering. Pulni oling, tortmani oching va joylang.
+- Narxlar, tushum va mukofotlar so‘mda. Hisoblashda bir birlik 1 000 so‘mga teng. Bu o‘yin iqtisodiyoti uchun belgilangan qiymat.
+- Relyef uchun Godot 4.7.2 va Terrain3D 1.1.0 ishlatilgan. tools/bake.gd ni Terrain3D o‘rnatilgan Godot loyihasida godot --headless -s bake.gd bilan ishga tushiring. ridge.bin faylining base64 ko‘rinishi atmosphere.js ichidagi heights o‘zgaruvchisiga yozilgan. Brauzerda Godot talab qilinmaydi.
 
 ## O‘ynash
 
@@ -28,7 +36,7 @@ Sinov uchun npm test, server ishlab turganda esa boshqa terminalda node test.js 
 
 ## Ustalar ko‘chasi
 
-Bo‘rondan keyin kinoteatrni ochishga yordam bering. To‘rtta buyurtma kerak. Menyudan Kinoteatr hikoyasini tanlang. Kerakli tovar sotilganda jamoa keyingi bo‘limga o‘tadi. Masofaga qarab belgilangan muddat ichida kassaga topshirilgan yuk uchun qo‘shimcha $25 beriladi. G imolarni ochadi, B o‘rta barmoq, V so‘kish, H savdogarga zarba. Politsiya o‘yin vaqti bo‘yicha 10 soniyadan keyin quvishni boshlaydi.
+Bo‘rondan keyin kinoteatrni ochishga yordam bering. To‘rtta buyurtma kerak. Menyudan Kinoteatr hikoyasini tanlang. Kerakli tovar sotilganda jamoa keyingi bo‘limga o‘tadi. Masofaga qarab belgilangan muddat ichida kassaga topshirilgan yuk uchun qo‘shimcha 25 000 so‘m beriladi. G imolarni ochadi, B o‘rta barmoq, V so‘kish, H savdogarga zarba. Politsiya o‘yin vaqti bo‘yicha 10 soniyadan keyin quvishni boshlaydi.
 
 Ismni profil orqali kiriting. Musiqa birinchi bosishdan keyin boshlanadi. Three.js r160 kutubxonasining Sky va RoundedBoxGeometry qo‘shimchalari moslashtirilgan.
 
@@ -38,15 +46,15 @@ Ismni profil orqali kiriting. Musiqa birinchi bosishdan keyin boshlanadi. Three.
 2. Ekran tepasidagi «Yopiq»ni bosing. Yakka rejimda O ham ishlaydi. Do‘kon yopilganda yangi xaridor kelmaydi. Ichkarida kutayotgan xaridorning savdosini yakunlang.
 3. Tokchada so‘ralgan tovarni tanlang. Mijozga topshiring va kassaga boring. Shtrixkodni skanerlang, savdoni kassaga uring, pulni oling, tortmani oching va pulni joylang.
 4. Soatni bosib cheklarni ko‘ring. Soat 20:00 da yoki kassada smenani tugatgach, «Hisobot va taqsimot»ni bosing. Tushum hozirgi o‘yinchilar o‘rtasida teng bo‘linadi. Qoldiq bir dollardan o‘rin tartibida beriladi. Topshiriq bonuslari alohida hisoblanadi.
-5. M orqali uy maydonini belgilang. Jamoa uyi $240, karavot $80 turadi. Karavot bo‘lmasa kassada tunash mumkin. Hamma uxlashni tanlaganda yangi kun boshlanadi.
+5. M orqali uy maydonini belgilang. Jamoa uyi 240 000 so‘m, karavot 80 000 so‘m turadi. Karavot bo‘lmasa kassada tunash mumkin. Hamma uxlashni tanlaganda yangi kun boshlanadi.
 
-Kassa yonidagi xaridlar orqali mototsikl ($350) yoki pikap ($700) oling. R bilan minib, aravaga yaqinlashing va «Aravani ulash»ni bosing. Yukni tushirish uchun avval aravani ajrating.
+Kassa yonidagi xaridlar orqali mototsikl (350 000 so‘m) yoki pikap (700 000 so‘m) oling. R bilan minib, aravaga yaqinlashing va «Aravani ulash»ni bosing. Yukni tushirish uchun avval aravani ajrating.
 
 ## Uzoq qatnov va kuzatuv
 
 791 metrlik yo‘lda arava yoki unga ulangan transport bilan yurganda tasodifiy xavflar paydo bo‘ladi. Lava ustida aravani sariq chiziqlar orasida tuting, tosh yo‘ldan chiqishini kuting va suv oqimiga qarshi boshqaring. Eng uzoq rasta 200 metrda. Izolenta, bolt, ruletka va rozetka ham sotiladi.
 
-Kassadagi «Xaridlar» bo‘limida zalni $550 ga kengaytiring. Ikkita kuzatuv kamerasi $110, televizor $160 turadi. Ikkalasi o‘rnatilgach kassada «Kameralarni ko‘rish» orqali rakursni almashtirish mumkin. Tovarni olib qochayotgan xaridorni uning yonida yoki kuzatuv ekranidan to‘xtating. Aks holda tovar yo‘qoladi. Kameralar faqat o‘yin sahnasini ko‘rsatadi.
+Kassadagi «Xaridlar» bo‘limida zalni 550 000 so‘m ga kengaytiring. Ikkita kuzatuv kamerasi 110 000 so‘m, televizor 160 000 so‘m turadi. Ikkalasi o‘rnatilgach kassada «Kameralarni ko‘rish» orqali rakursni almashtirish mumkin. Tovarni olib qochayotgan xaridorni uning yonida yoki kuzatuv ekranidan to‘xtating. Aks holda tovar yo‘qoladi. Kameralar faqat o‘yin sahnasini ko‘rsatadi.
 
 ParametricGeometry moduli Three.js r160 dan moslashtirilgan. Litsenziya THREE-LICENSE.txt faylida.
 
@@ -95,7 +103,7 @@ Yangi modellar uchun loyiha ildizida `blender -b --python-exit-code 1 -P art/sho
 
 Salim va o‘yinchilarning yangi modeli foreman.glb ichida. Blenderda ochib, Walk klipini ijro etish mumkin. 28 suyakli modelda har bir detal bitta suyakka bog‘langan. O‘yin yuklanganda bu detallar bevosita suyaklarga biriktiriladi. Qo‘l va bosh imo-ishoralari yurish harakatiga qo‘shiladi. Eski salim.glb avvalgi versiya uchun saqlangan.
 
-- Pikapni kassa yonidagi Xaridlar orqali $700 ga oling. Pikapga chiqqach C bilan ichki va tashqi ko‘rinishni almashtiring. Rul va tezlik o‘lchagich oddiy ekranning ichki ko‘rinishida chiqadi. VR’da kamera ko‘zoynakka bog‘langan.
+- Pikapni kassa yonidagi Xaridlar orqali 700 000 so‘m ga oling. Pikapga chiqqach C bilan ichki va tashqi ko‘rinishni almashtiring. Rul va tezlik o‘lchagich oddiy ekranning ichki ko‘rinishida chiqadi. VR’da kamera ko‘zoynakka bog‘langan.
 - Bo‘yoqning o‘z idishi bor. Kassada mahsulotni ro‘yxatdan o‘tkazib, chekni chop eting. Yangi skaner, printer va kassa ekrani shu jarayonda ishlaydi.
 - Diagnostika uchun node test.js va node vr-test.cjs buyruqlaridan foydalaning.
 
@@ -125,7 +133,7 @@ blender -b --python-exit-code 1 -P art/paint.py
 
 ## 0.13 — Express 312
 
-M tugmasi bilan xaritadan Express 312 ni tanlang va masofa tugmasini bosing. Bekatda transportdan tushing. To‘q sariq shkafga yaqinlashib E ni bosing. 90 soniya ichida Stroy Shop kassasiga qayting, qo‘lingizni bo‘shatib E ni bosing. Har bir o‘yinchi o‘yin kunida bir marta $145 olishi mumkin. Vaqt tugasa bekatdan qayta boshlash mumkin.
+M tugmasi bilan xaritadan Express 312 ni tanlang va masofa tugmasini bosing. Bekatda transportdan tushing. To‘q sariq shkafga yaqinlashib E ni bosing. 90 soniya ichida Stroy Shop kassasiga qayting, qo‘lingizni bo‘shatib E ni bosing. Har bir o‘yinchi o‘yin kunida bir marta 145 000 so‘m olishi mumkin. Vaqt tugasa bekatdan qayta boshlash mumkin.
 
 Bekatning tahrirlanadigan Spline sahnasi va express.js bir xil o‘lchamlar jadvalidan qurilgan. O‘yin sahnani Three.js bilan mahalliy chizadi. Spline tahrirlari avtomatik ko‘chmaydi.
 

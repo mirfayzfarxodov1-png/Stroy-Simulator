@@ -415,6 +415,8 @@ function animateGloves(p, a, t, dt) {
     if (i && reach)
       target = p.motion === "give" ? 0.6 - 0.56 * reach : 0.09 + 0.5 * reach;
     if (i && p.punch > s.t) target = 1;
+    if (i && panel.open && $("posWindow")?.classList.contains("aim"))
+      target = 0.94;
     if (raised)
       target = T.MathUtils.lerp(
         target,

@@ -64,7 +64,7 @@ const lessons = [
   "Bosh ko‘cha orqangda. M ni bosib manzil tanla. Kompas yo‘lni ko‘rsatadi.",
   "R bilan aravani ushla. Savdogar oldida Q bilan qo‘y. Savdolashsang, 15% tejaysan.",
   "Yukni qo‘lga olgach, arava yonida R ni bos. Yana R bilan aravani sur.",
-  "Yo‘l buzilsa ochiq chetdan o‘t. 50 soniyada kassaga yetsang, $25 ustama bor.",
+  "Yo‘l buzilsa ochiq chetdan o‘t. 50 soniyada kassaga yetsang, 25 000 so‘m ustama bor.",
   "Aravani qo‘y, «Yukni olish»ni bos. Kassada E, keyin tokchada yana E.",
 ];
 const cops = avatars.map(() => {
@@ -219,7 +219,7 @@ function effects(p, a, t, dt) {
         ][job.kind] +
         "  /  " +
         Math.ceil(job.deadline - s.t) +
-        " s  +$25"
+        " s  +25 000 so‘m"
       : "";
   $("alert").textContent = alert;
   if (p.lessonEnd > s.t) {

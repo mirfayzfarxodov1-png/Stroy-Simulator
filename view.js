@@ -770,7 +770,7 @@ async function answer(yes) {
 function help() {
   modal(
     "Birinchi savdo",
-    "<p>L — smena hisoboti. Do‘konni oching. Xaridor aytgan tovarni tokchadan oling va unga bering. Kassa yonida shtrix-kodni skanerlang va naqd pulni tortmaga joylang.</p><p>G — imolar, B — o‘rta barmoq, H — urish, V — so‘kish. WASD bilan yuring. Sichqoncha yoki barmoq bilan ekranni surib atrofga qarang. Aylanish uchun ← → ham ishlaydi.</p><p>Xaritadan bozorni tanlang. Sotuvchiga yaqinlashib savdolashing. Kassada E ni bosing. Prixod → Tovar yaratish orqali nomni yozing. Barkod bo‘lsa skanerlang, saqlang, chekni chiqaring va yorliqni yopishtiring. Tokchada E ni bosing.</p><p>R — arava yoki yukni ortish. Q — qo‘yib yuborish. Tushirish uchun «Yukni olish» tugmasi. F — raqs. M — xarita. Onlayn rejimda har kim o‘z qahramonini boshqaradi.</p>",
+    "<p>L — smena hisoboti. Do‘konni oching. Xaridor aytgan tovarni tokchadan oling va unga bering. Kassada skanerni oling, har bir mahsulotning shtrix-kodini bosing va naqd pulni tortmaga joylang.</p><p>G — imolar, B — o‘rta barmoq, H — urish, V — so‘kish. WASD bilan yuring. Space bilan sakrang. Sichqoncha yoki barmoq bilan ekranni surib atrofga qarang. Aylanish uchun ← → ham ishlaydi.</p><p>Xaritadan bozorni tanlang. Sotuvchiga yaqinlashib savdolashing. Kassada E ni bosing. Prixod → Tovar yaratish orqali nomni yozing. Barkod bo‘lsa skanerlang, saqlang, chekni chiqaring va yorliqni yopishtiring. Tokchada E ni bosing.</p><p>R — arava yoki yukni ortish. Q — qo‘yib yuborish. Tushirish uchun «Yukni olish» tugmasi. F — raqs. M — xarita. Onlayn rejimda har kim o‘z qahramonini boshqaradi.</p>",
   );
 }
 
@@ -899,6 +899,10 @@ onkeydown = (e) => {
     keys.Space = 1;
     return;
   }
+  if (e.code === "Space") {
+    e.preventDefault();
+    return act("jump");
+  }
   if (e.code === "KeyC") {
     chaseView = !chaseView;
     return;
@@ -970,6 +974,7 @@ function fp(p, a, t, dt) {
   cam.position.z += (p.z - cam.position.z) * ease;
   cam.position.y =
     (s.car && s.car === a ? 2.16 : 1.73) +
+    (p.height || 0) +
     bob +
     (dance ? 0.18 * Math.abs(Math.sin(t * 8)) : 0);
   if (a?.model === "bike" && !vr.active) {
@@ -1028,8 +1033,8 @@ function fp(p, a, t, dt) {
           .map(
             (g) =>
               Sim.goods[g][0] +
-              " $" +
-              Math.round(Sim.goods[g][1] * (1 - p.deal * 0.05)),
+              " " +
+              Sim.som(Math.round(Sim.goods[g][1] * (1 - p.deal * 0.05))),
           )
           .join(" · ");
     }
@@ -1137,7 +1142,7 @@ function ui(p, a) {
       );
   let target = m < 0 ? "" : Sim.shops[m][2];
   if (!a && Sim.near(p, -6.8, 312) && !p.expressUntil && p.expressDay !== s.day)
-    add("express", "07-shkaf • Olish +$145");
+    add("express", "07-shkaf • Olish +145 000 so‘m");
   if (!a && p.expressUntil && Sim.near(p, -2, -4))
     add("express", "Jo‘natmani topshirish");
   const reserved = serviceButtons(p, a, add);
@@ -1172,8 +1177,8 @@ function ui(p, a) {
         add(
           "buy" + g,
           name +
-            " $" +
-            Math.round(price * (1 - p.deal * 0.05)) +
+            " " +
+            Sim.som(Math.round(price * (1 - p.deal * 0.05))) +
             " · " +
             Sim.weight[g] +
             " kishi",
@@ -1226,7 +1231,7 @@ function ui(p, a) {
     $("actions").innerHTML = str;
     prev = str;
   }
-  $("money").textContent = "$" + p.m;
+  $("money").textContent = Sim.som(p.m);
   $("nickname").textContent = p.name;
   $("sales").textContent =
     s.sold +
@@ -1243,12 +1248,12 @@ function ui(p, a) {
   }
   let mission =
     s.quest === 1 && Object.keys(s.ps).length === 1
-      ? "2 ta savdo +$60"
+      ? "2 ta savdo +60 000 so‘m"
       : Sim.missions[s.quest];
   $("task").textContent = p.expressUntil
     ? "EXPRESS  /  07   •   " +
       Math.ceil(p.expressUntil - s.t) +
-      " s\nKassaga yetkazing  +$145"
+      " s\nKassaga yetkazing  +145 000 so‘m"
     : [
         target,
         chapter
@@ -1256,8 +1261,8 @@ function ui(p, a) {
             chapter[3] +
             " · " +
             Sim.goods[chapter[0]][0] +
-            " +$" +
-            chapter[2]
+            " +" +
+            Sim.som(chapter[2])
           : "✓ Premyera boshlandi",
         mission ? "★ " + mission : "",
       ]
@@ -1319,6 +1324,7 @@ function draw(t, dt) {
       o.position.set(
         code ? o.position.x + (q.x - o.position.x) * Math.min(1, dt * 17) : q.x,
         0.01 +
+          (q.height || 0) +
           0.013 * step * Math.abs(Math.sin(phase)) +
           0.17 * weight * Math.sin(beat) ** 2,
         code ? o.position.z + (q.z - o.position.z) * Math.min(1, dt * 17) : q.z,

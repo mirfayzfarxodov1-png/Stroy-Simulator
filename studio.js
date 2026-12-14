@@ -204,7 +204,7 @@ function grain(floor) {
 if (R.isWebGLRenderer) {
   const pmrem = new T.PMREMGenerator(R),
     room = new StudioRoom(R);
-  world.environment = pmrem.fromScene(room, 0.055).texture;
+  world.environment = pmrem.fromScene(room, 0.038).texture;
   room.dispose();
   pmrem.dispose();
   for (const [id, mat] of mats)
