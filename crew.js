@@ -39,7 +39,7 @@ function articulate(o, n, t) {
     q = slot < 0 ? null : s?.ps[slot],
     c = o === customer ? s?.customer || s?.departing : null;
   const amount = q?.seated || q?.height ? 0 : o.stride || 0;
-  const phase = (q || c ? (o.phase || 0) / 6.283 : t * 1.27) % 1;
+  const phase = (q || c || o.walker ? (o.phase || 0) / 6.283 : t * 1.27) % 1;
   const freeHands =
     !q ||
     (!Sim.held(s, slot) &&

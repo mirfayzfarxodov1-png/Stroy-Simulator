@@ -1,4 +1,4 @@
-# Stroy Simulator 0.16
+# Stroy Simulator 0.17
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
 
@@ -148,3 +148,9 @@ Bosh menyudan «Kassada mashq»ni tanlang. Sement, izolenta va ruletka jami 307 
 Grafika menyusida Tejamkor, Muvozanatli va Yuqori rejimlari bor. WebGL va mos rang buferi bo‘lganda yuqori sifat rejimi yomg‘irda do‘kon oldiga aks qo‘shadi. WebGL bo‘lmasa Canvas ishlaydi.
 
 Poly Haven materiallari (CC0, WebP, 768 px) — https://polyhaven.com/a/asphalt_02, https://polyhaven.com/a/concrete_floor_02, https://polyhaven.com/a/grey_plaster, https://polyhaven.com/a/wood_table_001. Reflector Three.js r160 dan moslashtirildi (THREE-LICENSE.txt).
+
+## 0.17 · Aravani sinash
+
+«Aravani sinash» bilan yo‘lning 14-metridan boshlang. W va S oldinga va orqaga yurgizadi, A va D buradi, C kamera almashtiradi, Q aravani qo‘yadi. Ikkinchi o‘yinchi qarama-qarshi tutqichda turadi. Kaft joylashuvi kamera va arava silkinishi hisoblangandan keyin aniqlanadi.
+
+Grafika oynasining sarlavhasi faol chizish rejimini ko‘rsatadi. Brauzer WebGL 2 yoki WebGL 1 konteksti yaratmasa Canvas ishga tushadi. WebGL rejimida ash.glb daraxti EZ-Tree (Ash Small) bilan yaratilgan, ash.webp shu paketdagi barglar teksturasi. THREE.Terrain 3.1.1 fromHeightmap funksiyasi Poly Haven asphalt_02 balandlik tasviridan yo‘l yuzasini hosil qiladi. Tegishli litsenziyalar EZ-TREE-LICENSE.txt va TERRAIN-IMAGE-LICENSE.txt fayllarida.

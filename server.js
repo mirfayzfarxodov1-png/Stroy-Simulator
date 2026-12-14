@@ -59,6 +59,11 @@ http
         "shop.js",
         "reflector.js",
         "lighting.js",
+        "heightmap.js",
+        "motion.js",
+        "models/ash.glb",
+        "textures/ash.webp",
+        "textures/height.webp",
         ...[
           "wood_table_001",
           "asphalt_02",

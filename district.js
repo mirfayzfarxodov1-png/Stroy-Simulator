@@ -327,6 +327,13 @@ function districtPose(o, n, t) {
           : "guide";
   const q = s.ps[i],
     ride = q && Sim.held(s, i);
+  if (ride === s.cart) {
+    o.body.rotation.set(0, q.face, 0);
+    n.Torso.rotation.set(0.135, 0, 0);
+    for (const side of ["L", "R"])
+      reachBar(n, side, side === "L" ? -1 : 1, 0, true);
+    return;
+  }
   if (ride?.model) {
     const moto = ride === s.bike,
       steer = ride.steer || 0;

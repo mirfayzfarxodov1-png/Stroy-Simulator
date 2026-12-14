@@ -31,7 +31,7 @@ function configureGraphics(level) {
 }
 function graphicsMenu() {
   modal(
-    "Grafika",
+    "Grafika · " + (R.mode || "Canvas"),
     R.isWebGLRenderer
       ? '<div class="presets">' +
           looks
@@ -53,7 +53,7 @@ function graphicsMenu() {
             )
             .join("") +
           "</div>"
-      : "<p>WebGL topilmadi. Yengil chizish rejimi ishlayapti.</p>",
+      : "<p>Bu brauzer WebGL kontekstini bermadi. Hozir Canvas ishlayapti. WebGL uchun o‘yinni alohida Chrome yoki Edge oynasida oching.</p>",
   );
 }
 function tillPractice() {

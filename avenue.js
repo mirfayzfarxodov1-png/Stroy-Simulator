@@ -400,7 +400,7 @@ function mapActors() {
   $("ruler").style.width = k * metres + "px";
 }
 // Two segments reach the grips in the rider's local frame. Solve the elbow below the shoulder.
-function reachBar(n, side, sign, angle) {
+function reachBar(n, side, sign, angle, cartGrip = false) {
   const arm = n["Arm" + side],
     elbow = n["Elbow" + side],
     wrist = n["Wrist" + side];
@@ -414,6 +414,7 @@ function reachBar(n, side, sign, angle) {
   const target = new T.Vector3(0.372 * sign, 0, 0)
     .applyAxisAngle(new T.Vector3(0, 1, 0), angle)
     .add(new T.Vector3(0, 1.355, 0.567));
+  if (cartGrip) target.set(0.305 * sign, 1.12, 0.395);
   const line = target.clone().sub(shoulder);
   const d = Math.min(a + b - 0.0001, Math.max(0.05, line.length()));
   line.normalize();
@@ -472,6 +473,7 @@ function walkBlock(p, t) {
     if (o.visible) {
       o.position.set(side * (5.38 + 0.19 * Math.sin(t * 0.75 + i)), 0.021, z);
       o.rotation.y = i % 2 ? 0 : Math.PI;
+      o.phase = i * 1.37 + s.t * (i % 2 ? 1.22 : 1.39) * 4.18;
       footfall(o.position, "walker" + i, p);
     }
   }

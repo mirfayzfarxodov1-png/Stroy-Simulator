@@ -144,6 +144,7 @@ const Sim = (() => {
     let a = held(s, i);
     if (a) {
       a.team = a.team.filter((j) => j !== i);
+      if (a === s.cart) a.steer = 0;
       if (a.model) a.speed = a.lean = a.rpm = a.steer = a.vx = a.vz = a.kph = 0;
     }
   }
@@ -1095,16 +1096,38 @@ const Sim = (() => {
           }
         }
       }
+      if (a === s.cart) {
+        const heading = p.face - Math.PI;
+        const old = -(a.yaw ?? -heading);
+        const turn = Math.atan2(
+          Math.sin(heading - old),
+          Math.cos(heading - old),
+        );
+        const side =
+          (o.x - fromX) * Math.cos(heading) - (o.z - fromZ) * Math.sin(heading);
+        const target = Math.max(
+          -0.67,
+          Math.min(
+            0.67,
+            (-turn / Math.max(0.001, dt)) * 0.28 -
+              (side / Math.max(0.001, dt)) * 0.34,
+          ),
+        );
+        a.steer =
+          (a.steer || 0) + (target - (a.steer || 0)) * (1 - Math.exp(-12 * dt));
+        a.yaw = -heading;
+      }
       if (a)
         a.team.forEach((j, l) => {
           let q = s.ps[j];
           q.x = o.x + (a.n > 2 ? (l % 2 ? 1 : -1) * 0.68 : 0);
           q.z = o.z + (a.n == 1 ? 0 : (a.n == 2 ? l : l >> 1) ? 1 : -1);
           if (a === s.cart) {
-            let angle = Math.PI - p.face;
-            a.yaw = angle;
-            q.x = o.x + Math.sin(angle) * (l ? 1.64 : -1.64);
-            q.z = o.z + Math.cos(angle) * (l ? -1.64 : 1.64);
+            const angle = -a.yaw;
+            const offset = l ? -1.7 : 2.29;
+            q.x = o.x + Math.sin(angle) * offset;
+            q.z = o.z + Math.cos(angle) * offset;
+            q.face = angle + (l ? 0 : Math.PI);
           }
         });
     }

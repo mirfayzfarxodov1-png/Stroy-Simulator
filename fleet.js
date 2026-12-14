@@ -188,24 +188,45 @@ function animateFleet(t) {
     } else {
       const prev = (state.prev ??= parent.position.clone());
       const delta = Math.min(0.5, parent.position.distanceTo(prev));
-      const dir = Math.sign(
-        (parent.position.x - prev.x) * Math.sin(parent.rotation.y) +
-          (parent.position.z - prev.z) * Math.cos(parent.rotation.y),
-      );
-      for (const w of state.wheels)
-        w.rotation.x +=
-          (delta * (dir || 1)) / (state.key === "arava" ? 0.306 : 0.41);
+      const angle = parent.rotation.y;
+      const turn = angle - (state.lastYaw ?? angle);
+      state.lastYaw = angle;
+      const arc = Math.atan2(Math.sin(turn), Math.cos(turn));
+      const mid = angle - arc * 0.5;
+      const forward =
+        (parent.position.x - prev.x) * Math.sin(mid) +
+        (parent.position.z - prev.z) * Math.cos(mid);
+      const lateral =
+        (parent.position.x - prev.x) * Math.cos(mid) -
+        (parent.position.z - prev.z) * Math.sin(mid);
+      const vehicle =
+        s &&
+        (parent === cart
+          ? s.cart
+          : parent === car
+            ? s.car
+            : parent === bike
+              ? s.bike
+              : null);
+      for (const w of state.wheels) {
+        const axle =
+          state.key === "arava" ? w.position.z < 0 : w.position.z > 0;
+        const steer = axle ? vehicle?.steer || 0 : 0;
+        const roll =
+          (forward - arc * w.position.x) * Math.cos(steer) +
+          (lateral + arc * w.position.z) * Math.sin(steer);
+        w.userData.spin =
+          (w.userData.spin || 0) +
+          T.MathUtils.clamp(roll, -0.85, 0.85) /
+            (state.key === "arava" ? 0.306 : 0.41);
+        w.rotation.set(w.userData.spin, steer, 0, "YXZ");
+      }
       state.travel = (state.travel ?? 0) + delta;
       const rolling = Math.min(1, delta * 24);
       state.model.position.y = 0.013 * rolling * Math.sin(state.travel * 6.2);
       state.model.rotation.z = 0.012 * rolling * Math.sin(state.travel * 4.8);
       if (s && (parent === bike || parent === car)) {
         const steer = (parent === bike ? s.bike : s.car)?.steer || 0;
-        for (const w of state.wheels)
-          if (w.position.z > 0) {
-            w.rotation.order = "YXZ";
-            w.rotation.y = steer;
-          }
         if (parent === bike) {
           state.model.rotation.z = s.bike?.lean || 0;
           if (state.model.bar) state.model.bar.rotation.y = steer;
@@ -227,9 +248,13 @@ function vehicleCamera(a) {
   hand.visible = false;
   cam.position.set(
     a.x + span * Math.sin(yaw),
-    3.3 - Math.sin(pitch) * 1.35,
+    (a === s.cart ? 3.64 : 3.3) - Math.sin(pitch) * 1.35,
     a.z + span * Math.cos(yaw),
   );
+  if (a === s.cart) {
+    cam.position.x += 1.25 * Math.cos(yaw);
+    cam.position.z -= 1.25 * Math.sin(yaw);
+  }
   cam.lookAt(a.x, 1.13, a.z);
   cam.updateMatrixWorld();
 }

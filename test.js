@@ -467,3 +467,34 @@ if (process.argv.includes("--online"))
     "Jump, UZS and three-item sale with duplicate and out-of-order scans passed",
   );
 }
+{
+  const s = S.init();
+  S.join(s, 0);
+  S.join(s, 1);
+  const a = s.cart;
+  Object.assign(a, { x: 0, z: 14, yaw: 0, team: [0, 1] });
+  for (const theta of [0, 0.1, 0.2, 0.3, 0.45]) {
+    S.tick(
+      s,
+      [
+        [0, 0, Math.PI + theta],
+        [0, 0, 1],
+      ],
+      0.05,
+    );
+    assert(Math.abs(-a.yaw - theta) < 0.00001);
+    assert(Math.abs(S.dist(s.ps[0], a) - 2.29) < 0.0001);
+    assert(Math.abs(S.dist(s.ps[1], a) - 1.7) < 0.0001);
+    assert(Math.abs(S.dist(s.ps[0], s.ps[1]) - 3.99) < 0.0001);
+  }
+  assert(a.steer < -0.25 && a.steer >= -0.67);
+  for (let n = 0; n < 25; n++) S.tick(s, [[0, 0, Math.PI + 0.45]], 0.05);
+  assert(Math.abs(a.steer) < 0.001);
+  S.tick(s, [[0, 0, Math.PI + 0.21]], 0.05);
+  assert(a.steer > 0.2);
+  S.act(s, 0, "drop");
+  assert.equal(a.steer, 0);
+  console.log(
+    "Cart steering, return to centre, two handle offsets and release passed",
+  );
+}

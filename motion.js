@@ -1,0 +1,279 @@
+// Cart coordinates in metres, relative to its axle centre.
+const rails = group(cart);
+for (const end of [1, -1]) {
+  const z = end > 0 ? 1.78 : -1.19;
+  for (const sign of [-1, 1]) {
+    box(rails, 0x43494a, 0.51 * sign, 0.9, z, 0.046, 0.34, 0.046, cyl);
+    if (end < 0) box(rails, 0x404546, 0.51 * sign, 0.75, -1.1, 0.05, 0.05, 0.3);
+    box(
+      rails,
+      0x141c20,
+      sign * 0.31,
+      1.06,
+      z,
+      0.084,
+      0.26,
+      0.084,
+      cyl,
+    ).rotation.z = Math.PI / 2;
+    for (const edge of [-1, 1])
+      box(
+        rails,
+        0xb89556,
+        sign * 0.31 + edge * 0.13,
+        1.06,
+        z,
+        0.09,
+        0.014,
+        0.09,
+        cyl,
+      ).rotation.z = Math.PI / 2;
+  }
+  box(rails, 0x879598, 0, 1.06, z, 0.055, 1.09, 0.055, cyl).rotation.z =
+    Math.PI / 2;
+}
+batch(rails);
+function lockCartHands(a) {
+  const rear = a.team[0] === me;
+  const side = rear ? 1 : -1;
+  const frame = importedModels.get(cart)?.model;
+  if (frame) {
+    rails.position.copy(frame.position);
+    rails.quaternion.copy(frame.quaternion);
+  }
+  // Anchor both wrists to the bar after camera bob, glove mixer and suspension.
+  const anchor = rails.localToWorld(
+    new T.Vector3(0, 1.06, rear ? 1.78 : -1.19),
+  );
+  const facing = cart.rotation.y + (rear ? 0 : Math.PI);
+  cam.position.set(
+    anchor.x + Math.sin(facing) * 0.59,
+    1.62 + 0.013 * Math.sin(avatars[me].phase * 2),
+    anchor.z + Math.cos(facing) * 0.59,
+  );
+  cam.rotation.set(
+    -0.36 + T.MathUtils.clamp(pitch, -0.51, 0.19),
+    facing,
+    0,
+    "YXZ",
+  );
+  cam.updateMatrixWorld(true);
+  for (let i = 0; i < 2; i++) {
+    const arm = hand.children[i],
+      sign = i ? 1 : -1,
+      rig = importedModels.get(arm);
+    const grip = rails.localToWorld(
+      new T.Vector3(sign * side * 0.31, 1.06, rear ? 1.78 : -1.19),
+    );
+    arm.rotation.set(-1.34, sign * 0.06, sign * 0.035, "YXZ");
+    const offset = new T.Vector3(0, 0.122, -0.036).applyQuaternion(
+      arm.quaternion,
+    );
+    arm.position.copy(hand.worldToLocal(grip)).sub(offset);
+    if (rig) {
+      rig.grip = 0.96;
+      rig.mixer.setTime(0.44);
+      rig.nodes.Thumb1.rotation.y = -0.94;
+      rig.nodes.Thumb1.rotation.z = 0.29;
+    }
+  }
+}
+function cartPractice() {
+  start(1);
+  introUntil = 0;
+  Object.assign(s.cart, { x: 0, z: 14, yaw: 0 });
+  Object.assign(s.ps[0], { x: 0, z: 16.29, face: Math.PI });
+  chaseView = false;
+  act("ride");
+  s.ps[0].msg = "WASD • Arava   /   C • Kamera   /   Q • Qo‘yish";
+  s.ps[0].until = 5;
+}
+function makeVortex(root, height) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const g = canvas.getContext("2d");
+  const noise = StroyTerrain.createNoise2D();
+  const pixels = g.createImageData(128, 128);
+  for (let j = 0; j < 128; j++)
+    for (let i = 0; i < 128; i++) {
+      const x = (i - 64) / 64,
+        y = (j - 64) / 64;
+      const v =
+        noise(3 * x, 3 * y) * 0.6 +
+        noise(8 * x, 8 * y) * 0.28 +
+        noise(22 * x, 22 * y) * 0.12;
+      const a = Math.max(0, 1 - Math.hypot(x, y));
+      const k = 111 + v * 51 - 24 * y;
+      pixels.data.set(
+        [
+          k,
+          k + 6,
+          k + 15,
+          Math.min(210, Math.max(0, a * (0.73 + v * 0.74) * 245)),
+        ],
+        (j * 128 + i) * 4,
+      );
+    }
+  g.putImageData(pixels, 0, 0);
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  const mat = new T.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+  });
+  const quad = new T.PlaneGeometry(1, 1);
+  const wisps = Array.from({ length: R.isWebGLRenderer ? 105 : 57 }, () =>
+    obj(root, new T.Mesh(quad, mat), 0, 0, 0),
+  );
+  return (time) => {
+    if (!root.visible) return;
+    wisps.forEach((p, i) => {
+      const h = (i / wisps.length + time * 0.14) % 1,
+        r = 0.16 + 2.1 * h * h + 0.08 * Math.sin(i * 2.2);
+      const turn = i * 2.4 + time * 4.7 - 3 * h;
+      const size = (0.94 + r * 1.54) * Math.min(1, h * 24 + 0.31, (1 - h) * 13);
+      p.position.set(
+        Math.cos(turn) * r + 0.55 * h * Math.sin(time * 1.7 + 3 * h),
+        h * height,
+        Math.sin(turn) * r,
+      );
+      p.quaternion.copy(cam.quaternion);
+      p.rotateZ(turn * 0.55);
+      p.scale.set(size * 1.3, size, 1);
+    });
+  };
+}
+const updateStorm = makeVortex(storm, 7.6);
+// Image to 3D: sample the asphalt displacement image with THREE.Terrain.
+if (R.isWebGLRenderer) {
+  const height = new Image();
+  height.onload = () => {
+    const nx = 32,
+      ny = 42;
+    const values = new Float32Array((nx + 1) * (ny + 1));
+    TerrainNS.fromHeightmap(
+      values,
+      { xSegments: nx, ySegments: ny, minHeight: -0.045, maxHeight: 0.045 },
+      height,
+    );
+    const geo = new T.PlaneGeometry(1, 1, nx, ny);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const edge =
+        i % (nx + 1) === 0 ||
+        i % (nx + 1) === nx ||
+        i < nx + 1 ||
+        i >= ny * (nx + 1);
+      pos.setY(i, 0.5 + (edge ? 0 : values[i]));
+    }
+    geo.computeVertexNormals();
+    for (const part of road.children)
+      if (part.material === mats.get(0x495467)) part.geometry = geo;
+  };
+  height.src = "textures/height.webp";
+  const grove = new T.Group();
+  game.add(grove);
+  assetTasks.push(
+    Promise.all([
+      glbLoader.loadAsync("models/ash.glb"),
+      new T.TextureLoader().loadAsync("textures/ash.webp"),
+    ])
+      .then(([file, map]) => {
+        map.colorSpace = T.SRGBColorSpace;
+        map.flipY = false;
+        const tree = file.scene,
+          leaves = tree.getObjectByName("Leaves");
+        leaves.material = new T.MeshLambertMaterial({
+          map,
+          color: 0xbace88,
+          side: T.DoubleSide,
+          alphaTest: 0.44,
+        });
+        const locations = [
+          [-6, -2],
+          [6, -2],
+          [-8, 4],
+          [8, 4],
+          [-7, -10],
+          [7, -10],
+        ];
+        for (const part of road.children) {
+          if (part.material === mats.get(0x386249)) {
+            const matrix = new T.Matrix4();
+            for (let j = 0; j < part.count; j++) {
+              part.getMatrixAt(j, matrix);
+              locations.push([matrix.elements[12], matrix.elements[14]]);
+            }
+          }
+          if ([0x386249, 0x819056].some((k) => part.material === mats.get(k)))
+            part.visible = false;
+        }
+        const batches = new Map();
+        for (const [x, z] of locations) {
+          const key = Math.floor(z / 44);
+          if (!batches.has(key)) batches.set(key, []);
+          batches.get(key).push([x, z]);
+        }
+        for (const list of batches.values())
+          tree.traverse((mesh) => {
+            if (!mesh.isMesh) return;
+            const set = new T.InstancedMesh(
+              mesh.geometry,
+              mesh.material,
+              list.length,
+            );
+            list.forEach(([x, z], j) => {
+              const m = new T.Matrix4().makeRotationY(z * 2.18 + x);
+              const h = 0.126 + 0.024 * Math.sin(x * 7 + z);
+              m.scale(new T.Vector3(h, h, h)).setPosition(x, -0.14, z);
+              set.setMatrixAt(j, m);
+            });
+            set.castShadow = set.receiveShadow = true;
+            grove.add(set);
+          });
+      })
+      .catch(console.warn),
+  );
+}
+
+// Canvas fallback uses the same asphalt, concrete and timber images.
+const canvasSurfaces = new Map();
+if (!R.isWebGLRenderer) {
+  for (const [key, name] of [
+    [0x495467, "asphalt_02"],
+    [0xcac6b9, "concrete_floor_02"],
+    [0xc3b7a6, "concrete_floor_02"],
+    [wood, "wood_table_001"],
+  ]) {
+    const img = new Image();
+    img.onload = () => canvasSurfaces.set(mats.get(key), img);
+    img.src = "textures/" + name + "-Diffuse.webp";
+  }
+}
+function detailFace(ctx, mat, xy) {
+  const img = canvasSurfaces.get(mat);
+  if (!img || xy.length !== 4) return;
+  const [a, b, , d] = xy;
+  const u = b[0] - a[0],
+    v = b[1] - a[1],
+    w = d[0] - a[0],
+    h = d[1] - a[1];
+  if (Math.abs(u * h - v * w) < 900) return;
+  ctx.save();
+  ctx.clip();
+  ctx.globalAlpha = mat === mats.get(wood) ? 0.38 : 0.55;
+  ctx.transform(
+    u / img.width,
+    v / img.width,
+    w / img.height,
+    h / img.height,
+    a[0],
+    a[1],
+  );
+  ctx.fillStyle = ctx.createPattern(img, "repeat");
+  ctx.fillRect(-img.width * 3, -img.height * 3, img.width * 7, img.height * 7);
+  ctx.restore();
+}

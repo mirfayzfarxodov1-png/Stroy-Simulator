@@ -339,18 +339,7 @@ function createWeatherFX() {
     o.speed = 1.3 + Math.random() * 2.7;
     return o;
   });
-  const funnel = [];
-  for (let i = 0; i < 16; i++) {
-    let r = 0.85 + 0.016 * i * i;
-    const o = box(twister, 0x475770, 0, 0.51 * i, 0, r * 2, 1.26, r * 2, leaf);
-    o.material = new T.MeshLambertMaterial({
-      color: i % 2 ? 0x61748b : 0x465871,
-      transparent: true,
-      opacity: 0.76,
-      depthWrite: false,
-    });
-    funnel.push(o);
-  }
+  const animateFunnel = makeVortex(twister, 9);
   const dust = Array.from({ length: 54 }, (_, i) =>
     box(
       twister,
@@ -435,10 +424,7 @@ function createWeatherFX() {
       if (h.kind === 3) {
         twister.position.set(h.x, 0, h.z);
         twister.scale.setScalar(Math.min(1, age, Math.max(0, 13 - age)));
-        funnel.forEach((o, i) => {
-          o.rotation.y = age * (5 - i * 0.14);
-          o.position.x = Math.sin(age * 2.3 + i * 0.17) * 0.59;
-        });
+        animateFunnel(age);
         dust.forEach((o, i) => {
           const f = (age * 0.47 + i * 0.3819) % 1,
             angle = age * 5 + i * 5.37,

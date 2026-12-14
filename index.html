@@ -11,7 +11,7 @@
   </head>
   <body>
     <div id="menu">
-      <div class="chapter">16 &nbsp; / &nbsp; SAVDO SIMULYATORI</div>
+      <div class="chapter">17 &nbsp; / &nbsp; SAVDO SIMULYATORI</div>
       <div class="logo"><strong>STROY</strong><b>SIMULATOR</b></div>
       <div class="season">USTALAR KO‘CHASI</div>
       <div class="buttons">
@@ -20,6 +20,9 @@
         </button>
         <button class="practice" onclick="tillPractice()">
           <i>▥</i> Kassada mashq <em>3 ta tovar</em>
+        </button>
+        <button class="cartTrial" onclick="cartPractice()">
+          Aravani sinash <em>C · kamera</em>
         </button>
         <button id="onlineStart" onclick="onlineMenu()">
           <i>◎</i> Jamoa <em>1–4</em>
@@ -34,7 +37,7 @@
       ><button onclick="sound(this)" aria-label="Musiqa">♫</button
       ><button onclick="help()">?</button>
     </div>
-    <div id="version">STROY &nbsp; / &nbsp; 0.16</div>
+    <div id="version">STROY &nbsp; / &nbsp; 0.17</div>
     <section id="hud" hidden>
       <div id="dash12" hidden></div>
       <div id="timebar">
@@ -74,6 +77,9 @@
       <div id="actions"></div>
       <div id="toast"></div>
     </section>
+    <button id="gpuNotice" hidden onclick="location.reload()">
+      Grafika uzildi · Qayta yuklash
+    </button>
     <dialog id="panel"></dialog>
     <script src="three.min.js"></script>
     <script src="rounded.js"></script>
@@ -99,6 +105,8 @@
     <script src="store14.js"></script>
     <script src="reflector.js"></script>
     <script src="lighting.js"></script>
+    <script src="heightmap.js"></script>
+    <script src="motion.js"></script>
     <script src="shop.js"></script>
   </body>
 </html>

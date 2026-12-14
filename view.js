@@ -559,20 +559,6 @@ const cart = vehicle(game),
   car = vehicle(game, true),
   loads = Array.from({ length: 30 }, () => parcel(game, 0, 0, 0));
 let storm = group(game);
-for (let j = 0; j < 12; j++) {
-  let g = box(
-    storm,
-    0x958ea9,
-    0,
-    j * 0.45,
-    0,
-    0.5 + j * 0.4,
-    0.59,
-    0.5 + j * 0.4,
-    leaf,
-  );
-  g.rotation.y = j;
-}
 let rain = Array.from({ length: 95 }, () =>
   box(game, white, 0, 0, 0, 0.05, 0.4, 0.05),
 );
@@ -954,6 +940,7 @@ function input(i) {
     x = k(3) - k(1) + (i === me ? joy[0] : 0),
     z = k(2) - k(0) + (i === me ? joy[1] : 0),
     angle = i === me ? yaw : 0;
+  if (s && i === me && s.cart.team[0] === me && !s.tow) x = 0;
   if (s && Sim.held(s, i)?.model === "bike" && i === me && keys.Space) z = 1;
   return [
     x * Math.cos(angle) + z * Math.sin(angle),
@@ -967,7 +954,10 @@ function fp(p, a, t, dt) {
   } else if (!panel.open && localCount === 1)
     yaw += ((keys.ArrowLeft || 0) - (keys.ArrowRight || 0)) * dt * 2.2;
   let walk = Math.hypot(...input(me).slice(0, 2)) > 0.05;
-  let bob = walk && !a?.model ? 0.038 * Math.sin(t * 11) : 0;
+  let bob =
+    walk && !a?.model && !p.height
+      ? (a === s.cart ? 0.015 : 0.03) * Math.sin(2 * (avatars[me].phase || 0))
+      : 0;
   let dance = p.dance > s.t;
   let ease = code ? Math.min(1, dt * 15) : 1;
   cam.position.x += (p.x - cam.position.x) * ease;
@@ -1000,6 +990,7 @@ function fp(p, a, t, dt) {
   pack.visible = a?.g != null || s.customer?.carrier === me;
   for (let j = 0; j < 2; j++) {
     let arm = hand.children[j];
+    arm.position.z = -0.52;
     arm.position.y = pack.visible ? 0.04 : dance ? -0.15 : -0.36;
     arm.position.x = (j ? 1 : -1) * Math.min(0.34, cam.aspect * 0.32);
   }
@@ -1291,6 +1282,12 @@ function draw(t, dt) {
     friend.limbs[3].rotation.z = 1.05 + 0.23 * Math.sin(t * 4);
     friend.body.position.y = Math.abs(Math.sin(t * 3)) * 0.11;
   } else {
+    if (!panel.open && !vr.active && s.cart.team[0] === me && !s.tow) {
+      const keysForCart = binds[code ? 0 : me];
+      const turn =
+        (keys[keysForCart[1]] || 0) - (keys[keysForCart[3]] || 0) - joy[0];
+      yaw += T.MathUtils.clamp(turn, -1, 1) * 1.58 * dt;
+    }
     if (!code && (!panel.open || $("liveCam")))
       Sim.tick(
         s,
@@ -1305,7 +1302,9 @@ function draw(t, dt) {
     divider.visible = !s.wide;
     avatars.forEach((o, i) => {
       let q = s.ps[i];
-      o.visible = !!q && (i !== me || (chaseView && !vr.active && !!a?.model));
+      o.visible =
+        !!q &&
+        (i !== me || (chaseView && !vr.active && (a === s.cart || !!a?.model)));
       if (!q) return;
       let walk = Math.hypot(q.x - o.position.x, q.z - o.position.z) > 0.005,
         dance = q.dance > s.t;
@@ -1320,7 +1319,13 @@ function draw(t, dt) {
         12,
         dt,
       ));
-      const phase = (o.phase = (o.phase ?? 0) + dt * 11 * step);
+      const travel = Math.min(
+        0.48,
+        Math.hypot(q.x - o.position.x, q.z - o.position.z) *
+          (code ? Math.min(1, dt * 17) : 1),
+      );
+      const phase = (o.phase =
+        ((o.phase ?? 0) + travel * 4.18) % (2 * Math.PI));
       o.position.set(
         code ? o.position.x + (q.x - o.position.x) * Math.min(1, dt * 17) : q.x,
         0.01 +
@@ -1428,7 +1433,7 @@ function draw(t, dt) {
     storm.visible =
       s.hazard?.kind !== 3 && (s.weather == 3 || jobOf(a)?.kind === 1);
     storm.position.set(p.x + Math.cos(t) * 4, 0, 5);
-    storm.rotation.y = t * 5;
+    updateStorm(t);
     rain.forEach((o, i) => {
       o.visible = s.weather == 1 || s.weather == 2;
       if (o.visible) {
@@ -1454,6 +1459,8 @@ function draw(t, dt) {
   }
   if (!s) cabView.visible = false;
   animateFleet(t);
+  if (s && !vr.active && Sim.held(s, me) === s.cart && !chaseView)
+    lockCartHands(s.cart);
   streetLife(t, dt);
   if (vr.active && s) vr.render();
   else R.render(world, cam);
@@ -1475,17 +1482,40 @@ function frame(ms) {
 }
 
 function renderer(flat = false) {
-  const domElement = document.createElement("canvas");
-  const gl =
-    !flat &&
-    (domElement.getContext("webgl2", { antialias: true }) ||
-      domElement.getContext("webgl", { antialias: true }));
-  if (gl)
-    return new T.WebGLRenderer({
-      canvas: domElement,
-      context: gl,
-      antialias: true,
-    });
+  let domElement = document.createElement("canvas");
+  if (!flat) {
+    for (const kind of ["webgl2", "webgl", "experimental-webgl"]) {
+      for (const antialias of [true, false]) {
+        try {
+          domElement = document.createElement("canvas");
+          const gl = domElement.getContext(kind, {
+            antialias,
+            alpha: false,
+            failIfMajorPerformanceCaveat: false,
+            powerPreference: antialias ? "high-performance" : "default",
+          });
+          if (!gl) continue;
+          const renderer = new T.WebGLRenderer({
+            canvas: domElement,
+            context: gl,
+            antialias,
+          });
+          renderer.mode = kind === "webgl2" ? "WebGL 2" : "WebGL 1";
+          domElement.addEventListener("webglcontextlost", (event) => {
+            event.preventDefault();
+            $("gpuNotice").hidden = false;
+          });
+          domElement.addEventListener("webglcontextrestored", () => {
+            $("gpuNotice").hidden = true;
+          });
+          return renderer;
+        } catch (err) {
+          console.warn(kind, err.message);
+        }
+      }
+    }
+    domElement = document.createElement("canvas");
+  }
   const ctx = domElement.getContext("2d"),
     mat = new T.Matrix4(),
     instance = new T.Matrix4(),
@@ -1636,6 +1666,8 @@ function renderer(flat = false) {
               for (let point of xy) ctx.lineTo(...point);
               ctx.closePath();
               ctx.fill();
+              if (canvasSurfaces.has(o.material))
+                detailFace(ctx, o.material, xy);
             },
           ]);
         });

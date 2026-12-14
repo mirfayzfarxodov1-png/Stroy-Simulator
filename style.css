@@ -1390,3 +1390,51 @@ body:has(#panel[open] .aim) #hud {
     padding-top: 5vh;
   }
 }
+#gpuNotice {
+  position: fixed;
+  inset: 45% auto auto 50%;
+  translate: -50%;
+  z-index: 20;
+  background: #102935;
+  color: white;
+}
+.buttons .cartTrial {
+  grid-column: 1/-1;
+  background: #183c43;
+  color: #ffdb9d;
+  border: 1px solid #537678;
+}
+.buttons .cartTrial em {
+  color: #b4d9d4;
+  font-size: 0.8em;
+}
+@media (max-height: 700px) {
+  .buttons button,
+  .buttons .play {
+    padding: 9px 5px;
+  }
+  .buttons {
+    gap: 6px;
+  }
+  .season {
+    display: none;
+  }
+  .chapter {
+    margin-bottom: 12px;
+  }
+  .logo {
+    margin-bottom: 16px;
+  }
+}
+@media (max-height: 430px) {
+  .buttons button,
+  .buttons .play {
+    padding: 5px;
+  }
+  .buttons {
+    gap: 4px;
+  }
+  .logo {
+    font-size: 10vh;
+  }
+}
