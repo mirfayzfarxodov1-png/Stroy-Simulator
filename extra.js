@@ -41,6 +41,9 @@ function gestures() {
       ["dance", "Raqs", "F"],
       ["finger", "O‘rta barmoq", "B"],
       ["wave", "Salom", ""],
+      ["thumb", "Zo‘r!", ""],
+      ["peace", "G‘alaba ✌", ""],
+      ["point", "Ko‘rsatish", ""],
       ["clap", "Qarsak", ""],
     ]
       .map(

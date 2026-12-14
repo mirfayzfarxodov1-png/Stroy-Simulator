@@ -1,4 +1,4 @@
-# Stroy Simulator 0.7
+# Stroy Simulator 0.8
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
 
@@ -59,3 +59,19 @@ Savdogar haqoratga tanbeh, kinoya, turtki yoki telefon qo‘ng‘irog‘i bilan 
 Menyuda «Ovoz sozlamalari» orqali musiqa va effektlarni alohida boshqaring. «Ustalar ko‘chasi» va «Girdob» instrumental kuylari FluidSynth va TimGM6mb yordamida yozildi. Ovoz effektlari sounds-for-focus 0.1.0 to‘plamidagi shamol, gulxan, suv, yomg‘ir, shag‘al, qurilish, do‘kon, sirena, qog‘oz va klaviatura yozuvlaridan aralashtirildi. AUDIO-LICENSE.txt faylida manba litsenziyasi bor. Ovozlar tracks.js ichida, alohida tarmoq so‘rovi talab qilinmaydi.
 
 Tosh geometriyasi Three.js ConvexGeometry va ConvexHull orqali quriladi. Asfalt, lava va tosh teksturalari simplex-noise orqali hisoblanadi. Litsenziyalar THREE-LICENSE.txt va NOISE-LICENSE.txt fayllarida.
+
+## 0.8 · Qo‘lqop va mimika
+
+G yoki Imolar menyusidan Salom, Zo‘r!, G‘alaba, Ko‘rsatish, Qarsak, Raqs yoki O‘rta barmoqni tanlang. Imo 3,5 soniya davom etadi. Yaqindagi sotuvchilar, xaridor, jamoadoshlar va Salim bitta modelning rangli variantlaridan foydalanadi.
+
+![Blenderda qo‘lqopning uch holati](Hands.jpg)
+
+Blender 4.3 glTF eksporti va glTF Transform 4.5.1 ishlatilgan. GLB fayllarini tahrirlash uchun Blender ichida File → Import → glTF 2.0 ni tanlang. glove.glb ichidagi Grip klipida 15 ta bo‘g‘im bor. O‘yin bu klipdagi turli kadrlarni tanlab barmoqlarni alohida boshqaradi. Salimning qismlari o‘yin vaqtida buriladi.
+
+Ikkita yangilangan modelni manbadan qayta yaratish uchun loyiha ildizida quyidagilarni bajaring. Bu buyruqlar models/glove.glb va models/salim.glb ni almashtiradi.
+
+```sh
+npm install --prefix art --no-save @gltf-transform/core@4.5.1 @gltf-transform/functions@4.5.1
+blender -b --python-exit-code 1 -P art/studio.py
+node art/opt.mjs
+```

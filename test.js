@@ -161,6 +161,12 @@ if (process.argv.includes("--online"))
   assert.equal(p.name, "Mirfayz");
   S.act(s, 0, "finger");
   assert.equal(p.emote, "finger");
+  for (const k of ["point", "peace", "thumb"]) {
+    S.act(s, 0, k);
+    assert.equal(p.emote, k);
+    assert.equal(p.pose, s.t + 3.5);
+    assert.equal(p.dance, 0);
+  }
   Object.assign(p, { x: 8, z: 44 });
   S.act(s, 0, "deal");
   S.act(s, 0, "insult");

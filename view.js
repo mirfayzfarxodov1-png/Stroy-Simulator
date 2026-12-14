@@ -119,6 +119,7 @@ function builder(p, x, z, c, hat = yellow) {
   shade(a, 0, 0, 1.25, 0.72);
   let b = (a.body = group(a));
   a.limbs = [];
+  a.outfit = { teal: c, gold: hat };
   for (let j of [-1, 1]) {
     let leg = group(b, 0.19 * j, 0.69, 0);
     a.limbs.push(leg);
@@ -1339,6 +1340,7 @@ function draw(t, dt) {
     for (; n < loads.length; n++) loads[n].visible = false;
     shiftView(p, a, t, dt);
     shopView(p, a, t, dt);
+    animateGloves(p, a, t, dt);
     vehicleCamera(a);
     atmosphere(p, a, t, dt);
     storm.visible =

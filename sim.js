@@ -474,7 +474,9 @@ const Sim = (() => {
       if (n) p.name = n;
       return;
     }
-    if (["finger", "wave", "clap", "dance"].includes(k)) {
+    if (
+      ["finger", "wave", "clap", "dance", "point", "peace", "thumb"].includes(k)
+    ) {
       p.emote = k;
       p.pose = s.t + 3.5;
       p.dance = k === "dance" ? p.pose : 0;

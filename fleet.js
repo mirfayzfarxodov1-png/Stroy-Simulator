@@ -10,6 +10,13 @@ function installModel(parent, src, key, tint) {
     nodes[o.name] = o;
     if (!o.isMesh) return;
     o.userData.fromBlender = true;
+    // The software renderer indexes tightly packed XYZ triples.
+    if (!R.isWebGLRenderer)
+      for (const name of ["position", "normal"]) {
+        const attr = o.geometry.attributes[name];
+        if (attr.isInterleavedBufferAttribute)
+          o.geometry.setAttribute(name, attr.clone());
+      }
     o.castShadow = o.receiveShadow = true;
     if (tint && tint[o.material.name]) {
       o.material = o.material.clone();
@@ -17,10 +24,20 @@ function installModel(parent, src, key, tint) {
     }
   });
   if (key === "salim") {
+    parent.lowDetail = parent.body;
     parent.body.visible = false;
     parent.body = model;
+    parent.limbs[0] = nodes.LegL;
+    parent.limbs[2] = nodes.LegR;
     parent.limbs[1] = nodes.ArmL;
     parent.limbs[3] = nodes.ArmR;
+  } else if (key === "glove") {
+    for (const o of old) if (o.isMesh) o.visible = false;
+    model.userData.glove = true;
+    model.traverse((o) => {
+      o.castShadow = false;
+      o.receiveShadow = false;
+    });
   } else {
     // Keep the existing contact shadow and removable freight.
     for (const o of old)
@@ -34,17 +51,34 @@ function installModel(parent, src, key, tint) {
     wheels: model.children.filter((o) => o.name.startsWith("Wheel")),
   });
 }
-const modelFiles = ["salim", "arava", "moto", "pikap"];
+const modelFiles = ["salim", "arava", "moto", "pikap", "glove"];
 const glbLoader = new GLTFLibrary();
 const loadedModels = new Map();
 const assetTasks = modelFiles.map(async (key) => {
   try {
-    const { scene } = await glbLoader.loadAsync("models/" + key + ".glb");
+    const { scene, animations } = await glbLoader.loadAsync(
+      "models/" + key + ".glb",
+    );
     loadedModels.set(key, scene);
     if (key === "salim") {
       installModel(guide, scene, key);
+      for (const o of [...avatars, ...vendors, customer])
+        installModel(o, scene, key, o.outfit);
+      vendors.forEach((v, i) => v.add(handsets[i].phone));
       installModel(hero, scene, key, { teal: 0x145fbb, mint: 0x3f9cff });
       installModel(friend, scene, key, { gold: 0xee392b, lemon: 0xff6149 });
+    } else if (key === "glove") {
+      for (const arm of hand.children.slice(0, 2)) {
+        installModel(arm, scene, key);
+        const state = importedModels.get(arm);
+        state.mixer = new T.AnimationMixer(state.model);
+        state.mixer.clipAction(animations[0]).play();
+        state.model.scale.set(
+          arm === hand.children[0] ? -0.88 : 0.88,
+          0.88,
+          0.88,
+        );
+      }
     } else if (key === "arava") {
       installModel(cart, scene, key);
       installModel(trolley, scene, key);
@@ -56,7 +90,21 @@ const assetTasks = modelFiles.map(async (key) => {
 function animateFleet(t) {
   for (const [parent, state] of importedModels) {
     if (!parent.visible || !parent.parent.visible) continue;
+    if (state.key === "glove") continue;
     if (state.key === "salim") {
+      if (vendors.includes(parent)) {
+        const close =
+          parent.position.distanceTo(cam.position) <
+          (R.isWebGLRenderer ? 22 : 13);
+        parent.lowDetail.visible = !close;
+        state.model.visible = close;
+        if (!close) continue;
+      }
+      if (
+        parent.parent === game &&
+        (!s || parent.position.distanceTo(cam.position) > 36)
+      )
+        continue;
       state.nodes.Head.rotation.y =
         0.1 * Math.sin(1.86 * t + parent.position.x);
       state.nodes.Head.rotation.x = 0.046 * Math.cos(2.2 * t);
@@ -65,6 +113,7 @@ function animateFleet(t) {
           s.ps[me]?.lessonEnd > s.t
             ? -1.8 + 0.36 * Math.cos(t * 7)
             : -0.16 + 0.08 * Math.sin(t * 2);
+      animateFace(parent, state.nodes, t);
     } else {
       const prev = (state.prev ??= parent.position.clone());
       const delta = Math.min(0.5, parent.position.distanceTo(prev));
@@ -106,7 +155,9 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
   if (depth < 0.18 || depth > 36) return;
   const cx = W / 2 + (f * m.elements[12]) / depth;
   const cy = H / 2 - (f * m.elements[13]) / depth;
-  const radius = (f * 3) / Math.max(0.25, depth - 2);
+  const radius = root.userData.glove
+    ? (f * 0.49) / depth
+    : (f * 3) / Math.max(0.25, depth - 2);
   if (cx + radius < 0 || cx - radius > W || cy + radius < 0 || cy - radius > H)
     return;
   const x0 = Math.max(0, Math.floor(cx - radius)),
@@ -143,6 +194,7 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
       P = g.attributes.position.array,
       N = g.attributes.normal.array;
     const V = (g.userData.projected ??= new Float32Array(P.length));
+    const mirrored = mesh.matrixWorld.determinant() < 0;
     const q = m.multiplyMatrices(
       camera.matrixWorldInverse,
       mesh.matrixWorld,
@@ -173,7 +225,7 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
         cx = V[l],
         cy = V[l + 1];
       const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-      if (area >= -0.0001) continue;
+      if ((mirrored ? -area : area) >= -0.0001) continue;
       const lo = Math.max(0, Math.ceil(Math.min(ax, bx, cx))),
         hi = Math.min(w - 1, Math.floor(Math.max(ax, bx, cx)));
       const start = Math.max(0, Math.ceil(Math.min(ay, by, cy))),
@@ -212,4 +264,196 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
     depth,
     () => ctx.drawImage(canvas, 0, 0, w, h, x0, y0, w / scale, h / scale),
   ]);
+}
+
+// Use the authored open -> closed half of the Grip clip as a continuous control.
+function animateGloves(p, a, t, dt) {
+  const em = p.pose > s.t ? p.emote : "",
+    phase = 3.5 - (p.pose - s.t);
+  const fade = em ? Math.max(0, Math.min(1, phase * 5, (p.pose - s.t) * 5)) : 0;
+  const reach = Math.sin(
+    Math.PI * T.MathUtils.clamp((s.t - (p.started ?? -10)) / 0.62, 0, 1),
+  );
+  for (let i = 0; i < 2; i++) {
+    const arm = hand.children[i],
+      rig = importedModels.get(arm);
+    if (!rig) continue;
+    const { model, nodes, mixer } = rig,
+      sign = i ? 1 : -1;
+    const signal =
+      i && ["wave", "thumb", "peace", "point", "finger"].includes(em);
+    const clap = em === "clap",
+      dance = em === "dance";
+    const raised = signal || clap || dance;
+    if (i) finger.visible = false;
+    let target =
+      a?.model || a === s.cart
+        ? 0.81
+        : pack.visible
+          ? 0.53
+          : 0.48 + 0.05 * Math.sin(t * 2.5);
+    if (i && reach)
+      target = p.motion === "give" ? 0.6 - 0.56 * reach : 0.09 + 0.5 * reach;
+    if (i && p.punch > s.t) target = 1;
+    if (raised)
+      target = T.MathUtils.lerp(
+        target,
+        clap || em === "wave"
+          ? 0.02
+          : dance
+            ? 0.42 + 0.36 * Math.cos(8 * t + i)
+            : 1,
+        fade,
+      );
+    rig.grip = T.MathUtils.damp(rig.grip ?? target, target, 23, dt);
+    // Keep gameplay overrides out of the mixer even when the sampled time is unchanged.
+    const joints = (rig.joints ??= Object.values(nodes).filter((o) =>
+      /^(Index|Middle|Ring|Little|Thumb)[123]$/.test(o.name),
+    ));
+    for (const joint of joints)
+      if (joint.sampled) joint.quaternion.copy(joint.sampled);
+    mixer.setTime(0.042 + 0.416 * rig.grip);
+    for (const joint of joints)
+      (joint.sampled ??= new T.Quaternion()).copy(joint.quaternion);
+    // Splay the knuckles, oppose the thumb and selectively release fingers.
+    nodes.Thumb1.rotation.z = 0.65 - 0.41 * rig.grip;
+    nodes.Thumb1.rotation.y = -0.82;
+    for (const [j, name] of [
+      "Index",
+      "Middle",
+      "Ring",
+      "Little",
+      "Thumb",
+    ].entries()) {
+      const free =
+        signal &&
+        ((em === "point" && j === 0) ||
+          (em === "peace" && j < 2) ||
+          (em === "finger" && j === 1) ||
+          (em === "thumb" && j === 4));
+      if (free)
+        for (let k = 1; k <= 3; k++) nodes[name + k].rotation.x *= 1 - fade;
+      if (j < 4)
+        nodes[name + 1].rotation.z =
+          signal && em === "peace" && j < 2
+            ? (j ? -0.19 : 0.23) * fade
+            : (1.5 - j) * 0.075 * (1 - rig.grip);
+    }
+    let pitch = -1.15,
+      turn = sign * 0.36,
+      roll = sign * 0.17;
+    if (raised) {
+      let x = sign * 0.208,
+        y = -0.146,
+        z = -0.53;
+      if (clap) {
+        x = sign * (0.059 + 0.172 * (0.5 + 0.5 * Math.cos(phase * 14)));
+        turn = sign * 1.57;
+        roll = 0;
+        pitch = -0.22;
+      } else if (dance) {
+        x = sign * (0.22 + 0.055 * Math.sin(t * 8));
+        y = -0.133 + 0.106 * Math.cos(8 * t + i * Math.PI);
+        roll = sign * 0.44 * Math.cos(t * 8);
+        pitch = -0.4;
+      } else {
+        roll = em === "wave" ? 0.47 * Math.sin(phase * 10) : 0;
+        turn = em === "wave" ? Math.PI : 0;
+        pitch = -0.09;
+        if (em === "thumb") {
+          roll = 1.24;
+          turn = Math.PI - 0.2;
+          x = 0.205;
+          y = -0.121;
+          nodes.Thumb1.rotation.y = 0;
+          nodes.Thumb1.rotation.z = 1.21;
+        }
+        if (em === "point") {
+          pitch = -1.18;
+          roll = 0.26;
+          x = 0.13;
+          y = -0.055;
+        }
+      }
+      arm.position.set(x, y - hand.position.y, z);
+    } else if (pack.visible) {
+      turn = sign * 1.28;
+      pitch = -1.18;
+      roll = 0;
+    } else if (i && reach) {
+      pitch += reach * 0.35;
+      turn += reach * 0.6;
+    } else arm.position.y += 0.009 + 0.009 * Math.sin(2.5 * t + i);
+    arm.position.x = T.MathUtils.clamp(
+      arm.position.x,
+      -cam.aspect * 0.32,
+      cam.aspect * 0.32,
+    );
+    const goal = new T.Quaternion().setFromEuler(
+      new T.Euler(pitch, turn, roll, "ZXY"),
+    );
+    rig.q ??= goal.clone();
+    rig.q.slerp(goal, 1 - Math.exp(-20 * dt));
+    arm.quaternion.copy(rig.q);
+    rig.pos ??= arm.position.clone();
+    rig.pos.lerp(arm.position, 1 - Math.exp(-20 * dt));
+    arm.position.copy(rig.pos);
+  }
+}
+function animateFace(parent, n, t) {
+  const id = vendors.indexOf(parent),
+    slot = avatars.indexOf(parent);
+  const q = slot >= 0 ? s?.ps[slot] : null,
+    em = q && q.pose > s.t ? q.emote : "";
+  const r = s?.reactions?.[id],
+    angry = r && s.t - r.at < 4.6;
+  const speech =
+    angry ||
+    (parent === guide &&
+      s &&
+      (s.ps[me]?.lessonEnd > s.t || !$("dialogue").hidden)) ||
+    (parent === customer && s?.customer?.stage === "ask");
+  const clock = t + (id + slot + 2) * 0.73 + parent.position.x * 0.19;
+  const blink = Math.min(1, 0.07 + Math.abs(Math.sin(clock * 0.91)) * 16);
+  n.Mouth.scale.y = speech ? 1 + 0.52 * Math.sin(t * 21) : 1;
+  n.Head.rotation.z = angry
+    ? 0.14 * Math.sin(t * 9)
+    : 0.05 * Math.sin(clock * 2);
+  for (const side of ["L", "R"]) {
+    let sign = side === "L" ? -1 : 1;
+    n["Eye" + side].scale.y = blink;
+    n["Brow" + side].rotation.z = angry
+      ? sign * 0.39
+      : sign * 0.045 * Math.cos(clock * 2);
+    n["Elbow" + side].rotation.x = -0.12 - 0.064 * Math.sin(clock * 3);
+    if (
+      em &&
+      side === "R" &&
+      ["point", "thumb", "peace", "wave", "finger"].includes(em)
+    ) {
+      n.ArmR.rotation.set(
+        em === "point" ? -1.39 : -0.47,
+        0,
+        em === "point"
+          ? 0.12
+          : em === "wave"
+            ? 2.18 + 0.38 * Math.sin(10 * t)
+            : 1.97,
+      );
+      n.ElbowR.rotation.x = em === "point" ? -0.15 : -1;
+    }
+    for (let j = 0; j < 4; j++) {
+      let curl = 0.22;
+      if (em && side === "R")
+        curl =
+          em === "wave" ||
+          em === "clap" ||
+          (em === "peace" && j > 1) ||
+          (em === "point" && j === 3) ||
+          (em === "finger" && j === 2)
+            ? 0
+            : 1.47;
+      n["Tip" + side + j].rotation.z = -sign * curl;
+    }
+  }
 }
