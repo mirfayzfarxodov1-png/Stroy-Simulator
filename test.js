@@ -285,3 +285,24 @@ if (process.argv.includes("--online"))
   assert(!s.hazard);
   console.log("Four vendor reactions, ranged wind and vortex expiry passed");
 }
+{
+  const s = S.init();
+  S.join(s, 0);
+  let p = s.ps[0];
+  Object.assign(p, { m: 1100, x: -2, z: -4 });
+  S.act(s, 0, "car");
+  Object.assign(p, { x: 3, z: 4 });
+  S.act(s, 0, "ride");
+  S.tick(s, [[0, 1, 0]], 0.05);
+  let start = s.car.kph;
+  for (let j = 0; j < 15; j++) S.tick(s, [[0, 1, 0]], 0.05);
+  assert(s.car.kph > start && s.car.kph <= 36);
+  const peak = s.car.kph;
+  S.tick(s, [[0, 0, 0]], 0.05);
+  assert(s.car.kph > 0 && s.car.kph < peak);
+  for (let j = 0; j < 10; j++) S.tick(s, [[0, 0, 0]], 0.05);
+  assert.equal(s.car.kph, 0);
+  S.act(s, 0, "drop");
+  assert.equal(s.car.vx, 0);
+  console.log("Pickup acceleration and braking passed");
+}

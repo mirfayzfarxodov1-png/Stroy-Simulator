@@ -22,7 +22,7 @@ function installModel(parent, src, key, tint) {
       o.material.color.setHex(tint[o.material.name]);
     }
   });
-  if (key === "salim") {
+  if (key === "foreman") {
     parent.lowDetail = parent.body;
     parent.body.visible = false;
     parent.body = model;
@@ -51,13 +51,16 @@ function installModel(parent, src, key, tint) {
   });
 }
 const modelFiles = [
-  "salim",
+  "foreman",
   "arava",
   "moto",
   "pikap",
   "glove",
   "flowers",
   "fan",
+  "terminal",
+  "cab",
+  "paint",
 ];
 const glbLoader = new GLTFLibrary();
 const loadedModels = new Map();
@@ -66,16 +69,52 @@ const assetTasks = modelFiles.map(async (key) => {
     const { scene, animations } = await glbLoader.loadAsync(
       "models/" + key + ".glb",
     );
+    if (key === "foreman") prepareRig(scene, animations);
+    if (key === "glove") {
+      const cloth = {
+        denim: 0x192632,
+        blue: 0x303d45,
+        gold: 0xc08131,
+        lemon: 0xdbc081,
+        oak: 0x64422c,
+        honey: 0x9d7452,
+        pine: 0x936040,
+        leather: 0x453328,
+        hair: 0x352924,
+      };
+      scene.traverse((o) => {
+        if (o.isMesh && cloth[o.material.name])
+          o.material.color.setHex(cloth[o.material.name]);
+      });
+    }
     loadedModels.set(key, scene);
+    if (key === "paint") {
+      scene.userData.blenderRoot = true;
+      scene.traverse((o) => {
+        if (o.isMesh) {
+          o.userData.fromBlender = true;
+          o.castShadow = o.receiveShadow = true;
+        }
+      });
+      return;
+    }
+    if (key === "cab" || key === "terminal") {
+      loadStation(key, scene);
+      return;
+    }
     if (key === "fan" || key === "flowers") {
       installDecor(key, scene);
-    } else if (key === "salim") {
+    } else if (key === "foreman") {
       installModel(guide, scene, key);
       for (const o of [...avatars, ...vendors, customer])
         installModel(o, scene, key, o.outfit);
       vendors.forEach((v, i) => v.add(handsets[i].phone));
-      installModel(hero, scene, key, { teal: 0x145fbb, mint: 0x3f9cff });
-      installModel(friend, scene, key, { gold: 0xee392b, lemon: 0xff6149 });
+      installModel(hero, scene, key, { teal: 0xbb551f, mint: 0xe3dfca });
+      installModel(friend, scene, key, {
+        gold: 0xd6d9d4,
+        lemon: 0xf1f1f0,
+        teal: 0x406056,
+      });
     } else if (key === "glove") {
       for (const arm of hand.children.slice(0, 2)) {
         installModel(arm, scene, key);
@@ -83,9 +122,9 @@ const assetTasks = modelFiles.map(async (key) => {
         state.mixer = new T.AnimationMixer(state.model);
         state.mixer.clipAction(animations[0]).play();
         state.model.scale.set(
-          arm === hand.children[0] ? -0.88 : 0.88,
-          0.88,
-          0.88,
+          arm === hand.children[0] ? -0.74 : 0.74,
+          0.74,
+          0.74,
         );
       }
     } else if (key === "arava") {
@@ -99,13 +138,12 @@ const assetTasks = modelFiles.map(async (key) => {
 function animateFleet(t) {
   for (const [parent, state] of importedModels) {
     if (!parent.visible || !parent.parent.visible) continue;
-    if (["glove", "fan", "flowers"].includes(state.key)) continue;
-    if (state.key === "salim") {
+    if (["glove", "fan", "flowers", "cab", "terminal"].includes(state.key))
+      continue;
+    if (state.key === "foreman") {
       if (vendors.includes(parent)) {
-        const close =
-          parent.position.distanceTo(cam.position) <
-          (R.isWebGLRenderer ? 22 : 13);
-        parent.lowDetail.visible = !close;
+        const close = parent.position.distanceTo(cam.position) < 34;
+        parent.lowDetail.visible = false;
         state.model.visible = close;
         if (!close) continue;
       }
@@ -120,7 +158,7 @@ function animateFleet(t) {
       if (parent === guide && s.ps[me]) {
         const p = s.ps[me];
         state.nodes.Head.rotation.x += Math.atan2(
-          0.12,
+          0.02,
           Math.max(0.5, Sim.dist(p, parent.position)),
         );
         state.nodes.ArmR.rotation.x = -0.21 + 0.09 * Math.cos(2 * t);
@@ -131,6 +169,7 @@ function animateFleet(t) {
             ? -1.8 + 0.36 * Math.cos(t * 7)
             : -0.16 + 0.08 * Math.sin(t * 2);
       animateFace(parent, state.nodes, t);
+      articulate(parent, state.nodes, t);
     } else {
       const prev = (state.prev ??= parent.position.clone());
       const delta = Math.min(0.5, parent.position.distanceTo(prev));
@@ -433,7 +472,14 @@ function animateGloves(p, a, t, dt) {
     } else if (i && reach) {
       pitch += reach * 0.35;
       turn += reach * 0.6;
-    } else arm.position.y += 0.009 + 0.009 * Math.sin(2.5 * t + i);
+    } else {
+      const gait =
+        Math.sin(t * 10 + i * Math.PI) *
+        Math.min(1, Math.hypot(...input(me).slice(0, 2)));
+      arm.position.y += -0.026 + 0.008 * Math.sin(2.5 * t + i) + 0.017 * gait;
+      arm.position.z += 0.027 * gait;
+      roll += gait * 0.047;
+    }
     arm.position.x = T.MathUtils.clamp(
       arm.position.x,
       -cam.aspect * 0.32,
@@ -464,14 +510,14 @@ function animateFace(parent, n, t) {
       (s.ps[me]?.lessonEnd > s.t || !$("dialogue").hidden)) ||
     (parent === customer && s?.customer?.stage === "ask");
   const clock = t + (id + slot + 2) * 0.73 + parent.position.x * 0.19;
-  const blink = Math.min(1, 0.07 + Math.abs(Math.sin(clock * 0.91)) * 16);
+
   n.Mouth.scale.y = speech ? 1 + 0.52 * Math.sin(t * 21) : 1;
   n.Head.rotation.z = angry
     ? 0.14 * Math.sin(t * 9)
     : 0.05 * Math.sin(clock * 2);
   for (const side of ["L", "R"]) {
     let sign = side === "L" ? -1 : 1;
-    n["Eye" + side].scale.y = blink;
+    n["Eye" + side].scale.y = 1;
     n["Brow" + side].rotation.z = angry
       ? sign * 0.39
       : sign * 0.045 * Math.cos(clock * 2);

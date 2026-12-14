@@ -1,8 +1,8 @@
-# Stroy Simulator 0.9
+# Stroy Simulator 0.10
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
 
-![Blender modellari](Stroy-3D.jpg)
+![0.10 Blender modellari](Crew.jpg)
 
 ## Ishga tushirish
 
@@ -90,3 +90,21 @@ Yangi modellar uchun loyiha ildizida `blender -b --python-exit-code 1 -P art/sho
 - VR’da kamera ko‘zoynak holatini kuzatadi. Avtomatik tebranish, kassa tomon siljish va transportni orqadan kuzatish o‘chadi. Kassa kompyuterida nom avtomatik to‘ldiriladi. Barkod va saqlashni o‘yinchi tasdiqlaydi. Ism va jamoa taklifini VR’ga kirishdan oldin sozlang.
 - Kontrollerlar asosiy amallar uchun moslangan. VR ichida chat klaviaturasi va kuzatuv kamerasi tasvirini ko‘rish hali qo‘llanmaydi. Oddiy rejimga qaytish uchun chap trigger menyusidan «VR’dan chiqish»ni tanlang.
 - `node vr-test.cjs` orqali sessiya va boshqaruvni simulyatsiyada tekshirish mumkin. Haqiqiy ko‘zoynak va telefonda sinov hali zarur.
+
+## 0.10 · Usta, pikap va kassa
+
+Salim va o‘yinchilarning yangi modeli foreman.glb ichida. Blenderda ochib, Walk klipini ijro etish mumkin. 28 suyakli modelda har bir detal bitta suyakka bog‘langan. O‘yin yuklanganda bu detallar bevosita suyaklarga biriktiriladi. Qo‘l va bosh imo-ishoralari yurish harakatiga qo‘shiladi. Eski salim.glb avvalgi versiya uchun saqlangan.
+
+- Pikapni kassa yonidagi Xaridlar orqali $700 ga oling. Pikapga chiqqach C bilan ichki va tashqi ko‘rinishni almashtiring. Rul va tezlik o‘lchagich oddiy ekranning ichki ko‘rinishida chiqadi. VR’da kamera ko‘zoynakka bog‘langan.
+- Bo‘yoqning o‘z idishi bor. Kassada mahsulotni ro‘yxatdan o‘tkazib, chekni chop eting. Yangi skaner, printer va kassa ekrani shu jarayonda ishlaydi.
+- Diagnostika uchun node test.js va node vr-test.cjs buyruqlaridan foydalaning.
+
+Blender 4.3 va Node.js bilan loyiha ildizidan yangi GLB fayllarini qayta yaratish mumkin. Quyidagi amallar mos modellarni almashtiradi.
+
+```sh
+npm install --prefix art --no-save @gltf-transform/core@4.5.1 @gltf-transform/functions@4.5.1
+blender -b --python-exit-code 1 -P art/crew.py
+node art/rig.mjs
+blender -b --python-exit-code 1 -P art/equipment.py
+blender -b --python-exit-code 1 -P art/paint.py
+```

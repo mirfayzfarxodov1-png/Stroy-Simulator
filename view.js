@@ -41,8 +41,8 @@ if (R.isWebGLRenderer) {
   world.userData.sky = sky;
 }
 world.add(sun, new T.HemisphereLight(0xfffaff, 0xd2ceff, 1.85));
-const navy = 0x202f4c,
-  wood = 0xce6430,
+const navy = 0x25323a,
+  wood = 0x96623d,
   yellow = 0xffb710,
   white = 0xfff7df,
   blue = 0x1676db,
@@ -78,9 +78,9 @@ function box(p, c, x, y, z, w, h, d, g = cube) {
     const glossy = [
       wood,
       0x495467,
-      0x50bcd3,
+      0x486875,
       0x458dbb,
-      0xf6c179,
+      0xb89472,
       0xcac6b9,
       navy,
       0xffebc5,
@@ -221,14 +221,14 @@ function vehicle(p, car = false) {
 const town = group(world),
   intro = group(world),
   game = group(world);
-box(town, 0x91d542, 0, -0.28, 96, 150, 0.35, 300);
-box(town, 0xe4c6a4, 0, -0.11, -1.4, 19, 0.208, 11.1);
+box(town, 0x789560, 0, -0.28, 96, 150, 0.35, 300);
+box(town, 0xc3b7a6, 0, -0.11, -1.4, 19, 0.208, 11.1);
 for (let j = -9; j < 14; j++) {
   let x = j * 4.3,
     h = 4 + Math.cos(j * 45) * 3;
   box(
     town,
-    [0xffaa76, 0x88cdfd, 0xffdb81][Math.abs(j) % 3],
+    [0xbb957c, 0x84939e, 0xd9ccac][Math.abs(j) % 3],
     x,
     h / 2,
     -18,
@@ -241,8 +241,8 @@ for (let j = -9; j < 14; j++) {
       box(town, 0x458dbb, x + f, k, -15.48, 0.82, 0.8, 0.1);
   for (let z of [-12, 217]) {
     box(town, 0x9b593b, x, 1, z, 0.42, 2.6, 0.45);
-    box(town, 0x39b863, x, 3, z, 3.6, 3.9, 3.4, leaf);
-    box(town, 0x7ddd3b, x + 0.75, 3.65, z, 2.9, 2.6, 3, leaf);
+    box(town, 0x3d6944, x, 3, z, 3.6, 3.9, 3.4, leaf);
+    box(town, 0x789343, x + 0.75, 3.65, z, 2.9, 2.6, 3, leaf);
   }
   for (let k = -1; k < 2; k++)
     oval(
@@ -258,36 +258,47 @@ for (let j = -9; j < 14; j++) {
 }
 function storeFront(p, x, z, title, c) {
   let a = group(p, x, 0, z);
-  box(a, c, 0, 2, -2.3, 8, 4, 4.5);
+  box(
+    a,
+    new T.Color(c).lerp(new T.Color(0xa69984), 0.5).getHex(),
+    0,
+    2,
+    -2.3,
+    8,
+    4,
+    4.5,
+  );
   box(a, navy, 0, 2, 0.03, 6.9, 3.45, 0.24);
   for (let i of [-1, 1]) {
-    box(a, 0x50bcd3, i * 2.25, 1.59, 0.18, 1.88, 2.27, 0.08);
+    box(a, 0x486875, i * 2.25, 1.59, 0.18, 1.88, 2.27, 0.08);
     box(a, white, i * 2.25, 1.56, 0.24, 0.095, 2.25, 0.07);
     box(a, white, i * 2.25, 0.45, 0.24, 2.07, 0.23, 0.2);
   }
-  box(a, 0x633e37, 0, 1.36, 0.22, 1.88, 2.69, 0.1);
-  for (let j = -5; j <= 5; j++) {
-    let m = j % 2 ? red : white;
-    box(a, m, j * 0.68, 3.15, 0.62, 0.68, 0.16, 1.28).rotation.x = 0.34;
-    box(a, m, j * 0.68, 2.89, 1.22, 0.68, 0.34, 0.12);
-    oval(a, m, j * 0.68, 2.73, 1.22, 0.68, 0.32, 0.12);
+  box(a, 0x34434e, 0, 1.36, 0.22, 1.88, 2.69, 0.1);
+  canopy(a, 0.6, 3.04);
+  for (let j of [-1, 1]) {
+    box(a, 0xb9bdbe, j * 0.93, 1.36, 0.292, 0.044, 2.7, 0.069);
+    box(a, 0x8a9da2, j * 0.45, 1.76, 0.286, 0.798, 1.5, 0.02);
+    box(a, 0xb9bdbe, j * 0.074, 1.28, 0.33, 0.024, 0.47, 0.046);
+    for (let y of [0.75, 2.38])
+      box(a, 0x70828b, j * 2.26, y, 0.26, 1.84, 0.048, 0.032);
   }
   box(a, wood, 0, 4, -2, 8.6, 0.32, 5.6);
   let sign = group(a, 0, 4.16, 0.88);
-  sign.rotation.z = -0.063;
+  sign.rotation.z = 0;
   box(sign, navy, 0, 0, 0, 5.64, 1.21, 0.23);
-  label(sign, title, 0, 0, 0.13, 5.4, 1.05, "#203050", "#ffdb54");
+  label(sign, title, 0, 0, 0.13, 5.4, 1.05, "#1d2a30", "#f5e8cf");
   for (let j of [-1, 1])
     oval(sign, white, j * 2.69, 0.06, 0.14, 0.1, 0.1, 0.06);
   return a;
 }
-storeFront(intro, 1, -2.4, "STROY SHOP", 0xff9336);
+storeFront(intro, 1, -2.4, "STROY SHOP", 0xb7b3a6);
 let hero = builder(intro, -0.25, 1.55, blue),
   friend = builder(intro, 2.74, 0.85, green, red);
 hero.rotation.y = 0.28;
 friend.rotation.y = -0.43;
-hero.scale.setScalar(1.19);
-friend.scale.setScalar(1.09);
+hero.scale.setScalar(1.39);
+friend.scale.setScalar(1.32);
 let trolley = vehicle(intro);
 trolley.position.set(1.29, 0, 1.69);
 trolley.rotation.y = -0.94;
@@ -305,7 +316,7 @@ for (let j of [-1, 1]) {
   for (let k = -1; k <= 1; k++)
     box(
       intro,
-      k ? 0x36ae55 : 0x8dde36,
+      k ? 0x457452 : 0x849c53,
       x + k,
       4.25 - Math.abs(k),
       -2,
@@ -331,23 +342,28 @@ function rack(p, x) {
   label(p, "TOKCHA", x, 2.46, -4.26, 2.6, 0.68);
 }
 function room(p, x, w) {
-  box(p, 0xf6c179, x, 0.005, -4, w, 0.05, 6);
-  box(p, 0xff9743, x, 1.69, -7, w, 3.45, 0.25);
+  box(p, 0xb89472, x, 0.005, -4, w, 0.05, 6);
+  box(p, 0xbab6a8, x, 1.69, -7, w, 3.45, 0.25);
   for (let j = 0; j < w; j++)
-    box(p, 0xea9853, x - w / 2 + j, 0.036, -4, 0.035, 0.01, 6);
+    box(p, 0x836449, x - w / 2 + j, 0.036, -4, 0.035, 0.01, 6);
   rack(p, x == 0 ? 2 : 6);
 }
 room(game, 0, 8);
 room(extension, 6, 4);
 label(game, "STROY SHOP", 0, 3.24, -6.65, 4.85, 1).rotation.z = -0.07;
-box(game, green, -2, 0.52, -4, 2.4, 1, 1);
-box(game, navy, -2, 1.17, -4, 0.97, 0.48, 0.54);
+box(game, 0x42494c, -2, 0.52, -4, 2.4, 1, 1);
+box(game, 0x907057, -2, 0.992, -4, 2.5, 0.064, 1.07);
+box(game, 0x272f31, -2, 0.113, -4, 2.43, 0.144, 1.025);
+for (let i = 0; i < 13; i++)
+  box(game, 0x596368, -3.12 + i * 0.186, 0.438, -3.493, 0.022, 0.56, 0.026);
+
+const posFallback = box(game, navy, -2, 1.17, -4, 0.97, 0.48, 0.54);
 label(game, "KASSA", -2, 1.97, -4, 2, 0.59, "#136453");
 const block = group(game),
   vendors = [];
-const divider = box(game, 0xe87636, 3.83, 1.7, -3.97, 0.34, 3.5, 6);
+const divider = box(game, 0x9d958b, 3.83, 1.7, -3.97, 0.34, 3.5, 6);
 box(extension, wood, 6, 3.46, -3.95, 4.4, 0.24, 6.65);
-box(extension, 0xe87636, 8, 1.7, -3.97, 0.34, 3.5, 6);
+box(extension, 0x9d958b, 8, 1.7, -3.97, 0.34, 3.5, 6);
 const guide = builder(game, -1.55, 1.13, green, yellow);
 guide.rotation.y = 0.28;
 const hand = group(cam);
@@ -364,21 +380,35 @@ const pack = parcel(hand, 0, 0.01, -0.79);
 pack.scale.setScalar(0.71);
 box(block, wood, 0, 3.46, -3.95, 8.5, 0.24, 6.65);
 for (let j of [-1, 1]) {
-  if (j < 0) box(block, 0xe87636, j * 3.83, 1.7, -3.97, 0.34, 3.5, 6);
+  if (j < 0) box(block, 0x9d958b, j * 3.83, 1.7, -3.97, 0.34, 3.5, 6);
   box(block, navy, j * 3.72, 1.5, -0.85, 0.27, 3.25, 0.28);
   box(block, yellow, j * 3.72, 0.45, -0.85, 0.31, 0.65, 0.32);
   box(block, white, j * 1.88, 3.29, -3.1, 2, 0.075, 0.38);
   box(block, 0xf87b38, j * 2.98, 0.18, -0.89, 1, 0.36, 0.35);
 }
-for (let i = -6; i <= 6; i++) {
-  let c = i % 2 ? white : red;
-  box(block, c, i * 0.64, 3.01, -0.47, 0.64, 0.13, 1.25).rotation.x = 0.24;
-  oval(block, c, i * 0.64, 2.85, 0.125, 0.65, 0.38, 0.18);
+canopy(block, -0.46, 2.96);
+function canopy(p, z, y) {
+  box(p, 0x31424a, 0, y, z, 8.46, 0.18, 1.28);
+  box(p, 0xa34e24, 0, y, z + 0.655, 8.46, 0.119, 0.048);
+  box(p, 0xf8d394, 0, y - 0.096, z + 0.62, 8.41, 0.026, 0.041);
+  for (let j = -5; j <= 5; j++)
+    box(p, 0x4a575c, j * 0.8, y + 0.106, z, 0.053, 0.051, 1.26);
+  for (let j of [-1, 1])
+    box(
+      p,
+      0x354044,
+      j * 3.68,
+      y - 0.32,
+      z - 0.04,
+      0.084,
+      0.09,
+      1.1,
+    ).rotation.x = -0.55;
 }
 let board = group(block, 0, 3.66, -0.27);
-board.rotation.z = -0.059;
+board.rotation.z = 0;
 box(board, navy, 0, 0, 0, 5.76, 1.08, 0.21);
-label(board, "STROY SHOP", 0, 0, 0.12, 5.56, 0.93, "#182844", "#ffcf28");
+label(board, "STROY SHOP", 0, 0, 0.12, 5.56, 0.93, "#1d2a30", "#f5e8cf");
 for (let j of [-1, 1]) oval(board, white, j * 2.77, 0, 0.13, 0.1, 0.1, 0.05);
 for (let i = 0; i < Sim.shops.length; i++) {
   let [x, z, name] = Sim.shops[i],
@@ -497,8 +527,8 @@ for (let side of [-1, 1])
     let x = side * (10 + 2 * Math.cos(z));
     if (Sim.shops.some(([a, b]) => Math.abs(b - z) < 8)) continue;
     box(road, wood, x, 1.1, z, 0.46, 2.3, 0.46, cyl);
-    box(road, 0x2d8956, x, 2.6, z, 2.6, 3.2, 2.8, leaf);
-    box(road, 0xa0cf43, x + 0.3, 3.7, z, 2, 2.2, 2, leaf);
+    box(road, 0x386249, x, 2.6, z, 2.6, 3.2, 2.8, leaf);
+    box(road, 0x819056, x + 0.3, 3.7, z, 2, 2.2, 2, leaf);
     box(road, 0x608b8b, side * 23, 1, z, 17, 7 + Math.sin(z) * 4, 13, leaf);
     box(road, white, side * 3.73, 0.48, z, 0.16, 0.96, 0.16);
     box(road, red, side * 3.73, 0.83, z, 0.18, 0.15, 0.18);
@@ -552,7 +582,9 @@ for (let j of [-1, 1]) {
         0.42,
         cyl,
       );
-      box(rack, white, 0, y + 0.46, k * 0.53, 0.447, 0.07, 0.447, cyl);
+      box(rack, 0xbac3bf, 0, y + 0.47, k * 0.53, 0.441, 0.035, 0.441, cyl);
+      box(rack, 0xeee9d7, 0, y + 0.265, k * 0.53, 0.426, 0.143, 0.426, cyl);
+      box(rack, 0x99978c, 0, y + 0.08, k * 0.53, 0.428, 0.022, 0.428, cyl);
     }
   }
 }
@@ -573,7 +605,7 @@ for (let j of [-1, 1])
 let customer = builder(game, 2, 0, 0xa94082, 0xfa97c4);
 let avatars = colors.map((c, i) => {
   let a = builder(game, 0, 0, c, [yellow, red, green, white][i]);
-  a.tag = label(a, String(i + 1), 0, 2.78, 0, 1.9, 0.48);
+  a.tag = label(a, String(i + 1), 0, 2.14, 0, 1.9, 0.48);
   return a;
 });
 const cart = vehicle(game),
@@ -982,7 +1014,7 @@ function fp(p, a, t, dt) {
   if (!panel.open && localCount === 1)
     yaw += ((keys.ArrowLeft || 0) - (keys.ArrowRight || 0)) * dt * 2.2;
   let walk = Math.hypot(...input(me).slice(0, 2)) > 0.05;
-  let bob = walk ? 0.038 * Math.sin(t * 11) : 0;
+  let bob = walk && !a?.model ? 0.038 * Math.sin(t * 11) : 0;
   let dance = p.dance > s.t;
   let ease = code ? Math.min(1, dt * 15) : 1;
   cam.position.x += (p.x - cam.position.x) * ease;
@@ -1299,8 +1331,8 @@ function draw(t, dt) {
       const phase = (o.phase = (o.phase ?? 0) + dt * 11 * step);
       o.position.set(
         code ? o.position.x + (q.x - o.position.x) * Math.min(1, dt * 17) : q.x,
-        0.015 +
-          0.034 * step * Math.abs(Math.sin(phase)) +
+        0.01 +
+          0.013 * step * Math.abs(Math.sin(phase)) +
           0.17 * weight * Math.sin(beat) ** 2,
         code ? o.position.z + (q.z - o.position.z) * Math.min(1, dt * 17) : q.z,
       );
@@ -1394,6 +1426,7 @@ function draw(t, dt) {
     shopView(p, a, t, dt);
     animateGloves(p, a, t, dt);
     if (!vr.active) vehicleCamera(a);
+    updateStation(p, a, t, dt);
     atmosphere(p, a, t, dt);
     storm.visible =
       s.hazard?.kind !== 3 && (s.weather == 3 || jobOf(a)?.kind === 1);
@@ -1419,6 +1452,7 @@ function draw(t, dt) {
     sun.target.position.set(cam.position.x, 0, cam.position.z);
     sun.position.copy(sun.target.position).add(new T.Vector3(-13, 22, 10));
   }
+  if (!s) cabView.visible = false;
   animateFleet(t);
   streetLife(t, dt);
   if (vr.active && s) vr.render();

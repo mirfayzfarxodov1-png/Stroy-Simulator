@@ -91,7 +91,25 @@ function styleParcel(o, l) {
       o.sample.visible = true;
     }
   }
-  o.children[1].visible = !small;
+  const can = l.g === 0 && loadedModels.get("paint");
+  if (can && !o.paint) {
+    o.paint = can.clone(true);
+    o.add(o.paint);
+  }
+  if (o.paint) o.paint.visible = !!can;
+  o.children[0].visible = !can;
+  o.children[1].visible = !small && !can;
+  for (const part of o.children.slice(2, 8)) {
+    part.position.x = can
+      ? 0.113
+      : part === o.children[2]
+        ? 0.225
+        : 0.15 + (o.children.indexOf(part) - 3) * 0.034;
+    if (can && part !== o.children[2])
+      part.position.x += -0.068 + (o.children.indexOf(part) - 3) * 0.034;
+    part.position.z =
+      (can ? 0.303 : 0.399) + (part === o.children[2] ? 0 : 0.011);
+  }
   o.children[0].scale.set(0.87, small ? 0.2 : 0.76, 0.78);
   o.children[0].position.y = small ? -0.24 : 0;
   if (small) o.scale.multiplyScalar(0.57);
@@ -381,7 +399,19 @@ function shopView(p, a, t, dt) {
   if (heldItem) {
     pack.scale.setScalar(0.71);
     styleParcel(pack, heldItem);
-    packLabel.position.y = heldItem.g >= 10 || heldItem.g === 6 ? -0.23 : 0.09;
+    const paint = heldItem.g === 0 && !!pack.paint;
+    packLabel.position.y = paint
+      ? 0.012
+      : heldItem.g >= 10 || heldItem.g === 6
+        ? -0.23
+        : 0.09;
+    packLabel.position.z = paint ? 0.326 : 0.419;
+    packLabel.scale.set(paint ? 0.298 : 0.51, paint ? 0.067 : 0.116, 1);
+    if (paint) {
+      hand.children[0].position.x = -0.235;
+      hand.children[1].position.x = 0.235;
+      hand.children[0].position.z = hand.children[1].position.z = -0.596;
+    }
     retitle(
       packLabel,
       Sim.goods[heldItem.g][0] +
@@ -402,9 +432,9 @@ function shopView(p, a, t, dt) {
     right.position.x -= 0.17 * reach;
     right.position.y += 0.14 * reach;
     right.position.z -= 0.36 * reach;
-    if (p.motion === "cash" && note.visible) {
+    if (p.motion === "cash" && c && note.visible) {
       note.position.lerpVectors(
-        new T.Vector3(-1.56, 1.24, -3.15),
+        new T.Vector3(c.x + 0.25, 1.27, c.z - 0.71),
         note.position.clone(),
         f,
       );

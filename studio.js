@@ -210,13 +210,13 @@ if (R.isWebGLRenderer) {
   for (const [id, mat] of mats)
     if (mat.isMeshStandardMaterial) {
       mat.envMapIntensity = 0.15;
-      if (id === wood || id === 0xf6c179) {
+      if (id === wood || id === 0xb89472) {
         mat.map = grain(id !== wood);
         mat.bumpMap = mat.map;
         mat.bumpScale = 0.009;
         mat.roughness = 0.55;
       }
-      if (id === 0x50bcd3 || id === 0x458dbb) {
+      if (id === 0x486875 || id === 0x458dbb) {
         mat.roughness = 0.16;
         mat.metalness = 0.36;
         mat.envMapIntensity = 0.75;

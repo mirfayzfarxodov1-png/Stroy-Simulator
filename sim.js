@@ -122,7 +122,10 @@ const Sim = (() => {
   }
   function drop(s, i) {
     let a = held(s, i);
-    if (a) a.team = a.team.filter((j) => j !== i);
+    if (a) {
+      a.team = a.team.filter((j) => j !== i);
+      if (a.model) a.vx = a.vz = a.kph = 0;
+    }
   }
   function market(p) {
     return shops.findIndex(([x, z]) => near(p, x, z));
@@ -751,6 +754,29 @@ const Sim = (() => {
       }
       if (Number.isFinite(u[2])) p.face = u[2];
       else if (x || z) p.face = Math.atan2(x, z);
+      if (a?.model) {
+        // Limit changes in horizontal velocity. Braking is stronger than acceleration.
+        const prevX = a.vx || 0,
+          prevZ = a.vz || 0,
+          dx = x / d - prevX,
+          dz = z / d - prevZ;
+        const rate =
+          ((!x && !z) || prevX * x + prevZ * z < 0
+            ? 3.4
+            : a === s.bike
+              ? 2.8
+              : 1.75) * (s.tow === a.model ? 0.76 : 1);
+        const mix = Math.min(
+          1,
+          (dt * rate) / Math.max(0.001, Math.hypot(dx, dz)),
+        );
+        x = a.vx = prevX + dx * mix;
+        z = a.vz = prevZ + dz * mix;
+        d = 1;
+        a.kph = 0;
+      }
+      const fromX = o.x,
+        fromZ = o.z;
       const hauling = a === s.cart || !!(s.tow && s.tow === a?.model);
       if (hauling) disruption(s, o, z);
       let h = s.hazard;
@@ -814,6 +840,11 @@ const Sim = (() => {
       }
       if (a?.model) {
         a.yaw = -p.face;
+        if (o.x === fromX) a.vx = 0;
+        if (o.z === fromZ) a.vz = 0;
+        a.kph = Math.round(
+          (3.6 * Math.hypot(o.x - fromX, o.z - fromZ)) / Math.max(dt, 0.001),
+        );
         if (s.tow === a.model) {
           const r = dist(a, s.cart);
           if (r > 2.65 || r < 1.9) {

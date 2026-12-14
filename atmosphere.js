@@ -194,8 +194,8 @@ function react(p) {
       right.rotation.set(-0.55 * raise, 0, 2.85 * raise);
       phone.visible = age > 0.18;
       phone.position.set(
-        0.54 + 0.22 * Math.sin(Math.PI * raise),
-        0.62 + raise * 0.99,
+        0.136 + 0.24 * Math.sin(Math.PI * raise),
+        0.786 + raise * 0.847,
         0.15,
       );
       phone.rotation.set(0, raise * 1.37, -0.25 * raise);

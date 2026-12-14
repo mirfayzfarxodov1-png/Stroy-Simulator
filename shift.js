@@ -40,14 +40,14 @@ function updateWeather(t, dt) {
         ? "#34455e"
         : sunset > 0.3
           ? "#645386"
-          : "#52bffb";
+          : "#89b3c9";
   climate.low = night
     ? "#44526e"
     : rain
       ? "#98a9b8"
       : sunset > 0.3
         ? "#ffae63"
-        : "#f1fbff";
+        : "#f2e7d2";
   sun.intensity = (light ? 2.85 : 2.15 - 1.49 * c) * (1 - 0.86 * n);
   skyLamp.intensity = 1.83 - 0.79 * c - 0.99 * n;
   skyLamp.color.set(night ? 0x829bea : rain ? 0xb8c7dd : 0xfffaff);
@@ -127,7 +127,7 @@ for (let i = -2; i <= 2; i++)
   box(tray, 0x839494, i * 0.32, 0.104, 0, 0.037, 0.13, 0.69);
 for (let i of [-1, 1])
   box(tray, 0x67ac78, i * 0.47, 0.12, 0, 0.255, 0.045, 0.48);
-box(game, navy, -1.23, 1.055, -3.94, 0.47, 0.075, 0.63);
+const readerFallback = box(game, navy, -1.23, 1.055, -3.94, 0.47, 0.075, 0.63);
 const laser = box(game, red, -1.23, 1.15, -3.92, 0.53, 0.028, 0.044);
 const register = label(
   game,
@@ -167,7 +167,7 @@ const tags = Array.from({ length: 8 }, (_, i) =>
 const itemBox = parcel(game, 0, 0, 0);
 itemBox.scale.setScalar(0.66);
 const itemTag = label(itemBox, "", 0, 0, 0.412, 0.82, 0.24);
-const customerTalk = label(customer, "", 0, 2.77, 0, 2.42, 0.48);
+const customerTalk = label(customer, "", 0, 2.12, 0, 2.42, 0.48);
 const note = group(game);
 for (let i = 0; i < 4; i++) {
   let bill = group(note, i * 0.03, i * 0.004, i * 0.016);
@@ -310,6 +310,7 @@ function shiftView(p, a, t, dt) {
   itemBox.visible = !!item;
   laser.visible = c?.stage === "scan";
   laser.position.z = -3.94 + 0.24 * Math.sin(5 * t);
+  tray.visible = c?.stage === "deposit" || tray.position.z > -3.51;
   tray.position.z +=
     ((c?.stage === "deposit" ? -2.98 : -3.8) - tray.position.z) *
     Math.min(1, dt * 9);
@@ -355,7 +356,7 @@ function shiftView(p, a, t, dt) {
     }
     if (note.visible) {
       if (c.stage === "pay") {
-        note.position.set(-1.56, 1.24, -3.15);
+        note.position.set(c.x + 0.25, 1.27, c.z - 0.71);
         note.quaternion.copy(cam.quaternion);
       } else {
         let pos = new T.Vector3(0.13, -0.18, -0.73)
@@ -399,6 +400,7 @@ function shiftView(p, a, t, dt) {
   }
   if (!c && t >= depositAt && t - depositAt < 0.46) {
     note.visible = true;
+    tray.visible = true;
     tray.position.z = -2.98;
     let f = (t - depositAt) / 0.46;
     note.position.lerpVectors(noteFrom, new T.Vector3(-2, 0.97, -2.98), f);
