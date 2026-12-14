@@ -297,8 +297,10 @@ function streetLife(t, dt) {
   street.envMapIntensity = 0.065 + 0.39 * wet;
   street.color.setHex(0xb3becf).multiplyScalar(1 - wet * 0.28);
   const bulbs = mats.get(0xffebc5);
-  bulbs.emissive.setHex(0xffc377);
-  bulbs.emissiveIntensity = 0.16 + night * 1.8 + wet * 0.55;
+  if (bulbs) {
+    bulbs.emissive.setHex(0xffc377);
+    bulbs.emissiveIntensity = 0.16 + night * 1.8 + wet * 0.55;
+  }
   skyLamp.groundColor
     .setHex(0xffd7ab)
     .lerp(new T.Color(0x464663), Math.max(night, wet * 0.7));

@@ -139,7 +139,7 @@ const register = label(
   0.35,
   "#172f38",
 );
-const sign = label(game, "YOPIQ", 1.67, 2.33, -0.78, 1.61, 0.5);
+const sign = label(game, "YOPIQ", 0, 2.57, -0.78, 1.36, 0.43);
 function retitle(o, str, bg = "#143942", fg = "#ffffff") {
   if (o.last === str) return;
   o.last = str;

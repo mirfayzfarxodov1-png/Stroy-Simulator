@@ -336,27 +336,8 @@ for (let x of [-1.85, 3.63]) {
   box(intro, white, x, 0.6, 1.9, 0.36, 0.14, 0.36, cyl);
 }
 const extension = group(game);
-function rack(p, x) {
-  for (let j of [-1, 1]) box(p, navy, x + j * 1.42, 1, -4.35, 0.13, 2, 0.72);
-  for (let y of [0.29, 1.19, 2]) box(p, wood, x, y, -4.35, 3, 0.1, 0.88);
-  label(p, "TOKCHA", x, 2.46, -4.26, 2.6, 0.68);
-}
-function room(p, x, w) {
-  box(p, 0xb89472, x, 0.005, -4, w, 0.05, 6);
-  box(p, 0xbab6a8, x, 1.69, -7, w, 3.45, 0.25);
-  for (let j = 0; j < w; j++)
-    box(p, 0x836449, x - w / 2 + j, 0.036, -4, 0.035, 0.01, 6);
-  rack(p, x == 0 ? 2 : 6);
-}
-room(game, 0, 8);
-room(extension, 6, 4);
-label(game, "STROY SHOP", 0, 3.24, -6.65, 4.85, 1).rotation.z = -0.07;
-box(game, 0x42494c, -2, 0.52, -4, 2.4, 1, 1);
-box(game, 0x907057, -1.84, 1.02, -4, 3.22, 0.105, 1.07);
-box(game, 0x272f31, -2, 0.113, -4, 2.43, 0.144, 1.025);
-for (let i = 0; i < 13; i++)
-  box(game, 0x596368, -3.12 + i * 0.186, 0.438, -3.493, 0.022, 0.56, 0.026);
-
+box(extension, 0xdecdb9, 6, 0, -4, 4, 0.06, 6);
+box(extension, 0x224653, 6, 1.68, -6.98, 4, 3.38, 0.2);
 const posFallback = box(game, navy, -2, 1.17, -4, 0.97, 0.48, 0.54);
 label(game, "KASSA", -2, 2.55, -3.94, 1.46, 0.37, "#143942", "#ffdb9e");
 label(
@@ -391,15 +372,6 @@ for (let j of [-1, 1]) {
 }
 const pack = parcel(hand, 0, 0.01, -0.79);
 pack.scale.setScalar(0.71);
-box(block, wood, 0, 3.46, -3.95, 8.5, 0.24, 6.65);
-for (let j of [-1, 1]) {
-  if (j < 0) box(block, 0x9d958b, j * 3.83, 1.7, -3.97, 0.34, 3.5, 6);
-  box(block, navy, j * 3.72, 1.5, -0.85, 0.27, 3.25, 0.28);
-  box(block, yellow, j * 3.72, 0.45, -0.85, 0.31, 0.65, 0.32);
-  box(block, white, j * 1.88, 3.29, -3.1, 2, 0.075, 0.38);
-  box(block, 0xf87b38, j * 2.98, 0.18, -0.89, 1, 0.36, 0.35);
-}
-canopy(block, -0.46, 2.96);
 function canopy(p, z, y) {
   box(p, 0x31424a, 0, y, z, 8.46, 0.18, 1.28);
   box(p, 0xa34e24, 0, y, z + 0.655, 8.46, 0.119, 0.048);
@@ -418,11 +390,6 @@ function canopy(p, z, y) {
       1.1,
     ).rotation.x = -0.55;
 }
-let board = group(block, 0, 3.66, -0.27);
-board.rotation.z = 0;
-box(board, navy, 0, 0, 0, 5.76, 1.08, 0.21);
-label(board, "STROY SHOP", 0, 0, 0.12, 5.56, 0.93, "#1d2a30", "#f5e8cf");
-for (let j of [-1, 1]) oval(board, white, j * 2.77, 0, 0.13, 0.1, 0.1, 0.05);
 for (let i = 0; i < Sim.shops.length; i++) {
   let [x, z, name] = Sim.shops[i],
     c = [
@@ -582,42 +549,6 @@ label(
   "#12313e",
   "#ffcf54",
 ).rotation.y = Math.PI;
-for (let j of [-1, 1]) {
-  let rack = group(block, j * 3.5, 0, -2.6);
-  for (let y of [0.44, 1.15, 1.86]) {
-    box(rack, 0x694433, 0, y, 0, 0.65, 0.08, 2.88);
-    for (let k = -2; k <= 2; k++) {
-      box(
-        rack,
-        [0xd3b372, 0xe65935, 0x337979, 0xc9cbd3, 0x648ece][k + 2],
-        0,
-        y + 0.27,
-        k * 0.53,
-        0.42,
-        0.45,
-        0.42,
-        cyl,
-      );
-      box(rack, 0xbac3bf, 0, y + 0.47, k * 0.53, 0.441, 0.035, 0.441, cyl);
-      box(rack, 0xeee9d7, 0, y + 0.265, k * 0.53, 0.426, 0.143, 0.426, cyl);
-      box(rack, 0x99978c, 0, y + 0.08, k * 0.53, 0.428, 0.022, 0.428, cyl);
-    }
-  }
-}
-for (let j of [-1, 1])
-  for (let i = 0; i < 4; i++)
-    box(
-      block,
-      0xffebc5,
-      j * (0.72 + i * 0.8),
-      2.72,
-      0.02,
-      0.13,
-      0.13,
-      0.13,
-      ball,
-    );
-
 let customer = builder(game, 2, 0, 0xa94082, 0xfa97c4);
 let avatars = colors.map((c, i) => {
   let a = builder(game, 0, 0, c, [yellow, red, green, white][i]);
@@ -1480,6 +1411,7 @@ function draw(t, dt) {
     );
     for (; n < loads.length; n++) loads[n].visible = false;
     shiftView(p, a, t, dt);
+    refreshShop(p);
     shopView(p, a, t, dt);
     animateGloves(p, a, t, dt);
     if (!vr.active) vehicleCamera(a);
