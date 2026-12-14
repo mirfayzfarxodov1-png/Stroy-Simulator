@@ -52,6 +52,7 @@ http
         "score.js",
         "district.js",
         "avenue.js",
+        "express.js",
         "road-sounds.js",
         "shop.js",
         "tracks.js",

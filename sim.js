@@ -452,6 +452,24 @@ const Sim = (() => {
       v = transport(s, p),
       m = market(p),
       tell = (t) => say(s, p, t);
+    if (k === "express") {
+      if (p.expressUntil) {
+        if (s.t >= p.expressUntil) {
+          delete p.expressUntil;
+          return tell("Vaqt tugadi");
+        }
+        if (!near(p, -2, -4) || a)
+          return tell("Transportdan tushib, kassaga boring");
+        delete p.expressUntil;
+        p.expressDay = s.day;
+        p.m += 145;
+        return tell("Express yetkazildi • +$145");
+      }
+      if (p.expressDay === s.day) return tell("Yangi jo‘natma ertaga keladi");
+      if (!near(p, -6.8, 312) || a) return tell("Bekatga piyoda yaqinlashing");
+      p.expressUntil = s.t + 90;
+      return tell("07-shkaf • 90 soniyada kassaga yetkazing");
+    }
     if (k === "seat" || k === "stand") {
       p.seated = k === "seat" && near(a || p, -2, -4);
       return;
@@ -771,6 +789,10 @@ const Sim = (() => {
       ? 0
       : [0, 1, 0, 2, 0, 3][Math.floor((s.t - s.dawn) / 32) % 6];
     for (let [id, p] of Object.entries(s.ps)) {
+      if (p.expressUntil && s.t >= p.expressUntil) {
+        delete p.expressUntil;
+        say(s, p, "Vaqt tugadi • Express bekatida qayta urining");
+      }
       let i = +id,
         a = held(s, i),
         u = inputs[i] || [],

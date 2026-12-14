@@ -380,3 +380,40 @@ if (process.argv.includes("--online"))
     "Bike stationary steering, acceleration, cornering and braking passed",
   );
 }
+{
+  const s = S.init();
+  for (let i = 0; i < 4; i++) {
+    S.join(s, i);
+    let p = s.ps[i];
+    S.act(s, i, "express");
+    assert(!p.expressUntil);
+    Object.assign(p, { x: -6.8, z: 312 });
+    S.act(s, i, "express");
+    assert.equal(p.expressUntil, 90);
+  }
+  s.t = 40;
+  for (let i = 0; i < 3; i++) {
+    let p = s.ps[i];
+    S.act(s, i, "express");
+    assert.equal(p.expressUntil, 90);
+    Object.assign(p, { x: -2, z: -4 });
+    S.act(s, i, "express");
+    S.act(s, i, "express");
+    assert.equal(p.m, 645);
+    Object.assign(p, { x: -6.8, z: 312 });
+    S.act(s, i, "express");
+    assert(!p.expressUntil);
+  }
+  s.t = 90;
+  S.tick(s, [], 0.05);
+  assert(!s.ps[3].expressUntil);
+  assert.equal(s.ps[3].m, 500);
+  S.act(s, 3, "express");
+  assert(s.ps[3].expressUntil > 170);
+  s.day++;
+  S.act(s, 0, "express");
+  assert(s.ps[0].expressUntil > 170);
+  console.log(
+    "Express distance, four couriers, timeout, retry and daily payout passed",
+  );
+}

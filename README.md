@@ -1,4 +1,4 @@
-# Stroy Simulator 0.12
+# Stroy Simulator 0.13
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
 
@@ -122,3 +122,9 @@ blender -b --python-exit-code 1 -P art/paint.py
 - Mototsiklda W gaz beradi, A va D rulni buradi, S yoki Space tormozlaydi. C kamerani almashtiradi. Tezlik va uzatma pastda ko‘rinadi. Nam yo‘lda tormoz masofasi uzayadi.
 - M bilan xaritani oching. Xaritani sudrang, g‘ildirak yoki + va − bilan masshtabni o‘zgartiring. Manzilni tanlab masofa tugmasini bosing.
 - Qadam izlari 13 soniya ichida yo‘qoladi. Motor va qadam tovushlarining manbalari AUDIO-LICENSE.txt faylida.
+
+## 0.13 — Express 312
+
+M tugmasi bilan xaritadan Express 312 ni tanlang va masofa tugmasini bosing. Bekatda transportdan tushing. To‘q sariq shkafga yaqinlashib E ni bosing. 90 soniya ichida Stroy Shop kassasiga qayting, qo‘lingizni bo‘shatib E ni bosing. Har bir o‘yinchi o‘yin kunida bir marta $145 olishi mumkin. Vaqt tugasa bekatdan qayta boshlash mumkin.
+
+Bekatning tahrirlanadigan Spline sahnasi va express.js bir xil o‘lchamlar jadvalidan qurilgan. O‘yin sahnani Three.js bilan mahalliy chizadi. Spline tahrirlari avtomatik ko‘chmaydi.

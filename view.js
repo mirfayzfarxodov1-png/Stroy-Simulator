@@ -540,6 +540,7 @@ for (let j of [-1, 1]) {
 for (let side of [-1, 1])
   for (let z = 17; z < 790; z += 7) {
     let x = side * (10 + 2 * Math.cos(z));
+    if (side === -1 && Math.abs(z - 312) < 4) continue;
     if (Sim.shops.some(([a, b]) => Math.abs(b - z) < 8)) continue;
     box(road, wood, x, 1.1, z, 0.46, 2.3, 0.46, cyl);
     box(road, 0x386249, x, 2.6, z, 2.6, 3.2, 2.8, leaf);
@@ -895,6 +896,14 @@ function start(n, c = "") {
 }
 function act(k, i = me) {
   if (!s) return;
+  if (
+    k === "use" &&
+    !Sim.held(s, i) &&
+    (s.ps[i].expressUntil
+      ? Sim.near(s.ps[i], -2, -4)
+      : Sim.near(s.ps[i], -6.8, 312))
+  )
+    k = "express";
   if (k === "monitor") return watchStore();
   let cargo = Sim.held(s, i);
   if (
@@ -1121,6 +1130,8 @@ function fp(p, a, t, dt) {
         : goal === -2
           ? [s.cart.x, s.cart.z, "Arava"]
           : [0, -1, "Stroy Shop"];
+  if (goal === -4) dest = [-6.8, 312, "Express 312"];
+  if (p.expressUntil) dest = [-2, -4, "Kassa"];
   let [x, z, title] = dest,
     dx = x - p.x,
     dz = z - p.z;
@@ -1194,6 +1205,10 @@ function ui(p, a) {
           "</button>",
       );
   let target = m < 0 ? "" : Sim.shops[m][2];
+  if (!a && Sim.near(p, -6.8, 312) && !p.expressUntil && p.expressDay !== s.day)
+    add("express", "07-shkaf • Olish +$145");
+  if (!a && p.expressUntil && Sim.near(p, -2, -4))
+    add("express", "Jo‘natmani topshirish");
   const reserved = serviceButtons(p, a, add);
   if (reserved) {
   } else if (a) {
@@ -1299,20 +1314,24 @@ function ui(p, a) {
     s.quest === 1 && Object.keys(s.ps).length === 1
       ? "2 ta savdo +$60"
       : Sim.missions[s.quest];
-  $("task").textContent = [
-    target,
-    chapter
-      ? "◈ " +
-        chapter[3] +
-        " · " +
-        Sim.goods[chapter[0]][0] +
-        " +$" +
-        chapter[2]
-      : "✓ Premyera boshlandi",
-    mission ? "★ " + mission : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  $("task").textContent = p.expressUntil
+    ? "EXPRESS  /  07   •   " +
+      Math.ceil(p.expressUntil - s.t) +
+      " s\nKassaga yetkazing  +$145"
+    : [
+        target,
+        chapter
+          ? "◈ " +
+            chapter[3] +
+            " · " +
+            Sim.goods[chapter[0]][0] +
+            " +$" +
+            chapter[2]
+          : "✓ Premyera boshlandi",
+        mission ? "★ " + mission : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
   $("toast").textContent = p.until > s.t ? p.msg : "";
   $("feed").textContent = s.chat.join("\n");
 }

@@ -105,6 +105,7 @@ function streetFrame(p, a, t, dt) {
         Math.min(1, Math.max(0, (o.expire - s.t) * 0.4));
     }
   walkBlock(p, t);
+  expressFrame(p, dt);
   const b = s.bike,
     active = !!b?.team.length,
     local = !!b && a === b,
@@ -151,6 +152,7 @@ let atlas12;
 function route() {
   const places = Sim.shops.map((v, i) => [...v, i]);
   places.push(
+    [-6.8, 312, "Express 312", -4],
     [0, -3, "Stroy Shop", -1],
     [s.cart.x, s.cart.z, "Arava", -2],
     [-8, 200, "Uy", -3],
@@ -161,7 +163,14 @@ function route() {
   );
   const p = s.ps[me],
     el = $("streetPlan");
-  atlas12 = { places, z: p.z, zoom: 6, marks: [], chosen: goal, dirty: true };
+  atlas12 = {
+    places,
+    z: p.z,
+    zoom: 6,
+    marks: [],
+    chosen: p.expressUntil ? -1 : goal,
+    dirty: true,
+  };
   for (const [x, z, name, id] of places) $("poi").add(new Option(name, id));
   function choose(id, move = true) {
     const spot = places.find((v) => v[3] === id) || places[0];
@@ -171,8 +180,10 @@ function route() {
     $("go").textContent =
       Math.round(Math.hypot(spot[0] - p.x, spot[1] - p.z)) + " m　→";
     $("wares").textContent =
-      Sim.inventory[id]?.map((k) => Sim.goods[k][0]).join("  ·  ") ||
-      "Manzilga yo‘l";
+      id === -4
+        ? "07-shkaf → do‘kon kassasi  ·  90 s  ·  +$145"
+        : Sim.inventory[id]?.map((k) => Sim.goods[k][0]).join("  ·  ") ||
+          "Manzilga yo‘l";
     atlas12.dirty = true;
     mapActors();
   }
@@ -223,7 +234,7 @@ function route() {
     start = null;
   };
   el.onpointercancel = () => (start = null);
-  choose(goal, false);
+  choose(atlas12.chosen, false);
 }
 function mapActors() {
   const el = $("streetPlan");
