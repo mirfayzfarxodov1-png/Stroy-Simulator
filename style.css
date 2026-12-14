@@ -1349,3 +1349,44 @@ dialog:has(#office) {
 body:has(#panel[open] .aim) #hud {
   visibility: hidden;
 }
+.buttons .practice {
+  grid-column: 1/-1;
+  color: #a1ffe5;
+  border: 1px solid #64c6b3;
+  background: #123e40ef;
+}
+.buttons .practice em {
+  color: #90ead3;
+  font-size: 0.78em;
+}
+.buttons:has(#onlineStart[hidden]) button:last-child {
+  grid-column: 1/-1;
+}
+.presets {
+  display: grid;
+  gap: 9px;
+}
+.presets button {
+  display: grid;
+  text-align: left;
+  gap: 4px;
+}
+.presets small {
+  font-weight: 500;
+  opacity: 0.86;
+}
+@media (max-height: 550px) {
+  .buttons {
+    gap: 5px;
+  }
+  .buttons button,
+  .buttons .play {
+    padding: 6px;
+  }
+  .season {
+    display: none;
+  }
+  #menu {
+    padding-top: 5vh;
+  }
+}

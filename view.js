@@ -777,7 +777,7 @@ function help() {
 function exitMenu() {
   modal(
     "Menyu",
-    '<button onclick="vrHelp()">VR ko‘zoynak</button><button onclick="shiftMenu()">Smena daftari</button><button onclick="mixerPanel()">Ovoz sozlamalari</button><button onclick="storyInfo()">Kinoteatr hikoyasi</button><button onclick="help()">Boshqaruv</button><button onclick="profile()">Profil</button><p>Chiqsangiz, mahalliy o‘yin saqlanmaydi.</p><button onclick="home()">Bosh menyu</button>',
+    '<button onclick="graphicsMenu()">Grafika</button><button onclick="vrHelp()">VR ko‘zoynak</button><button onclick="shiftMenu()">Smena daftari</button><button onclick="mixerPanel()">Ovoz sozlamalari</button><button onclick="storyInfo()">Kinoteatr hikoyasi</button><button onclick="help()">Boshqaruv</button><button onclick="profile()">Profil</button><p>Chiqsangiz, mahalliy o‘yin saqlanmaydi.</p><button onclick="home()">Bosh menyu</button>',
   );
 }
 function chat() {
@@ -1447,7 +1447,10 @@ function draw(t, dt) {
   if (R.isWebGLRenderer) {
     world.userData.sky.position.copy(cam.position);
     sun.target.position.set(cam.position.x, 0, cam.position.z);
-    sun.position.copy(sun.target.position).add(new T.Vector3(-13, 22, 10));
+    const dusk =
+      s && !s.night ? T.MathUtils.clamp((s.t - s.dawn - 200) / 40, 0, 1) : 0;
+    sun.position.set(-13, 22 - dusk * 16, 10).add(sun.target.position);
+    renderClimate(dt, dusk);
   }
   if (!s) cabView.visible = false;
   animateFleet(t);
@@ -1459,7 +1462,7 @@ onresize = () => {
   if (R.xr?.isPresenting) return;
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
-  R.setPixelRatio(Math.min(innerWidth > 1400 ? 1.25 : 1.65, devicePixelRatio));
+  R.setPixelRatio(Math.min(R.stroyLimit || 1.25, devicePixelRatio));
   R.setSize(innerWidth, innerHeight);
 };
 onresize();

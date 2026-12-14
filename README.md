@@ -1,4 +1,4 @@
-# Stroy Simulator 0.15
+# Stroy Simulator 0.16
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
 
@@ -140,3 +140,11 @@ Bekatning tahrirlanadigan Spline sahnasi va express.js bir xil o‘lchamlar jadv
 ## 0.14 — Yangi Stroy Shop
 
 Yangi peshtoq, kassa, yog‘och panellar va yoritilgan tokchalar Spline sahnasidagi o‘lchamlar bo‘yicha store14.js da quriladi. Tahrirlash uchun ikkinchi sahna Stroy Shop • 0.14 deb nomlangan. Birinchi sahnada Express bekati saqlangan. O‘yin haqiqiy zaxira sonini A va B tokchalarda, mijoz narxini esa peshtaxta oldida ko‘rsatadi. Ikkinchi tokcha do‘kon kengayganda ochiladi.
+
+## 0.16 · Grafika va tezkor kassa mashqi
+
+Bosh menyudan «Kassada mashq»ni tanlang. Sement, izolenta va ruletka jami 307 000 so‘m turadi. Uch kodni o‘qing, chek bering, pulni olib tortmaga joylang. Asosiy smena alohida boshlanadi.
+
+Grafika menyusida Tejamkor, Muvozanatli va Yuqori rejimlari bor. WebGL va mos rang buferi bo‘lganda yuqori sifat rejimi yomg‘irda do‘kon oldiga aks qo‘shadi. WebGL bo‘lmasa Canvas ishlaydi.
+
+Poly Haven materiallari (CC0, WebP, 768 px) — https://polyhaven.com/a/asphalt_02, https://polyhaven.com/a/concrete_floor_02, https://polyhaven.com/a/grey_plaster, https://polyhaven.com/a/wood_table_001. Reflector Three.js r160 dan moslashtirildi (THREE-LICENSE.txt).

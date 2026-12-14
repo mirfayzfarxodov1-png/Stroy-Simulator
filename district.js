@@ -49,6 +49,13 @@ function mountDesktop(base) {
       .loadAsync("models/scanner.glb")
       .then(({ scene }) => {
         scanner.clear();
+        scene.userData.blenderRoot = true;
+        scene.traverse((o) => {
+          if (o.isMesh) {
+            o.userData.fromBlender = true;
+            o.castShadow = true;
+          }
+        });
         scene.rotation.y = Math.PI;
         scanner.add(scene);
       })
@@ -216,6 +223,7 @@ function scanFrame(c, active) {
   scanner.position.set(-2.46, 1.16, -4.32);
   scanner.rotation.set(0, Math.PI, 0);
   scanLine.visible = false;
+  register.visible = !(active && win?.classList.contains("aim"));
   if (!active || !win?.classList.contains("aim") || c?.stage !== "scan") return;
   const bar = c.item.bar;
   if (win.bar !== bar) {

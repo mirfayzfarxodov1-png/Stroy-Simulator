@@ -98,6 +98,10 @@ for (const [name, col, x, y, z, w, h, d, r] of shopLayout) {
     z * 0.01,
   );
   node.name = name;
+  if (!R.isWebGLRenderer) {
+    node.geometry = cube;
+    node.scale.set(w * 0.01, h * 0.01, d * 0.01);
+  }
   node.castShadow = name !== "Light";
   node.receiveShadow = true;
   if (

@@ -293,8 +293,6 @@ function streetLife(t, dt) {
   const wet = climate.cloud,
     night = climate.night,
     street = mats.get(0x495467);
-  street.roughness = 0.93 - 0.7 * wet;
-  street.envMapIntensity = 0.065 + 0.39 * wet;
   street.color.setHex(0xb3becf).multiplyScalar(1 - wet * 0.28);
   const bulbs = mats.get(0xffebc5);
   if (bulbs) {

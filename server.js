@@ -57,6 +57,18 @@ http
         "store14.js",
         "road-sounds.js",
         "shop.js",
+        "reflector.js",
+        "lighting.js",
+        ...[
+          "wood_table_001",
+          "asphalt_02",
+          "concrete_floor_02",
+          "grey_plaster",
+        ].flatMap((name) =>
+          ["Diffuse", "nor_gl"].map(
+            (kind) => "textures/" + name + "-" + kind + ".webp",
+          ),
+        ),
         "tracks.js",
         "atmosphere.js",
         "terrain.js",
@@ -67,12 +79,13 @@ http
       res.setHeader(
         "Content-Type",
         {
+          webp: "image/webp",
           glb: "model/gltf-binary",
           html: "text/html",
           js: "text/javascript",
           css: "text/css",
         }[path.split(".").pop()] +
-          (path.endsWith(".glb") ? "" : "; charset=utf-8"),
+          (/\.(glb|webp)$/.test(path) ? "" : "; charset=utf-8"),
       );
       return fs.createReadStream(__dirname + "/" + path).pipe(res);
     }
