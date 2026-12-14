@@ -38,7 +38,8 @@ function mountDesktop(base) {
       }
     }
   });
-  scanner = group(game, -1.28, 1.16, -3.68);
+  scanner = group(game, -2.72, 1.16, -4.32);
+  scanner.rotation.y = Math.PI;
   box(scanner, 0x242932, 0, 0.05, 0, 0.066, 0.21, 0.075).rotation.x = -0.38;
   box(scanner, 0x202b33, 0, 0.16, -0.04, 0.15, 0.085, 0.185);
   box(scanner, 0xff4829, 0, 0.16, -0.135, 0.12, 0.024, 0.008);
@@ -173,80 +174,6 @@ function checkout() {
       panel.close();
     };
 }
-function route() {
-  const places = Sim.shops.map((v, i) => [...v, i]);
-  places.push(
-    [0, -1, "Stroy Shop", -1],
-    [s.cart.x, s.cart.z, "Arava", -2],
-    [-8, 200, "Uy", -3],
-  );
-  modal(
-    "Ustalar ko‘chasi",
-    '<div id="atlas"><div id="strip"><div id="asphalt"></div><div id="pins"></div><div id="moving"></div></div></div><div id="legend">▲ Siz　 ● Jamoa　 ◆ Transport　 ⚠ Xavf</div><div id="place"></div>',
-  );
-  const p = s.ps[me];
-  for (const [x, z, name, id] of places) {
-    const btn = document.createElement("button");
-    btn.textContent = name;
-    const occupied = Array.from($("pins").children).filter((o) =>
-      o.classList.contains(x < 0 || id === -1 ? "west" : "east"),
-    );
-    let y = mapY(z);
-    while (occupied.some((o) => Math.abs(parseFloat(o.style.top) - y) < 40))
-      y += 8;
-    btn.style.top = y + "px";
-    btn.className =
-      (x < 0 || id === -1 ? "west" : "east") + (goal === id ? " selected" : "");
-    btn.onclick = () => {
-      for (const other of $("pins").children)
-        other.classList.toggle("selected", other === btn);
-      $("place").innerHTML =
-        '<button class="play">' +
-        name +
-        " · " +
-        Math.round(Math.hypot(p.x - x, p.z - z)) +
-        " m →</button>" +
-        (Sim.inventory[id]?.map((g) => Sim.goods[g][0]).join(" · ") || "");
-      $("place").firstChild.onclick = () => {
-        goal = id;
-        panel.close();
-      };
-    };
-    $("pins").append(btn);
-  }
-  $("atlas").scrollTop = mapY(p.z) - $("atlas").clientHeight * 0.67;
-  mapActors();
-}
-function mapY(z) {
-  return 1500 - 1.8 * z;
-}
-function mapActors() {
-  const el = $("moving");
-  if (!el || !panel.open) return;
-  let html = "";
-  function mark(q, glyph, color, turn = 0) {
-    if (!q) return;
-    html +=
-      '<b style="color:' +
-      color +
-      ";top:" +
-      mapY(q.z) +
-      "px;left:" +
-      (50 - q.x * 1.65) +
-      "%;transform:translate(-50%,-50%) rotate(" +
-      turn +
-      'rad)">' +
-      glyph +
-      "</b>";
-  }
-  for (const v of [s.cart, s.car, s.bike]) mark(v, "◆", "#ffd68c");
-  mark(s.hazard, "⚠", "#ff603a");
-  for (const [i, p] of Object.entries(s.ps)) {
-    if (p.police?.started) mark(p.police, "★", "#77baff");
-    mark(p, +i === me ? "▲" : "●", +i === me ? "#63ffdc" : "white", -p.face);
-  }
-  if (el.innerHTML !== html) el.innerHTML = html;
-}
 const recentClaps = {};
 function clapSounds(p) {
   for (const [i, q] of Object.entries(s.ps)) {
@@ -283,13 +210,13 @@ function districtPose(o, n, t) {
   if (ride?.model) {
     const moto = ride === s.bike,
       steer = ride.steer || 0;
-    o.body.rotation.set(0, q.face, moto ? -steer * 0.19 : 0, "YXZ");
+    o.body.rotation.set(0, q.face, moto ? ride.lean || 0 : 0, "YXZ");
     o.position.set(
-      ride.x - 0.22 * Math.sin(q.face),
+      ride.x - (moto ? 0.09 : 0.22) * Math.sin(q.face),
       moto ? 0.065 : 0.34,
-      ride.z - 0.22 * Math.cos(q.face),
+      ride.z - (moto ? 0.09 : 0.22) * Math.cos(q.face),
     );
-    n.Torso.rotation.x = moto ? 0.24 : 0.05;
+    n.Torso.rotation.x = moto ? 0.37 : 0.05;
     n.Pelvis.position.y = 0.94;
     for (const side of ["L", "R"]) {
       const sign = side === "L" ? -1 : 1;
@@ -297,9 +224,11 @@ function districtPose(o, n, t) {
       n["Knee" + side].rotation.x = 1.53;
       n["Arm" + side].rotation.set(-1.25 + steer * sign * 0.22, 0, sign * 0.13);
       n["Elbow" + side].rotation.x = -0.42;
+      if (moto) reachBar(n, side, sign, steer);
     }
     return;
   }
+  if (o.walker) return;
   if (q) {
     n.WristR.rotation.y = q.pose > s.t && q.emote === "finger" ? Math.PI : 0;
     if (q.pose > s.t && q.emote === "clap") {
@@ -381,8 +310,8 @@ function districtFrame(p, a, t, dt) {
   scanner.rotation.x = progress ? -0.68 + 0.18 * Math.sin(t * 22) : 0;
   scanner.position.y = progress ? 1.32 : 1.16;
   if (progress && !vr.active) {
-    cam.position.set(-1.5, 1.74, -2.98);
-    cam.lookAt(-1.24, 1.29, -3.91);
+    cam.position.set(-2.5, 1.74, -5.02);
+    cam.lookAt(-2.76, 1.29, -4.09);
     cam.updateMatrixWorld();
     const arm = hand.children[1];
     arm.position.copy(
@@ -416,9 +345,9 @@ function districtFrame(p, a, t, dt) {
       tex.needsUpdate = true;
     }
     invoice.position.set(
-      -1.726 + (c.x + 1.48) * u,
+      -2.274 + (c.x + 2.51) * u,
       1.32 + 0.42 * Math.sin(u * Math.PI),
-      -3.79 + (c.z + 3.54) * u,
+      -4.21 + (c.z + 3.96) * u,
     );
     if (c.cashier === me && !vr.active && age < 1.3) {
       const reach =
@@ -439,9 +368,15 @@ function districtFrame(p, a, t, dt) {
     for (let i = 0; i < 2; i++) {
       const arm = hand.children[i],
         sign = i ? 1 : -1;
-      const grip = new T.Vector3(-sign * 0.38, 1.374, 0.448);
-      arm.position.copy(hand.worldToLocal(bike.localToWorld(grip)));
-      arm.rotation.set(-1.42, sign * 0.085, 0.05 * sign, "ZXY");
+      const grip = new T.Vector3(-sign * 0.383, 1.417, 0.465);
+      const frame = importedModels.get(bike)?.model || bike;
+      if (frame.bar)
+        grip
+          .sub(frame.bar.position)
+          .applyQuaternion(frame.bar.quaternion)
+          .add(frame.bar.position);
+      arm.position.copy(hand.worldToLocal(frame.localToWorld(grip)));
+      arm.rotation.set(-1.58, (a.steer || 0) + sign * 0.07, 0.05 * sign, "YXZ");
     }
   }
   for (const [i, f] of fragments.entries()) {

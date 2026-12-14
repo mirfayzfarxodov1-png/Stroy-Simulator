@@ -42,6 +42,7 @@ function installModel(parent, src, key, tint) {
     for (const o of old)
       if (o.isMesh && o.material !== shadow) o.visible = false;
   }
+  if (key === "moto") splitSteering(model, nodes);
   parent.add(model);
   importedModels.set(parent, {
     model,
@@ -106,8 +107,21 @@ const assetTasks = modelFiles.map(async (key) => {
       installDecor(key, scene);
     } else if (key === "foreman") {
       installModel(guide, scene, key);
-      for (const o of [...avatars, ...vendors, ...cops, customer])
-        installModel(o, scene, key, o.outfit);
+      for (const o of [...avatars, ...vendors, ...cops, customer]) {
+        const i = vendors.indexOf(o);
+        const tint =
+          i < 0
+            ? o.outfit
+            : {
+                ...o.outfit,
+                denim: [0x314458, 0x58493d, 0x36483c][i % 3],
+                skin: [0xb77953, 0xcb956e, 0x995c3e, 0xd19c7f][i % 4],
+                hair: [0x291c15, 0x44362a, 0x706354][i % 3],
+              };
+        installModel(o, scene, key, tint);
+        if (i >= 0)
+          o.scale.set(1 + ((i % 3) - 1) * 0.09, 0.96 + (i % 4) * 0.035, 1);
+      }
       vendors.forEach((v, i) => v.add(handsets[i].phone));
       installModel(hero, scene, key, { teal: 0xbb551f, mint: 0xe3dfca });
       installModel(friend, scene, key, {
@@ -192,7 +206,10 @@ function animateFleet(t) {
             w.rotation.order = "YXZ";
             w.rotation.y = steer;
           }
-        if (parent === bike) state.model.rotation.z -= steer * 0.19;
+        if (parent === bike) {
+          state.model.rotation.z = s.bike?.lean || 0;
+          if (state.model.bar) state.model.bar.rotation.y = steer;
+        }
       }
       prev.copy(parent.position);
     }
@@ -389,7 +406,9 @@ function animateGloves(p, a, t, dt) {
     if (i) finger.visible = false;
     let target =
       a?.model || a === s.cart
-        ? 0.81
+        ? a?.model === "bike"
+          ? 0.96
+          : 0.81
         : pack.visible
           ? 0.53
           : 0.48 + 0.05 * Math.sin(t * 2.5);
@@ -566,5 +585,39 @@ function animateFace(parent, n, t) {
             : 1.47;
       n["Tip" + side + j].rotation.z = -sign * curl;
     }
+  }
+}
+
+// Separate the steering assembly from the welded motorcycle mesh, keeping material groups.
+function splitSteering(model, nodes) {
+  const bar = (model.bar = group(model, 0, 1.35, 0.545));
+  const fixed = [];
+  nodes.Moto.traverse((o) => {
+    if (o.isMesh) fixed.push(o);
+  });
+  for (const o of fixed) {
+    const geo = o.geometry,
+      pos = geo.attributes.position,
+      idx = geo.index;
+    const moving = [],
+      rest = [];
+    for (let j = 0; j < (idx?.count ?? pos.count); j += 3) {
+      const tri = [j, j + 1, j + 2].map((k) => (idx ? idx.getX(k) : k));
+      (tri.every(
+        (k) => pos.getY(k) > 1.26 && Math.abs(pos.getZ(k) - 0.545) < 0.175,
+      )
+        ? moving
+        : rest
+      ).push(...tri);
+    }
+    if (!moving.length) continue;
+    const mesh = o.clone();
+    mesh.geometry = geo.clone();
+    mesh.geometry.setIndex(moving);
+    mesh.position.sub(bar.position);
+    bar.add(mesh);
+    o.geometry = geo.clone();
+    o.geometry.setIndex(rest);
+    o.visible = rest.length > 0;
   }
 }

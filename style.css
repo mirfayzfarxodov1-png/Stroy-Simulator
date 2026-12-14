@@ -1001,66 +1001,6 @@ dialog:has(#office) {
     opacity: 0.3;
   }
 }
-#panel:has(#atlas) {
-  width: min(96vw, 650px);
-}
-#atlas {
-  height: 48vh;
-  overflow: auto;
-  border-radius: 12px;
-  background: repeating-linear-gradient(
-    30deg,
-    #254c48 0 24px,
-    #214743 24px 26px
-  );
-  border: 1px solid #53716b;
-}
-#strip {
-  height: 1580px;
-  position: relative;
-}
-#asphalt {
-  position: absolute;
-  inset: 33px 40% 48px;
-  background: #23313d;
-  border-inline: 6px double #d7c8a3;
-}
-#asphalt:after {
-  content: "";
-  position: absolute;
-  inset: 0 49%;
-  background: repeating-linear-gradient(
-    #ffffff88 0 10px,
-    transparent 10px 18px
-  );
-}
-#pins button {
-  position: absolute;
-  width: 34%;
-  padding: 7px 1px;
-  margin: 0;
-  font-size: 13px;
-  transform: translateY(-50%);
-  background: #102d35;
-  color: white;
-  box-shadow: none;
-}
-#pins .west {
-  right: 64%;
-}
-#pins .east {
-  left: 64%;
-}
-#pins button.selected {
-  background: #ff925e;
-  color: #152b33;
-}
-#moving b {
-  position: absolute;
-  pointer-events: none;
-  text-shadow: 0 1px 4px black;
-  font-size: 19px;
-}
 #legend,
 #place {
   font-size: 13px;
@@ -1089,4 +1029,184 @@ dialog:has(#office) {
 #panel:has(.reading)::backdrop {
   background: transparent;
   backdrop-filter: none;
+}
+#panel:has(#geo) {
+  width: min(860px, 96vw);
+  padding: 16px;
+  background: #101f29;
+  color: #e5efed;
+  border: 1px solid #53676b;
+  border-radius: 18px;
+}
+#panel:has(#geo) h2 {
+  margin: 0 0 12px;
+  letter-spacing: -0.04em;
+  font-size: 22px;
+}
+#geo {
+  height: min(56vh, 540px);
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+}
+#geo canvas {
+  display: block;
+  position: static;
+  cursor: grab;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#geo canvas:active {
+  cursor: grabbing;
+}
+#geo .zoom {
+  position: absolute;
+  right: 9px;
+  bottom: 10px;
+  display: grid;
+  gap: 5px;
+}
+#geo .zoom button {
+  margin: 0;
+  background: #12222eee;
+  box-shadow: 0 2px 8px #0004;
+  border: 1px solid #ffffff33;
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  font-size: 22px;
+  color: #fff;
+}
+#ruler {
+  position: absolute;
+  left: 18px;
+  bottom: 14px;
+  border-bottom: 3px solid white;
+  color: white;
+  text-shadow: 0 1px 4px #000;
+  font: bold 12px/22px Arial;
+  white-space: nowrap;
+}
+#trip {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+#trip select {
+  background: #243742;
+  color: white;
+  border: 1px solid #436069;
+  border-radius: 10px;
+  padding: 8px 13px;
+  font: bold 15px Arial;
+  flex: 1;
+  min-width: 0;
+}
+#trip .play {
+  width: auto;
+  margin: 0;
+  background: #6ce9cf;
+  color: #102529;
+}
+#wares {
+  color: #b6cdd5;
+  font-size: 13px;
+  margin-top: 9px;
+}
+#dash12 {
+  position: absolute;
+  pointer-events: none;
+  bottom: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  background:
+    linear-gradient(90deg, #f5a54e var(--rpm), #344b54 var(--rpm)) bottom/100%
+      4px no-repeat,
+    #0c1724ed;
+  padding: 7px 18px 11px;
+  border: 1px solid #b5d8df66;
+  border-radius: 14px;
+  font: 600 12px Arial;
+  color: #adbdca;
+  box-shadow: 0 10px 28px #0003;
+}
+#dash12 strong {
+  font: 800 28px Arial;
+  color: white;
+}
+#dash12 b {
+  color: #64f1d7;
+  font-size: 18px;
+  margin-left: 12px;
+}
+#dash12 small {
+  display: block;
+  letter-spacing: 2px;
+  font-size: 10px;
+}
+#hud #stats,
+#hud #task,
+#hud #map,
+#hud #controls button,
+#hud #timebar button,
+#hud #actions button {
+  border-radius: 9px;
+  background: #10202cee;
+  color: #e4edf3;
+  border: 1px solid #bdd7f033;
+  box-shadow: 0 4px 12px #09203624;
+}
+#hud #stats {
+  border-left: 3px solid #69e6c6;
+}
+#hud #money {
+  color: #76f1c9;
+}
+#hud #task {
+  background: #142334dc;
+  color: #d8e3ed;
+}
+#hud #actions .play,
+#hud #door.open {
+  background: #71e7c8;
+  color: #142a32;
+}
+#hud #map {
+  color: #ffd18e;
+}
+#hud #actions button:hover,
+#hud #controls button:hover {
+  background: #385563;
+  color: white;
+}
+#hud #door:not(.open) {
+  color: #ff9e84;
+}
+#hud #timebar button {
+  padding: 6px 9px;
+}
+#hud:has(#dash12:not([hidden])) #order {
+  bottom: 23%;
+}
+@media (max-width: 550px) {
+  #dash12 {
+    bottom: 2%;
+    padding: 4px 10px 9px;
+  }
+  #dash12 strong {
+    font-size: 20px;
+  }
+  #geo {
+    height: 50vh;
+  }
+  #geo .zoom {
+    right: 3px;
+    bottom: 4px;
+  }
+  #geo .zoom button {
+    width: 30px;
+    height: 30px;
+  }
 }

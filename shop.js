@@ -1,14 +1,15 @@
 // Receiving station and scan/print workflow
-const workstation = group(game, -2.94, 1.08, -4);
+const workstation = group(game, -1.03, 1.08, -4);
 box(workstation, navy, 0, 0.29, 0, 0.77, 0.48, 0.12);
 box(workstation, 0x487279, 0, 0.08, 0, 0.13, 0.24, 0.08);
-mountDesktop(workstation);
+workstation.rotation.y = Math.PI;
 box(workstation, 0x314354, 0, 0, 0.26, 0.72, 0.06, 0.24);
 for (let i = -3; i <= 3; i++)
   box(workstation, white, i * 0.09, 0.037, 0.24, 0.065, 0.014, 0.09);
-box(game, wood, -2.94, 0.48, -2.92, 0.68, 0.14, 0.62);
-box(game, navy, -2.94, 0.78, -2.59, 0.68, 0.65, 0.11);
-box(game, navy, -2.94, 0.24, -2.92, 0.18, 0.48, 0.18, cyl);
+mountDesktop(workstation);
+box(game, wood, -1.03, 0.48, -5.08, 0.68, 0.14, 0.62);
+box(game, navy, -1.03, 0.78, -5.41, 0.68, 0.65, 0.11);
+box(game, navy, -1.03, 0.24, -5.08, 0.18, 0.48, 0.18, cyl);
 panel.addEventListener("close", () => {
   if ($("pcShell") && s) act("stand");
 });
@@ -385,9 +386,9 @@ function shopView(p, a, t, dt) {
   }
   seat += ((panel.open && $("pcShell") ? 1 : 0) - seat) * Math.min(1, dt * 8);
   if (!vr.active && seat > 0.002) {
-    cam.position.lerp(new T.Vector3(-2.94, 1.52, -2.86), seat);
+    cam.position.lerp(new T.Vector3(-1.03, 1.52, -5.14), seat);
     cam.quaternion.slerp(
-      new T.Quaternion().setFromEuler(new T.Euler(-0.15, 0, 0)),
+      new T.Quaternion().setFromEuler(new T.Euler(-0.11, Math.PI, 0, "YXZ")),
       seat,
     );
     cam.updateMatrixWorld();

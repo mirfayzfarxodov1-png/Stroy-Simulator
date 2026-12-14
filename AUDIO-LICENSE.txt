@@ -19,3 +19,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+0.12 road-sounds.js — trimmed, filtered, normalized and re-encoded CC0 recordings
+Harley Davidson Sportster - Idling with Engine Revs by demodave
+https://freesound.org/people/demodave/sounds/502690/
+Metal footsteps on concrete by Thimras
+https://opengameart.org/content/metal-footsteps-on-concrete
+https://creativecommons.org/publicdomain/zero/1.0/

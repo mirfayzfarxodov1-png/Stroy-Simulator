@@ -352,15 +352,26 @@ room(game, 0, 8);
 room(extension, 6, 4);
 label(game, "STROY SHOP", 0, 3.24, -6.65, 4.85, 1).rotation.z = -0.07;
 box(game, 0x42494c, -2, 0.52, -4, 2.4, 1, 1);
-box(game, 0x907057, -2.17, 1.02, -4, 2.85, 0.105, 1.07);
+box(game, 0x907057, -1.84, 1.02, -4, 3.22, 0.105, 1.07);
 box(game, 0x272f31, -2, 0.113, -4, 2.43, 0.144, 1.025);
 for (let i = 0; i < 13; i++)
   box(game, 0x596368, -3.12 + i * 0.186, 0.438, -3.493, 0.022, 0.56, 0.026);
 
 const posFallback = box(game, navy, -2, 1.17, -4, 0.97, 0.48, 0.54);
-label(game, "KASSA", -2, 2.35, -5.52, 1.46, 0.37, "#143942", "#ffdb9e");
+label(game, "KASSA", -2, 2.55, -3.94, 1.46, 0.37, "#143942", "#ffdb9e");
+label(
+  game,
+  "KASSA",
+  -2,
+  2.55,
+  -3.96,
+  1.46,
+  0.37,
+  "#143942",
+  "#ffdb9e",
+).rotation.y = Math.PI;
 for (const x of [-2.6, -1.4])
-  box(game, navy, x, 2.9, -5.54, 0.021, 0.95, 0.021);
+  box(game, navy, x, 2.9, -3.96, 0.021, 0.95, 0.021);
 const block = group(game),
   vendors = [];
 const divider = box(game, 0x9d958b, 3.83, 1.7, -3.97, 0.34, 3.5, 6);
@@ -943,6 +954,11 @@ onkeydown = (e) => {
     if (e.code == "Enter") start(1);
     return;
   }
+  if (e.code === "Space" && Sim.held(s, me)?.model === "bike") {
+    e.preventDefault();
+    keys.Space = 1;
+    return;
+  }
   if (e.code === "KeyC") {
     chaseView = !chaseView;
     return;
@@ -994,6 +1010,7 @@ function input(i) {
     x = k(3) - k(1) + (i === me ? joy[0] : 0),
     z = k(2) - k(0) + (i === me ? joy[1] : 0),
     angle = i === me ? yaw : 0;
+  if (s && Sim.held(s, i)?.model === "bike" && i === me && keys.Space) z = 1;
   return [
     x * Math.cos(angle) + z * Math.sin(angle),
     z * Math.cos(angle) - x * Math.sin(angle),
@@ -1001,7 +1018,9 @@ function input(i) {
   ];
 }
 function fp(p, a, t, dt) {
-  if (!panel.open && localCount === 1)
+  if (a?.model === "bike" && !vr.active) {
+    yaw = p.face - Math.PI;
+  } else if (!panel.open && localCount === 1)
     yaw += ((keys.ArrowLeft || 0) - (keys.ArrowRight || 0)) * dt * 2.2;
   let walk = Math.hypot(...input(me).slice(0, 2)) > 0.05;
   let bob = walk && !a?.model ? 0.038 * Math.sin(t * 11) : 0;
@@ -1013,7 +1032,21 @@ function fp(p, a, t, dt) {
     (s.car && s.car === a ? 2.16 : 1.73) +
     bob +
     (dance ? 0.18 * Math.abs(Math.sin(t * 8)) : 0);
-  cam.rotation.set(pitch, yaw, dance ? 0.11 * Math.sin(t * 9) : 0, "YXZ");
+  if (a?.model === "bike" && !vr.active) {
+    cam.position.x = a.x - 0.24 * Math.sin(p.face);
+    cam.position.z = a.z - 0.24 * Math.cos(p.face);
+    cam.position.y = 1.71 + 0.002 * Math.sin(t * 43);
+  }
+  cam.rotation.set(
+    a?.model === "bike" ? pitch - 0.14 : pitch,
+    yaw,
+    a?.model === "bike"
+      ? (a.lean || 0) * 0.39
+      : dance
+        ? 0.11 * Math.sin(t * 9)
+        : 0,
+    "YXZ",
+  );
   cam.updateMatrixWorld();
   hand.visible = true;
   hand.position.y =
@@ -1369,8 +1402,8 @@ function draw(t, dt) {
       poseOther(o, q, t);
       o.tag.visible = i !== me;
       if (q.seated) {
-        o.position.set(-2.94, -0.12, -2.92);
-        o.body.rotation.y = Math.PI;
+        o.position.set(-1.03, -0.12, -5.08);
+        o.body.rotation.y = 0;
         for (let j of [0, 2]) o.limbs[j].rotation.x = -1.35;
         for (let j of [1, 3])
           o.limbs[j].rotation.x = -1.28 + 0.11 * Math.sin(14 * t + j);
@@ -1433,6 +1466,7 @@ function draw(t, dt) {
     if (!vr.active) vehicleCamera(a);
     updateStation(p, a, t, dt);
     districtFrame(p, a, t, dt);
+    streetFrame(p, a, t, dt);
     atmosphere(p, a, t, dt);
     storm.visible =
       s.hazard?.kind !== 3 && (s.weather == 3 || jobOf(a)?.kind === 1);

@@ -121,20 +121,20 @@ box(bed, white, -1.05, 0.61, 0, 1.59, 0.24, 2.65);
 box(bed, 0x15887b, -1.05, 0.73, 0.39, 1.62, 0.15, 1.79);
 oval(bed, white, -1.05, 0.85, -0.9, 1.39, 0.35, 0.74);
 // Display tags, moving checkout tray and hand-to-hand cash
-const tray = group(game, -2, 0.77, -3.54);
+const tray = group(game, -2, 0.77, -4.46);
 box(tray, navy, 0, 0, 0, 1.41, 0.16, 0.72);
 for (let i = -2; i <= 2; i++)
   box(tray, 0x839494, i * 0.32, 0.104, 0, 0.037, 0.13, 0.69);
 for (let i of [-1, 1])
   box(tray, 0x67ac78, i * 0.47, 0.12, 0, 0.255, 0.045, 0.48);
-const readerFallback = box(game, navy, -1.23, 1.055, -3.94, 0.47, 0.075, 0.63);
-const laser = box(game, red, -1.23, 1.15, -3.92, 0.53, 0.028, 0.044);
+const readerFallback = box(game, navy, -2.77, 1.055, -3.94, 0.47, 0.075, 0.63);
+const laser = box(game, red, -2.77, 1.15, -4.08, 0.53, 0.028, 0.044);
 const register = label(
   game,
   "STROY POS",
   -2,
   1.19,
-  -3.719,
+  -4.281,
   0.91,
   0.35,
   "#172f38",
@@ -312,9 +312,9 @@ function shiftView(p, a, t, dt) {
   itemBox.visible = !!item;
   laser.visible = c?.stage === "scan";
   laser.position.z = -3.94 + 0.24 * Math.sin(5 * t);
-  tray.visible = c?.stage === "deposit" || tray.position.z > -3.51;
+  tray.visible = c?.stage === "deposit" || tray.position.z < -4.49;
   tray.position.z +=
-    ((c?.stage === "deposit" ? -2.98 : -3.8) - tray.position.z) *
+    ((c?.stage === "deposit" ? -5.02 : -4.2) - tray.position.z) *
     Math.min(1, dt * 9);
   note.visible = ["pay", "drawer", "deposit"].includes(c?.stage);
   if (c) {
@@ -350,9 +350,9 @@ function shiftView(p, a, t, dt) {
     if (item) {
       info += "  ·  $" + c.price;
       itemBox.position.set(
-        c.stage === "toTill" ? c.x : -1.23,
+        c.stage === "toTill" ? c.x : -2.77,
         1.39,
-        c.stage === "toTill" ? c.z : -3.92,
+        c.stage === "toTill" ? c.z : -4.08,
       );
       retitle(itemTag, item.bar);
     }
@@ -403,9 +403,9 @@ function shiftView(p, a, t, dt) {
   if (!c && t >= depositAt && t - depositAt < 0.46) {
     note.visible = true;
     tray.visible = true;
-    tray.position.z = -2.98;
+    tray.position.z = -5.02;
     let f = (t - depositAt) / 0.46;
-    note.position.lerpVectors(noteFrom, new T.Vector3(-2, 0.97, -2.98), f);
+    note.position.lerpVectors(noteFrom, new T.Vector3(-2, 0.97, -5.02), f);
     note.position.y += 0.12 * Math.sin(Math.PI * f);
     note.quaternion.slerp(
       new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)),

@@ -7,7 +7,7 @@ let mix,
   lastLightning = -1;
 const clips = {},
   channels = {},
-  volumes = { tune: 1, effects: 1 };
+  volumes = { tune: 0.21, effects: 1 };
 function mixLevel() {
   if (!master) return;
   master.gain.setTargetAtTime(
@@ -471,10 +471,10 @@ function atmosphere(p, a, t, dt) {
 function mixerPanel() {
   modal(
     "Ovoz sozlamalari",
-    "<p>Ustalar ko‘chasi  /  Girdob</p>" +
+    "<p>Motor, qadamlar va atrof tovushlari</p>" +
       [
         ["tune", "Musiqa"],
-        ["effects", "Hodisalar va atrof tovushlari"],
+        ["effects", "O‘yin tovushlari"],
       ]
         .map(
           ([k, title]) =>

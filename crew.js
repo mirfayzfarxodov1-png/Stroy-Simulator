@@ -2,7 +2,8 @@
 // Attach once in bone-local space so Canvas and WebGL share the same animated rig.
 const gait = new Map(),
   cabView = group(cam, 0, -0.264, -0.61),
-  terminalView = group(game, -2, 1.03, -3.93);
+  terminalView = group(game, -2, 1.03, -4.07);
+terminalView.rotation.y = register.rotation.y = Math.PI;
 cabView.visible = false;
 const speedPanel = label(
   cabView,
@@ -84,10 +85,10 @@ function loadStation(key, scene) {
   }
   installModel(terminalView, scene, key);
   posFallback.visible = readerFallback.visible = false;
-  register.position.set(-2, 1.323, -3.957);
+  register.position.set(-2, 1.323, -4.043);
   register.scale.set(0.625, 0.278, 1);
   laser.scale.set(0.32, 0.008, 0.02);
-  laser.position.set(-1.276, 1.112, -3.92);
+  laser.position.set(-2.724, 1.112, -4.08);
 }
 function updateStation(p, a, t, dt) {
   const pos = importedModels.get(terminalView),
@@ -100,7 +101,7 @@ function updateStation(p, a, t, dt) {
       8,
       dt,
     );
-    laser.position.z = -3.914 + 0.136 * Math.sin(8 * t);
+    laser.position.z = -4.086 + 0.136 * Math.sin(8 * t);
   }
   cabView.visible = !!(cab && !vr.active && !chaseView && a && a === s.car);
   if (!cabView.visible) return;

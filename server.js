@@ -51,6 +51,8 @@ http
         "parametric.js",
         "score.js",
         "district.js",
+        "avenue.js",
+        "road-sounds.js",
         "shop.js",
         "tracks.js",
         "atmosphere.js",

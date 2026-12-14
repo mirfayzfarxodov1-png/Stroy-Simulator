@@ -351,3 +351,32 @@ if (process.argv.includes("--online"))
     "Directed gesture, chase expiry, patrol contact, empty-hand PC and distance gates passed",
   );
 }
+{
+  const s = S.init();
+  S.join(s, 0);
+  const p = s.ps[0];
+  Object.assign(p, { x: -2, z: -4, m: 1680 });
+  S.act(s, 0, "bike");
+  Object.assign(p, { x: -3, z: 3 });
+  S.act(s, 0, "ride");
+  const b = s.bike;
+  Object.assign(b, { x: 0, z: 25, yaw: 0 });
+  const drive = (x, z, n) => {
+    for (let j = 0; j < n; j++) S.tick(s, [[x, z, 0]], 0.05);
+  };
+  drive(1, 0, 10);
+  assert.equal(b.x, 0);
+  assert.equal(b.z, 25);
+  assert(!b.yaw);
+  drive(0, 0, 20);
+  drive(0, 1, 28);
+  assert(b.speed > 5 && b.gear >= 2 && b.z > 26);
+  drive(-1, 0, 5);
+  assert(b.lean && b.yaw > 0);
+  drive(0, -1, 24);
+  assert.equal(b.speed, 0);
+  assert.equal(b.gear, 0);
+  console.log(
+    "Bike stationary steering, acceleration, cornering and braking passed",
+  );
+}

@@ -138,7 +138,7 @@ const Sim = (() => {
     let a = held(s, i);
     if (a) {
       a.team = a.team.filter((j) => j !== i);
-      if (a.model) a.steer = a.vx = a.vz = a.kph = 0;
+      if (a.model) a.speed = a.lean = a.rpm = a.steer = a.vx = a.vz = a.kph = 0;
     }
   }
   function market(p) {
@@ -637,6 +637,7 @@ const Sim = (() => {
       }
       if (!a && v.team.length < v.n) {
         v.team.push(i);
+        if (v.model === "bike") p.face = -(v.yaw || 0);
         return;
       }
       return tell("Avval yukni tushiring yoki sherik chaqiring");
@@ -858,9 +859,48 @@ const Sim = (() => {
         if (s.weather == 2) speed *= 0.6;
         if (s.weather == 3) x += 0.62 * Math.sin(s.t * 3);
       }
-      if (Number.isFinite(u[2])) p.face = u[2];
+      const riding = a?.model === "bike";
+      if (riding) {
+        const look = Number.isFinite(u[2]) ? u[2] : p.face;
+        const gas = Math.max(
+          -1,
+          Math.min(1, x * Math.sin(look) + z * Math.cos(look)),
+        );
+        const steer = Math.max(
+          -1,
+          Math.min(1, x * Math.cos(look) - z * Math.sin(look)),
+        );
+        const wet = s.weather === 1 || s.weather === 2;
+        const tow = s.tow === a.model;
+        const cap = tow ? 10 : 18;
+        let v = a.speed || 0;
+        const traction = wet ? 0.78 : 1;
+        if (gas > 0.03) v += dt * (tow ? 2.75 : 4.95) * gas * traction;
+        else
+          v = Math.max(
+            0,
+            v - dt * (gas < -0.04 ? 10.6 * traction : 1.17 + v * 0.08),
+          );
+        v = a.speed = Math.min(cap, v);
+        a.steer =
+          (a.steer || 0) +
+          ((steer * 0.57) / (1 + v * v * 0.022) - (a.steer || 0)) *
+            (1 - Math.exp(-dt * 7));
+        const turn = (v * Math.tan(a.steer)) / 1.724;
+        p.face = -(a.yaw || 0) + turn * dt;
+        a.lean = -(Math.atan((turn * v) / 9.81) * 0.54);
+        a.gear = v < 0.1 ? 0 : v < 5 ? 1 : v < 10 ? 2 : v < 14 ? 3 : 4;
+        a.rpm = 1200 + Math.round((5300 * v) / [1, 5, 10, 14, 18][a.gear]);
+        x = Math.sin(p.face);
+        z = Math.cos(p.face);
+        a.vx = x * v;
+        a.vz = z * v;
+        d = 1;
+        speed = v * dt;
+        if (!v) x = z = 0;
+      } else if (Number.isFinite(u[2])) p.face = u[2];
       else if (x || z) p.face = Math.atan2(x, z);
-      if (a?.model) {
+      if (a?.model && !riding) {
         // Limit changes in horizontal velocity. Braking is stronger than acceleration.
         const prevX = a.vx || 0,
           prevZ = a.vz || 0,
@@ -949,23 +989,25 @@ const Sim = (() => {
           Math.sin(p.face + (a.yaw ?? -p.face)) * 3 +
           x * Math.cos(p.face) -
           z * Math.sin(p.face);
-        a.steer =
-          (a.steer || 0) +
-          (Math.max(-0.53, Math.min(0.53, turn)) - (a.steer || 0)) *
-            Math.min(1, dt * 9);
+        if (!riding)
+          a.steer =
+            (a.steer || 0) +
+            (Math.max(-0.53, Math.min(0.53, turn)) - (a.steer || 0)) *
+              Math.min(1, dt * 9);
         a.yaw = -p.face;
         if (o.x === fromX) a.vx = 0;
         if (o.z === fromZ) a.vz = 0;
         a.kph = Math.round(
           (3.6 * Math.hypot(o.x - fromX, o.z - fromZ)) / Math.max(dt, 0.001),
         );
+        if (riding && a.kph < 1 && a.speed > 0.55) a.speed = 0;
         if (s.tow === a.model) {
           const r = dist(a, s.cart);
-          if (r > 2.65 || r < 1.9) {
+          if (r > (riding ? 2.23 : 2.65) || r < 1.9) {
             let theta =
               r > 1 ? Math.atan2(a.x - s.cart.x, a.z - s.cart.z) : p.face;
-            s.cart.x = a.x - 2.6 * Math.sin(theta);
-            s.cart.z = a.z - 2.6 * Math.cos(theta);
+            s.cart.x = a.x - (riding ? 2.2 : 2.6) * Math.sin(theta);
+            s.cart.z = a.z - (riding ? 2.2 : 2.6) * Math.cos(theta);
             s.cart.yaw = -theta;
           }
         }

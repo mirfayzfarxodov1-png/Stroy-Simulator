@@ -1,4 +1,4 @@
-# Stroy Simulator 0.11
+# Stroy Simulator 0.12
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
 
@@ -115,3 +115,10 @@ blender -b --python-exit-code 1 -P art/paint.py
 - M xaritasida 18 ta savdo nuqtasi, uy, transport va jamoa ko‘rinadi. Manzil ustiga bosing, so‘ng masofa ko‘rsatilgan tugma bilan tasdiqlang.
 - Ta’qib 20 soniya davom etadi. Patrul 1,8 soniya yoningizda qolsa jarima yoziladi. Ulgurmasa jarima bekor bo‘ladi.
 - Ko‘cha musiqasi va qarsak namunasi art/score.py orqali FluidSynth, TimGM6mb va FFmpeg yordamida tayyorlandi. Kompyuter modelini Blender 4.3 da loyiha ildizidan blender -b -P art/desktop.py bilan qayta yarating.
+
+## 0.12 — Kassir va yo‘l
+
+- Peshtaxta ortiga o‘ting. E bilan kompyuterga kiring. Prixod va Kassa ish stolida turadi.
+- Mototsiklda W gaz beradi, A va D rulni buradi, S yoki Space tormozlaydi. C kamerani almashtiradi. Tezlik va uzatma pastda ko‘rinadi. Nam yo‘lda tormoz masofasi uzayadi.
+- M bilan xaritani oching. Xaritani sudrang, g‘ildirak yoki + va − bilan masshtabni o‘zgartiring. Manzilni tanlab masofa tugmasini bosing.
+- Qadam izlari 13 soniya ichida yo‘qoladi. Motor va qadam tovushlarining manbalari AUDIO-LICENSE.txt faylida.
