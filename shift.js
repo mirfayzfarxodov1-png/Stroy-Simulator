@@ -70,11 +70,13 @@ function updateWeather(t, dt) {
     u.dusk.value = n;
   } else
     canvas.style.filter =
-      "brightness(" +
-      (light ? 1.14 : 1 - 0.18 * c - 0.32 * n) +
-      ") saturate(" +
-      (1 - 0.34 * c - 0.29 * n) +
-      ")";
+      !light && c < 0.01 && n < 0.01
+        ? "none"
+        : "brightness(" +
+          (light ? 1.14 : 1 - 0.18 * c - 0.32 * n) +
+          ") saturate(" +
+          (1 - 0.34 * c - 0.29 * n) +
+          ")";
 }
 const bike = group(game);
 shade(bike, 0, 0, 1.15, 2.55);
@@ -324,9 +326,11 @@ function shiftView(p, a, t, dt) {
     String(Math.floor(mins / 60)).padStart(2, "0") +
     ":" +
     String(mins % 60).padStart(2, "0");
-  $("shifttime").textContent =
-    s.day + "-kun   " + clock + "   /   " + Sim.som(s.till);
-  $("door").textContent = s.open ? "● Ochiq" : "● Yopiq";
+  setHudText(
+    "shifttime",
+    s.day + "-kun   " + clock + "   /   " + Sim.som(s.till),
+  );
+  setHudText("door", s.open ? "● Ochiq" : "● Yopiq");
   $("door").className = s.open ? "open" : "";
   retitle(sign, s.open ? "OCHIQ" : "YOPIQ", s.open ? "#12714f" : "#9c302b");
   retitle(
@@ -446,7 +450,7 @@ function shiftView(p, a, t, dt) {
   }
   priorStage = c?.stage;
   $("order").hidden = !info;
-  $("order").textContent = info;
+  setHudText("order", info);
   if (s.report && reportSeen !== s.day && !panel.open) {
     reportSeen = s.day;
     shiftMenu();

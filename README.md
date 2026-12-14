@@ -1,4 +1,4 @@
-# Stroy Simulator 0.17
+# Stroy Simulator 0.18
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
 
@@ -154,3 +154,13 @@ Poly Haven materiallari (CC0, WebP, 768 px) — https://polyhaven.com/a/asphalt_
 «Aravani sinash» bilan yo‘lning 14-metridan boshlang. W va S oldinga va orqaga yurgizadi, A va D buradi, C kamera almashtiradi, Q aravani qo‘yadi. Ikkinchi o‘yinchi qarama-qarshi tutqichda turadi. Kaft joylashuvi kamera va arava silkinishi hisoblangandan keyin aniqlanadi.
 
 Grafika oynasining sarlavhasi faol chizish rejimini ko‘rsatadi. Brauzer WebGL 2 yoki WebGL 1 konteksti yaratmasa Canvas ishga tushadi. WebGL rejimida ash.glb daraxti EZ-Tree (Ash Small) bilan yaratilgan, ash.webp shu paketdagi barglar teksturasi. THREE.Terrain 3.1.1 fromHeightmap funksiyasi Poly Haven asphalt_02 balandlik tasviridan yo‘l yuzasini hosil qiladi. Tegishli litsenziyalar EZ-TREE-LICENSE.txt va TERRAIN-IMAGE-LICENSE.txt fayllarida.
+
+## 0.18 • Arava mashqi va tezlik
+
+«Aravani sinash» orqali uchta darvozadan navbat bilan o‘ting. W va S bilan yuring, A va D bilan buriling, C bilan kamerani almashtiring. Vaqt birinchi harakatdan hisoblanadi. Mukofot mashq davomida bir marta 30 000 so‘m.
+
+N tugmasi chizish rejimi, FPS va moslashuvchan tasvir masshtabini ko‘rsatadi. Canvas rejimida harakat hisobi ekrandagi kadrlar tezligidan ajratilgan.
+
+Tekshiruv uchun `node test.js`, `node vr-test.cjs` va `node tools/raster.cjs` ishlating. Oxirgi sinov CPU vaqtini o‘lchaydi. Brauzer oynasini yangilash vaqti bunga kirmaydi.
+
+Qo‘lqopni qayta yaratish uchun 0.17 dagi glove.glb faylini manba sifatida oling. Blender 4.3 da `blender -b -P tools/glove.py -- original.glb models/glove.glb` ishlating. 16 ta qism, 6 880 ta uchburchak va Grip animatsiyasining 15 ta kanali saqlangan.

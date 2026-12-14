@@ -498,3 +498,24 @@ if (process.argv.includes("--online"))
     "Cart steering, return to centre, two handle offsets and release passed",
   );
 }
+{
+  const s = S.init();
+  S.join(s, 0);
+  const a = s.cart,
+    p = s.ps[0],
+    initial = p.m;
+  s.trial = { index: 0 };
+  a.team = [0];
+  function cross(mark) {
+    Object.assign(a, { x: mark.x, z: mark.z + 0.02 });
+    S.tick(s, [[0, -1, Math.PI]], 0.05);
+  }
+  cross(S.course[1]);
+  assert.equal(s.trial.index, 0);
+  for (const mark of S.course) cross(mark);
+  assert.equal(s.trial.index, 3);
+  assert(s.trial.time > 0);
+  cross(S.course[2]);
+  assert.equal(p.m, initial + 30);
+  console.log("Cart course order, timer and single payout passed");
+}

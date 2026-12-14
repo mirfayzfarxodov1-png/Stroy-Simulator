@@ -1438,3 +1438,17 @@ body:has(#panel[open] .aim) #hud {
     font-size: 10vh;
   }
 }
+#fps {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 7;
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: #0d222ce6;
+  color: #96ffe2;
+  pointer-events: none;
+  font: 600 12px monospace;
+  white-space: nowrap;
+}

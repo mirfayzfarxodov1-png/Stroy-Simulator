@@ -46,7 +46,7 @@ const context = {
     render: () => world.updateMatrixWorld(),
   },
   s: { ps: [{ m: 500, name: "Test" }] },
-  Sim: { held: () => null },
+  Sim: { som: require("./sim.js").som, held: () => null },
   me: 0,
   cam: new T.PerspectiveCamera(),
   yaw: 0,

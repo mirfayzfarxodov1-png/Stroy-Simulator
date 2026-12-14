@@ -5,6 +5,11 @@ const Sim = (() => {
       (value * 1000).toLocaleString("en-US").replaceAll(",", " ") + " so‘m"
     );
   }
+  const course = [
+    { x: 0, z: 10 },
+    { x: 1.6, z: 6 },
+    { x: 0, z: 2 },
+  ];
   const goods = [
     ["Bo‘yoq", 60, 110],
     ["Sement", 120, 235],
@@ -1097,6 +1102,27 @@ const Sim = (() => {
         }
       }
       if (a === s.cart) {
+        const trial = s.trial,
+          mark = course[trial?.index];
+        if (mark && (o.x !== fromX || o.z !== fromZ)) {
+          trial.started ??= s.t - dt;
+          if (dist(o, mark) < 1.05) {
+            trial.index++;
+            if (trial.index === course.length) {
+              trial.time = s.t - trial.started;
+              p.m += 30;
+              say(
+                s,
+                p,
+                "Manzilga yetdingiz • " +
+                  trial.time.toFixed(1) +
+                  " s  +" +
+                  som(30),
+              );
+              p.until = s.t + 6;
+            } else say(s, p, "Belgi " + trial.index + "/3  ✓");
+          }
+        }
         const heading = p.face - Math.PI;
         const old = -(a.yaw ?? -heading);
         const turn = Math.atan2(
@@ -1150,6 +1176,7 @@ const Sim = (() => {
   }
   return {
     som,
+    course,
     transport,
     inventory,
     weight,

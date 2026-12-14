@@ -31,7 +31,7 @@ function configureGraphics(level) {
 }
 function graphicsMenu() {
   modal(
-    "Grafika · " + (R.mode || "Canvas"),
+    "Grafika · " + (R.mode || "Canvas") + (R.fps ? " · " + R.fps + " FPS" : ""),
     R.isWebGLRenderer
       ? '<div class="presets">' +
           looks
@@ -146,6 +146,7 @@ function renderClimate(dt, sunset) {
   if (reflection) {
     reflection.visible =
       quality === 2 &&
+      R.detail >= 0.9 &&
       !vr.active &&
       wetness > 0.12 &&
       game.visible &&

@@ -803,6 +803,7 @@ function start(n, c = "") {
   queue = [];
   code = c;
   token = "";
+  simClock = performance.now();
   s = Sim.init();
   for (let i = 0; i < n; i++) Sim.join(s, i);
   $("menu").hidden = $("tools").hidden = $("version").hidden = true;
@@ -876,6 +877,10 @@ const binds = [
 ];
 onkeydown = (e) => {
   if (panel.open || e.repeat) return;
+  if (e.code === "KeyN") {
+    $("fps").hidden = !$("fps").hidden;
+    return;
+  }
   if (!s) {
     if (e.code == "Enter") start(1);
     return;
@@ -902,13 +907,17 @@ onkeydown = (e) => {
   if (e.code === "KeyM") return route();
   if (e.code == "Escape") return exitMenu();
   if (!code && s.ps[+e.key - 1]) me = +e.key - 1;
+  if (!R.isWebGLRenderer) advanceCanvasClock();
   keys[e.code] = 1;
   binds.slice(0, localCount).forEach((b, i) => {
     let j = b.indexOf(e.code);
     if (j >= 4) act(["use", "drop", "ride", "dance"][j - 4], code ? me : i);
   });
 };
-onkeyup = (e) => delete keys[e.code];
+onkeyup = (e) => {
+  if (!R.isWebGLRenderer) advanceCanvasClock();
+  delete keys[e.code];
+};
 onblur = () => {
   keys = {};
   joy = [0, 0];
@@ -1118,6 +1127,10 @@ async function sync(id) {
     }
   }
 }
+function setHudText(id, value) {
+  const element = $(id);
+  if (element.textContent !== String(value)) element.textContent = value;
+}
 function ui(p, a) {
   let m = Sim.market(p),
     buttons = [],
@@ -1222,16 +1235,18 @@ function ui(p, a) {
     $("actions").innerHTML = str;
     prev = str;
   }
-  $("money").textContent = Sim.som(p.m);
-  $("nickname").textContent = p.name;
-  $("sales").textContent =
+  setHudText("money", Sim.som(p.m));
+  setHudText("nickname", p.name);
+  setHudText(
+    "sales",
     s.sold +
-    " savdo  /  " +
-    (s.hazard?.kind === 3 && Math.abs(s.hazard.z - p.z) < 26
-      ? "Girdob"
-      : s.night
-        ? "Tun"
-        : ["Quyosh", "Yomg‘ir", "Do‘l", "Tornado"][s.weather]);
+      " savdo  /  " +
+      (s.hazard?.kind === 3 && Math.abs(s.hazard.z - p.z) < 26
+        ? "Girdob"
+        : s.night
+          ? "Tun"
+          : ["Quyosh", "Yomg‘ir", "Do‘l", "Tornado"][s.weather]),
+  );
   let chapter = Sim.story[s.chapter];
   if (lastChapter !== s.chapter) {
     lastChapter = s.chapter;
@@ -1241,26 +1256,82 @@ function ui(p, a) {
     s.quest === 1 && Object.keys(s.ps).length === 1
       ? "2 ta savdo +60 000 so‘m"
       : Sim.missions[s.quest];
-  $("task").textContent = p.expressUntil
-    ? "EXPRESS  /  07   •   " +
-      Math.ceil(p.expressUntil - s.t) +
-      " s\nKassaga yetkazing  +145 000 so‘m"
-    : [
-        target,
-        chapter
-          ? "◈ " +
-            chapter[3] +
-            " · " +
-            Sim.goods[chapter[0]][0] +
-            " +" +
-            Sim.som(chapter[2])
-          : "✓ Premyera boshlandi",
-        mission ? "★ " + mission : "",
-      ]
-        .filter(Boolean)
-        .join("\n");
-  $("toast").textContent = p.until > s.t ? p.msg : "";
-  $("feed").textContent = s.chat.join("\n");
+  const trial = s.trial,
+    checkpoint = Sim.course[trial?.index];
+  setHudText(
+    "task",
+    checkpoint && a === s.cart
+      ? "ARAVA   /   " +
+          (trial.index + 1) +
+          " • 3     " +
+          (trial.started == null
+            ? ""
+            : Math.floor(s.t - trial.started) + " s") +
+          "\nUstunlar orasidan o‘ting  •  " +
+          Math.ceil(Sim.dist(s.cart, checkpoint)) +
+          " m" +
+          "\n" +
+          (Math.abs(checkpoint.x - s.cart.x) < 0.8
+            ? "↑"
+            : checkpoint.x > s.cart.x
+              ? "→"
+              : "←") +
+          "  W / S   ·   A / D     +30 000 so‘m"
+      : p.expressUntil
+        ? "EXPRESS  /  07   •   " +
+          Math.ceil(p.expressUntil - s.t) +
+          " s\nKassaga yetkazing  +145 000 so‘m"
+        : [
+            target,
+            chapter
+              ? "◈ " +
+                chapter[3] +
+                " · " +
+                Sim.goods[chapter[0]][0] +
+                " +" +
+                Sim.som(chapter[2])
+              : "✓ Premyera boshlandi",
+            mission ? "★ " + mission : "",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+  );
+  setHudText("toast", p.until > s.t ? p.msg : "");
+  setHudText("feed", s.chat.join("\n"));
+}
+function advanceGame(dt) {
+  if (!panel.open && !vr.active && s.cart.team[0] === me && !s.tow) {
+    const keysForCart = binds[code ? 0 : me];
+    const turn =
+      (keys[keysForCart[1]] || 0) - (keys[keysForCart[3]] || 0) - joy[0];
+    yaw += T.MathUtils.clamp(turn, -1, 1) * 1.58 * dt;
+  }
+  if (!code && (!panel.open || $("liveCam")))
+    Sim.tick(
+      s,
+      binds.map((_, i) => input(i)),
+      dt,
+    );
+}
+// Software presentation can stall for several physics steps. Integrate between
+// frames and before key transitions, without replaying time spent in a hidden tab.
+let simClock = performance.now();
+function advanceCanvasClock() {
+  const now = performance.now();
+  let elapsed = Math.min(0.4, (now - simClock) / 1000);
+  simClock = now;
+  if (!s || document.hidden || R.isWebGLRenderer) return;
+  while (elapsed > 0.00001) {
+    const step = Math.min(elapsed, 1 / 30);
+    advanceGame(step);
+    elapsed -= step;
+  }
+}
+if (!R.isWebGLRenderer) {
+  setInterval(advanceCanvasClock, 1000 / 30);
+  document.addEventListener("visibilitychange", () => {
+    simClock = performance.now();
+  });
 }
 function draw(t, dt) {
   let mobile = cam.aspect < 0.8;
@@ -1282,18 +1353,8 @@ function draw(t, dt) {
     friend.limbs[3].rotation.z = 1.05 + 0.23 * Math.sin(t * 4);
     friend.body.position.y = Math.abs(Math.sin(t * 3)) * 0.11;
   } else {
-    if (!panel.open && !vr.active && s.cart.team[0] === me && !s.tow) {
-      const keysForCart = binds[code ? 0 : me];
-      const turn =
-        (keys[keysForCart[1]] || 0) - (keys[keysForCart[3]] || 0) - joy[0];
-      yaw += T.MathUtils.clamp(turn, -1, 1) * 1.58 * dt;
-    }
-    if (!code && (!panel.open || $("liveCam")))
-      Sim.tick(
-        s,
-        binds.map((_, i) => input(i)),
-        dt,
-      );
+    if (R.isWebGLRenderer) advanceGame(dt);
+    else advanceCanvasClock();
     let p = s.ps[me],
       a = Sim.held(s, me);
     ui(p, a);
@@ -1458,6 +1519,7 @@ function draw(t, dt) {
     renderClimate(dt, dusk);
   }
   if (!s) cabView.visible = false;
+  showCourse();
   animateFleet(t);
   if (s && !vr.active && Sim.held(s, me) === s.cart && !chaseView)
     lockCartHands(s.cart);
@@ -1469,16 +1531,70 @@ onresize = () => {
   if (R.xr?.isPresenting) return;
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
-  R.setPixelRatio(Math.min(R.stroyLimit || 1.25, devicePixelRatio));
+  R.setPixelRatio(
+    Math.min(R.stroyLimit || 1.25, devicePixelRatio) * (R.detail || 1),
+  );
   R.setSize(innerWidth, innerHeight);
 };
 onresize();
+// Adjust only render cost. Input, physics and camera retain their own time step.
+R.detail = 1;
+let sampleStart = 0,
+  sampleCount = 0,
+  fastWindows = 0,
+  lastShadow = -1;
 function frame(ms) {
-  let t = ms / 1000;
-  if (vr.active) vr.poll();
-  draw(t, Math.min(0.1, t - last));
-  last = t;
+  const t = ms / 1000;
   if (!R.isWebGLRenderer) requestAnimationFrame(frame);
+  if (document.hidden && !vr.active) {
+    sampleStart = sampleCount = 0;
+    last = t;
+    return;
+  }
+  if (vr.active) vr.poll();
+  else {
+    sampleCount++;
+    if (!sampleStart || t - last > 2) {
+      sampleStart = t;
+      sampleCount = 0;
+    } else if (t - sampleStart >= 1.5) {
+      R.fps = Math.round(sampleCount / (t - sampleStart));
+      sampleStart = t;
+      sampleCount = 0;
+      const slow = R.fps < (R.isWebGLRenderer ? 40 : 28);
+      fastWindows =
+        R.fps >= (R.isWebGLRenderer ? 56 : 48) ? fastWindows + 1 : 0;
+      const previous = R.detail;
+      if (slow) R.detail = Math.max(0.7, previous - 0.15);
+      else if (fastWindows >= 3) {
+        R.detail = Math.min(1, previous + 0.15);
+        fastWindows = 0;
+      }
+      if (Math.abs(previous - R.detail) > 0.01) onresize();
+      setHudText(
+        "fps",
+        (R.mode || "Canvas") +
+          "  ·  " +
+          R.fps +
+          " FPS  ·  " +
+          Math.round(R.detail * 100) +
+          "%",
+      );
+    }
+    if (R.isWebGLRenderer && R.shadowMap.enabled) {
+      R.shadowMap.autoUpdate = false;
+      if (
+        t - lastShadow >= (R.detail < 0.9 ? 0.065 : 0.03) ||
+        !sun.shadow.map
+      ) {
+        R.shadowMap.needsUpdate = true;
+        lastShadow = t;
+      }
+    }
+  }
+  if (vr.active && R.isWebGLRenderer) R.shadowMap.autoUpdate = true;
+  draw(t, Math.min(0.1, Math.max(0, t - last)));
+  last = t;
 }
 
 function renderer(flat = false) {
@@ -1516,22 +1632,28 @@ function renderer(flat = false) {
     }
     domElement = document.createElement("canvas");
   }
-  const ctx = domElement.getContext("2d"),
+  const ctx = domElement.getContext("2d", {
+      alpha: false,
+      willReadFrequently: true,
+    }),
     mat = new T.Matrix4(),
     instance = new T.Matrix4(),
     mv = new T.Matrix4();
-  let lastPaint = -100;
+  let ratio = 1;
   return {
     domElement,
-    setPixelRatio() {},
+    setPixelRatio(value) {
+      ratio = Math.min(1, value);
+    },
     setSize(w, h) {
-      domElement.width = w;
-      domElement.height = h;
+      domElement.width = Math.round(w * ratio);
+      domElement.height = Math.round(h * ratio);
+      if (!flat) {
+        domElement.style.width = w + "px";
+        domElement.style.height = h + "px";
+      }
     },
     render(scene, camera) {
-      let now = performance.now();
-      if (now - lastPaint < 40) return;
-      lastPaint = now;
       scene.updateMatrixWorld();
       camera.updateMatrixWorld();
       const W = domElement.width,
@@ -1558,6 +1680,7 @@ function renderer(flat = false) {
           Math.abs(e[13]) > (H * d) / (2 * f) + rad * 2
         )
           return;
+        if (d > 8 && (rad * f) / d < 0.85) return;
         let color = o.material.color,
           tex =
             o.geometry.isBufferGeometry && o.geometry.type === "PlaneGeometry"
@@ -1636,6 +1759,13 @@ function renderer(flat = false) {
             W / 2 + (x * f) / l,
             H / 2 - (y * f) / l,
           ]);
+          // Cull back-facing box sides before sorting. Top has reversed winding.
+          if (!floor && !tex) {
+            const [a, b, c] = xy;
+            const area =
+              (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+            if ((k === 0 ? -area : area) >= 0) return;
+          }
           let depth = pts.reduce((v, q) => v + q[2], 0) / pts.length;
           drawList.push([
             floor ? 80 - m.elements[13] - h * 0.5 : depth - (tex ? 0.08 : 0),

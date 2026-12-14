@@ -274,6 +274,17 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
     : (f * 3) / Math.max(0.25, depth - 2);
   if (cx + radius < 0 || cx - radius > W || cy + radius < 0 || cy - radius > H)
     return;
+  // Reuse a tile only if all visible parts still project to the same pose.
+  // Compare against the last rasterised frame so small motions accumulate.
+  const prior = spriteCache.get(root);
+  let matched = prior?.projection === f && prior.W === W && prior.H === H;
+  const pose = prior?.scratch || [];
+  let cursor = 0;
+  function sample(value, tolerance) {
+    if (matched && Math.abs(prior.pose[cursor] - value) > tolerance)
+      matched = false;
+    pose[cursor++] = value;
+  }
   // Project per-part bounds before allocating a supersampled tile, not a full screen per actor.
   let x0 = W,
     y0 = H,
@@ -285,6 +296,11 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
     const g = mesh.geometry;
     if (!g.boundingBox) g.computeBoundingBox();
     m.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld);
+    const tolerance = Math.min(0.012, (0.6 * depth) / f);
+    sample(mesh.id, 0);
+    sample(mesh.material.color.getHex(), 0);
+    for (let i = 0; i < 15; i++)
+      if (i % 4 !== 3) sample(m.elements[i], tolerance);
     bounds.copy(g.boundingBox).applyMatrix4(m);
     const lo = bounds.min,
       hi = bounds.max;
@@ -296,30 +312,40 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
     y0 = Math.min(y0, H / 2 - hi.y * (hi.y > 0 ? near : far));
     y1 = Math.max(y1, H / 2 - lo.y * (lo.y < 0 ? near : far));
   });
+  pose.length = cursor;
+  if (matched && prior.pose.length === cursor) {
+    drawList.push([depth, prior.blit]);
+    return;
+  }
   x0 = Math.max(0, Math.floor(x0) - 2);
   y0 = Math.max(0, Math.floor(y0) - 2);
   x1 = Math.min(W, Math.ceil(x1) + 2);
   y1 = Math.min(H, Math.ceil(y1) + 2);
-  const limit = W < 700 ? 640 : 960;
+  // Cap software fill rate per model. Keep close-up edges antialiased.
+  const budget = typeof R === "undefined" ? 1 : R.detail;
+  const limit = (root.userData.glove ? 480 : 768) * budget;
   const scale = Math.min(
-    depth < 15 ? 1.7 : 1,
+    depth < 12 ? 1.22 * budget : 1,
     (limit - 2) / Math.max(1, x1 - x0, y1 - y0),
   );
   const w = Math.ceil((x1 - x0) * scale),
     h = Math.ceil((y1 - y0) * scale);
   if (w < 1 || h < 1) return;
   let data = spriteCache.get(root);
-  if (!data || data.size < w || data.size < h) {
-    const size = Math.ceil(Math.max(w, h) / 128) * 128;
+  if (!data || data.size < w || data.rows < h) {
+    const size = Math.max(data?.size || 0, Math.ceil(w / 64) * 64);
+    const rows = Math.max(data?.rows || 0, Math.ceil(h / 64) * 64);
     let canvas = document.createElement("canvas");
-    canvas.width = canvas.height = size;
-    let pen = canvas.getContext("2d");
+    canvas.width = size;
+    canvas.height = rows;
+    let pen = canvas.getContext("2d", { willReadFrequently: true });
     data = {
       canvas,
       pen,
       size,
-      frame: pen.createImageData(size, size),
-      z: new Float32Array(size * size),
+      rows,
+      frame: pen.createImageData(size, rows),
+      z: new Float32Array(size * rows),
     };
     spriteCache.set(root, data);
   }
@@ -384,10 +410,15 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
       const red = c.r * 255,
         green = c.g * 255,
         blue = c.b * 255;
-      for (let y = start; y <= stop; y++)
-        for (let x = lo; x <= hi; x++) {
-          const u = ((x - ax) * (cy - ay) - (y - ay) * (cx - ax)) / area;
-          const v = ((y - ay) * (bx - ax) - (x - ax) * (by - ay)) / area;
+      // Barycentric increments are constant across a scanline.
+      const ux = (cy - ay) / area,
+        vx = (ay - by) / area;
+      const uy = (ax - cx) / area,
+        vy = (bx - ax) / area;
+      for (let y = start; y <= stop; y++) {
+        let u = (lo - ax) * ux + (y - ay) * uy,
+          v = (lo - ax) * vx + (y - ay) * vy;
+        for (let x = lo; x <= hi; x++, u += ux, v += vx) {
           if (u < 0 || v < 0 || u + v > 1) continue;
           const ix = y * size + x,
             d = V[a + 2] * (1 - u - v) + V[b + 2] * u + V[l + 2] * v;
@@ -400,13 +431,20 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
           pix[k + 2] = blue * shade;
           pix[k + 3] = 255;
         }
+      }
     }
   });
   pen.putImageData(frame, 0, 0, 0, 0, w, h);
-  drawList.push([
-    depth,
-    () => ctx.drawImage(canvas, 0, 0, w, h, x0, y0, w / scale, h / scale),
-  ]);
+  data.blit = () =>
+    ctx.drawImage(canvas, 0, 0, w, h, x0, y0, w / scale, h / scale);
+  Object.assign(data, {
+    W,
+    H,
+    projection: f,
+    scratch: prior?.pose || [],
+    pose,
+  });
+  drawList.push([depth, data.blit]);
 }
 
 // Use the authored open -> closed half of the Grip clip as a continuous control.

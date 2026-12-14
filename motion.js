@@ -81,6 +81,7 @@ function lockCartHands(a) {
 function cartPractice() {
   start(1);
   introUntil = 0;
+  s.trial = { index: 0 };
   Object.assign(s.cart, { x: 0, z: 14, yaw: 0 });
   Object.assign(s.ps[0], { x: 0, z: 16.29, face: Math.PI });
   chaseView = false;
@@ -253,6 +254,7 @@ if (!R.isWebGLRenderer) {
     img.src = "textures/" + name + "-Diffuse.webp";
   }
 }
+const surfacePatterns = new WeakMap();
 function detailFace(ctx, mat, xy) {
   const img = canvasSurfaces.get(mat);
   if (!img || xy.length !== 4) return;
@@ -273,7 +275,47 @@ function detailFace(ctx, mat, xy) {
     a[0],
     a[1],
   );
-  ctx.fillStyle = ctx.createPattern(img, "repeat");
+  if (!surfacePatterns.has(img))
+    surfacePatterns.set(img, ctx.createPattern(img, "repeat"));
+  ctx.fillStyle = surfacePatterns.get(img);
   ctx.fillRect(-img.width * 3, -img.height * 3, img.width * 7, img.height * 7);
   ctx.restore();
+}
+
+// Only the next training gate is shown. Pass through its centre with the cart.
+const trainingGate = group(game);
+trainingGate.visible = false;
+for (const sign of [-1, 1]) {
+  const post = group(trainingGate, sign * 1.62, 0, 0);
+  box(post, 0x293237, 0, 0.047, 0, 0.42, 0.094, 0.42, cyl);
+  box(post, 0xf47324, 0, 0.47, 0, 0.135, 0.85, 0.135, cyl);
+  for (const y of [0.53, 0.73])
+    box(post, 0xfffbe5, 0, y, 0, 0.14, 0.095, 0.14, cyl);
+  box(post, 0x11b79c, 0, 0.925, 0, 0.15, 0.08, 0.15, cyl);
+}
+for (let i = -3; i <= 3; i++)
+  box(trainingGate, 0xffcc59, i * 0.398, 0.028, 0, 0.3, 0.018, 0.14);
+const gateLabels = Sim.course.map((point, i) =>
+  label(
+    trainingGate,
+    i + 1 + " / 3",
+    0,
+    1.95,
+    0,
+    1.18,
+    0.36,
+    "#103235",
+    "#7affe3",
+  ),
+);
+function showCourse() {
+  const index = s?.trial?.index,
+    mark = Sim.course[index];
+  trainingGate.visible = !!mark;
+  if (!mark) return;
+  trainingGate.position.set(mark.x, 0, mark.z);
+  gateLabels.forEach((o, i) => {
+    o.visible = i === index;
+  });
+  gateLabels[index].quaternion.copy(cam.quaternion);
 }
