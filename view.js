@@ -873,6 +873,10 @@ onkeydown = (e) => {
     if (e.code == "Enter") start(1);
     return;
   }
+  if (e.code === "KeyC") {
+    chaseView = !chaseView;
+    return;
+  }
   if (e.code === "KeyG") return gestures();
   if (e.code === "KeyB") return act("finger");
   if (e.code === "KeyH") return act("hit");
@@ -1301,7 +1305,16 @@ function draw(t, dt) {
       if (!v) continue;
       o.position.set(v.x, 0.02, v.z);
       o.rotation.y = -(v.yaw || 0);
-      if (v.cargo) place(v.x, 1, v.z - 0.32, 1, v.cargo);
+      if (v.cargo) {
+        const offset = v === s.car ? -0.96 : v === s.bike ? -0.62 : 0;
+        place(
+          v.x + Math.sin(o.rotation.y) * offset,
+          v === s.car ? 1.54 : v === s.bike ? 1.53 : 1,
+          v.z + Math.cos(o.rotation.y) * offset,
+          1,
+          v.cargo,
+        );
+      }
     }
     for (let l of s.loads)
       if (!l.team.includes(me))
@@ -1326,6 +1339,7 @@ function draw(t, dt) {
     for (; n < loads.length; n++) loads[n].visible = false;
     shiftView(p, a, t, dt);
     shopView(p, a, t, dt);
+    vehicleCamera(a);
     atmosphere(p, a, t, dt);
     storm.visible =
       s.hazard?.kind !== 3 && (s.weather == 3 || jobOf(a)?.kind === 1);
@@ -1351,6 +1365,7 @@ function draw(t, dt) {
     sun.target.position.set(cam.position.x, 0, cam.position.z);
     sun.position.copy(sun.target.position).add(new T.Vector3(-13, 22, 10));
   }
+  animateFleet(t);
   R.render(world, cam);
 }
 onresize = () => {
@@ -1522,6 +1537,9 @@ function renderer(flat = false) {
         });
       }
       scene.traverseVisible((o) => {
+        if (o.isGroup && o.userData.blenderRoot)
+          paintModel(o, camera, W, H, f, drawList, ctx);
+        if (o.userData.fromBlender) return;
         if (!o.isMesh || o.isSky || o === world.userData.sky) return;
         if (o.isInstancedMesh) {
           for (let i = 0; i < o.count; i++) {

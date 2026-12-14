@@ -25,6 +25,11 @@ http
         "index.html",
         "sim.js",
         "view.js",
+        "loader.js",
+        "fleet.js",
+        ...["arava", "moto", "pikap", "salim"].map(
+          (k) => "models/" + k + ".glb",
+        ),
         "rounded.js",
         "extra.js",
         "sky.js",
@@ -40,9 +45,13 @@ http
     ) {
       res.setHeader(
         "Content-Type",
-        { html: "text/html", js: "text/javascript", css: "text/css" }[
-          path.split(".").pop()
-        ] + "; charset=utf-8",
+        {
+          glb: "model/gltf-binary",
+          html: "text/html",
+          js: "text/javascript",
+          css: "text/css",
+        }[path.split(".").pop()] +
+          (path.endsWith(".glb") ? "" : "; charset=utf-8"),
       );
       return fs.createReadStream(__dirname + "/" + path).pipe(res);
     }

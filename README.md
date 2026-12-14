@@ -1,10 +1,12 @@
-# Stroy Simulator 0.6
+# Stroy Simulator 0.7
 
-Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. 3D sahna Three.js yordamida kodda quriladi. WebGL bo‘lmasa, yengil Canvas rejimi ishga tushadi.
+Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
+
+![Blender modellari](Stroy-3D.jpg)
 
 ## Ishga tushirish
 
-- Yakka yoki bitta klaviaturada o‘ynash uchun index.html faylini oching.
+- Yangi modellarni yuklash uchun yakka o‘yinda ham npm start orqali kiring. index.html bevosita ochilsa, brauzer GLB fayllarini bloklashi mumkin.
 - Onlayn jamoa uchun Node.js 24 bilan npm start buyrug‘ini bajaring. Qo‘shimcha paketlar kerak emas. Kompyuterda http://localhost:3000, bir xil Wi-Fi tarmog‘idagi boshqa qurilmada kompyuterning mahalliy IP manzili va 3000-port orqali kiring.
 - Har kim alohida brauzerda Jamoa oynasini ochadi. Do‘stingizning sakkiz belgili ID sini kiriting va Taklif qilish tugmasini bosing. Siz Xonaga kirish, do‘stingiz Qabul qilish tugmasini bosadi. Boshqa o‘yinchi chaqirish uchun o‘yin ichida + ID ni tanlang. Taklif 60 soniya amal qiladi. ID brauzer seansiga tegishli. O‘yin ID si saytga kirish ruxsatini bermaydi.
 - Seanslar vaqtinchalik. 20 soniya aloqasiz qolgan o‘yinchi chiqariladi. Mahalliy server qayta boshlansa xonalar yopiladi.
