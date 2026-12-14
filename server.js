@@ -27,7 +27,9 @@ http
         "view.js",
         "loader.js",
         "fleet.js",
-        ...["arava", "moto", "pikap", "salim", "glove"].map(
+        "studio.js",
+        "headset.js",
+        ...["arava", "moto", "pikap", "salim", "glove", "fan", "flowers"].map(
           (k) => "models/" + k + ".glb",
         ),
         "rounded.js",

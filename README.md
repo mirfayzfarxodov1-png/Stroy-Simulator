@@ -1,4 +1,4 @@
-# Stroy Simulator 0.8
+# Stroy Simulator 0.9
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
 
@@ -75,3 +75,18 @@ npm install --prefix art --no-save @gltf-transform/core@4.5.1 @gltf-transform/fu
 blender -b --python-exit-code 1 -P art/studio.py
 node art/opt.mjs
 ```
+
+## 0.9 · Do‘kon va VR sinovi
+
+![Salim, ventilyator va gullar Blenderda](Shopfront.jpg)
+
+Yangi modellar uchun loyiha ildizida `blender -b --python-exit-code 1 -P art/shopfront.py` buyrug‘ini bajaring. WebGL rejimida oynalar, yog‘och, nam asfalt va shamolda hilpiraydigan bayroqchalar bor. Three.js r160 RoomEnvironment uchun THREE-LICENSE.txt fayliga qarang. WebGL ishlamasa, brauzer chetlari silliqlangan Canvas rejimiga o‘tadi.
+
+### VR beta
+
+- WebXR va WebGL ishlaydigan VR brauzerida o‘yinni HTTPS orqali alohida oynada oching. Ikki kontroller va pol balandligi sozlangan local-floor rejimi kerak.
+- Bosh menyuda «VR» yoki smenada «☰ → VR ko‘zoynak»ni bosing va «VR’ga kirish»ni tanlang.
+- Chap stik yurishga, o‘ng stik yon tomonga 30° burilishga va yuqori yoki pastga amal tanlashga xizmat qiladi. Chap trigger menyuni ochadi yoki yopadi. O‘ng trigger tanlangan amalni bajaradi.
+- VR’da kamera ko‘zoynak holatini kuzatadi. Avtomatik tebranish, kassa tomon siljish va transportni orqadan kuzatish o‘chadi. Kassa kompyuterida nom avtomatik to‘ldiriladi. Barkod va saqlashni o‘yinchi tasdiqlaydi. Ism va jamoa taklifini VR’ga kirishdan oldin sozlang.
+- Kontrollerlar asosiy amallar uchun moslangan. VR ichida chat klaviaturasi va kuzatuv kamerasi tasvirini ko‘rish hali qo‘llanmaydi. Oddiy rejimga qaytish uchun chap trigger menyusidan «VR’dan chiqish»ni tanlang.
+- `node vr-test.cjs` orqali sessiya va boshqaruvni simulyatsiyada tekshirish mumkin. Haqiqiy ko‘zoynak va telefonda sinov hali zarur.

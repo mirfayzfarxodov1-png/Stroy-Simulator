@@ -295,7 +295,7 @@ function createWeatherFX() {
   const lavaMap = mineral(256, "lava");
   const stoneMap = mineral(128, "stone");
   if (R.isWebGLRenderer) {
-    const asphalt = mineral(128, "street");
+    const asphalt = mats.get(0x495467)?.map || mineral(128, "street");
     const roadMat = mats.get(0x495467);
     if (roadMat) {
       roadMat.map = asphalt;

@@ -366,7 +366,7 @@ function shopView(p, a, t, dt) {
       terminal(a);
   }
   seat += ((office ? 1 : 0) - seat) * Math.min(1, dt * 8);
-  if (seat > 0.002) {
+  if (!vr.active && seat > 0.002) {
     cam.position.lerp(new T.Vector3(-2.94, 1.52, -2.86), seat);
     cam.quaternion.slerp(
       new T.Quaternion().setFromEuler(new T.Euler(-0.15, 0, 0)),
@@ -453,4 +453,5 @@ function shopView(p, a, t, dt) {
   roadEvent(p, t);
   surveillance(p, t);
 }
-frame(0);
+if (R.isWebGLRenderer) R.setAnimationLoop(frame);
+else frame(0);

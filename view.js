@@ -50,11 +50,11 @@ const navy = 0x202f4c,
   green = 0x139878,
   skin = 0xffa56a,
   colors = [blue, red, green, 0x903ece];
-const soft = new RoundedBoxGeometry(1, 1, 1, 1, 0.09);
+const soft = new RoundedBoxGeometry(1, 1, 1, 2, 0.105);
 const cube = new T.BoxGeometry(),
-  ball = new T.SphereGeometry(0.5, 12, 9),
-  leaf = new T.DodecahedronGeometry(0.55),
-  cyl = new T.CylinderGeometry(0.5, 0.5, 1, 16),
+  ball = new T.SphereGeometry(0.5, 24, 16),
+  leaf = new T.DodecahedronGeometry(0.55, 2),
+  cyl = new T.CylinderGeometry(0.5, 0.5, 1, 28),
   mats = new Map();
 function obj(p, o, x, y, z) {
   p.add(o);
@@ -74,7 +74,28 @@ function box(p, c, x, y, z, w, h, d, g = cube) {
     Math.max(w, h, d) < 1.8
   )
     g = soft;
-  if (!mats.has(c)) mats.set(c, new T.MeshLambertMaterial({ color: c }));
+  if (!mats.has(c)) {
+    const glossy = [
+      wood,
+      0x495467,
+      0x50bcd3,
+      0x458dbb,
+      0xf6c179,
+      0xcac6b9,
+      navy,
+      0xffebc5,
+    ];
+    mats.set(
+      c,
+      R.isWebGLRenderer && glossy.includes(c)
+        ? new T.MeshStandardMaterial({
+            color: c,
+            roughness: 0.65,
+            metalness: c === navy ? 0.21 : 0,
+          })
+        : new T.MeshLambertMaterial({ color: c }),
+    );
+  }
   let o = obj(p, new T.Mesh(g, mats.get(c)), x, y, z);
   o.scale.set(w, h, d);
   if (R.isWebGLRenderer) {
@@ -777,7 +798,7 @@ function help() {
 function exitMenu() {
   modal(
     "Menyu",
-    '<button onclick="shiftMenu()">Smena daftari</button><button onclick="mixerPanel()">Ovoz sozlamalari</button><button onclick="storyInfo()">Kinoteatr hikoyasi</button><button onclick="help()">Boshqaruv</button><button onclick="profile()">Profil</button><p>Chiqsangiz, mahalliy o‘yin saqlanmaydi.</p><button onclick="home()">Bosh menyu</button>',
+    '<button onclick="vrHelp()">VR ko‘zoynak</button><button onclick="shiftMenu()">Smena daftari</button><button onclick="mixerPanel()">Ovoz sozlamalari</button><button onclick="storyInfo()">Kinoteatr hikoyasi</button><button onclick="help()">Boshqaruv</button><button onclick="profile()">Profil</button><p>Chiqsangiz, mahalliy o‘yin saqlanmaydi.</p><button onclick="home()">Bosh menyu</button>',
   );
 }
 function chat() {
@@ -788,6 +809,7 @@ function chat() {
   $("msg").focus();
 }
 function home() {
+  if (vr.active) vr.end();
   epoch++;
   s = null;
   mixLevel();
@@ -918,6 +940,7 @@ canvas.onpointermove = (e) => {
 };
 canvas.onlostpointercapture = () => (drag = null);
 function input(i) {
+  if (vr.active && i === me) return vr.input();
   if (panel.open) return [0, 0];
   let b = binds[code ? 0 : i],
     k = (j) => keys[b[j]] || 0,
@@ -1262,21 +1285,50 @@ function draw(t, dt) {
       if (!q) return;
       let walk = Math.hypot(q.x - o.position.x, q.z - o.position.z) > 0.005,
         dance = q.dance > s.t;
+      const age = 3.5 + s.t - q.dance,
+        beat = age * 8.4;
+      const weight = dance
+        ? Math.max(0, Math.min(1, age * 4, (q.dance - s.t) * 4))
+        : 0;
+      const step = (o.stride = T.MathUtils.damp(
+        o.stride ?? 0,
+        walk ? 1 : 0,
+        12,
+        dt,
+      ));
+      const phase = (o.phase = (o.phase ?? 0) + dt * 11 * step);
       o.position.set(
         code ? o.position.x + (q.x - o.position.x) * Math.min(1, dt * 17) : q.x,
-        dance ? 0.45 * Math.abs(Math.sin(t * 8)) : 0.04,
+        0.015 +
+          0.034 * step * Math.abs(Math.sin(phase)) +
+          0.17 * weight * Math.sin(beat) ** 2,
         code ? o.position.z + (q.z - o.position.z) * Math.min(1, dt * 17) : q.z,
       );
-      o.body.rotation.y = dance ? t * 10 : q.face;
-      o.body.rotation.z = dance ? 0.3 * Math.cos(t * 8) : 0;
+      const spin = T.MathUtils.smoothstep(age, 1.22, 2.37);
+      o.body.rotation.y =
+        q.face +
+        (dance ? 2 * Math.PI * spin : 0) +
+        weight * 0.31 * Math.sin(beat) +
+        0.05 * step * Math.cos(phase);
+      o.body.rotation.z =
+        weight * 0.22 * Math.cos(beat) + 0.032 * step * Math.sin(phase);
       o.limbs.forEach((l, j) => {
         l.rotation.x =
           j % 2 && Sim.held(s, i)
             ? -1.35
-            : walk
-              ? 0.61 * Math.sin(t * 13) * (j == 0 || j == 3 ? 1 : -1)
-              : 0;
-        l.rotation.z = dance && j % 2 ? (j == 1 ? -2 : 2) : 0;
+            : 0.58 * step * Math.sin(phase) * (j === 0 || j === 3 ? 1 : -1);
+        const sign = j < 2 ? -1 : 1;
+        l.rotation.x +=
+          weight *
+          (j % 2
+            ? -0.75 + 0.58 * sign * Math.sin(beat)
+            : sign * 0.49 * Math.cos(beat));
+        l.rotation.z =
+          weight *
+          sign *
+          (j % 2
+            ? 1.61 + 0.77 * sign * Math.cos(beat)
+            : 0.19 + 0.13 * Math.sin(beat));
       });
       poseOther(o, q, t);
       if (q.seated) {
@@ -1341,7 +1393,7 @@ function draw(t, dt) {
     shiftView(p, a, t, dt);
     shopView(p, a, t, dt);
     animateGloves(p, a, t, dt);
-    vehicleCamera(a);
+    if (!vr.active) vehicleCamera(a);
     atmosphere(p, a, t, dt);
     storm.visible =
       s.hazard?.kind !== 3 && (s.weather == 3 || jobOf(a)?.kind === 1);
@@ -1368,20 +1420,24 @@ function draw(t, dt) {
     sun.position.copy(sun.target.position).add(new T.Vector3(-13, 22, 10));
   }
   animateFleet(t);
-  R.render(world, cam);
+  streetLife(t, dt);
+  if (vr.active && s) vr.render();
+  else R.render(world, cam);
 }
 onresize = () => {
+  if (R.xr?.isPresenting) return;
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
-  R.setPixelRatio(Math.min(1.25, devicePixelRatio));
+  R.setPixelRatio(Math.min(innerWidth > 1400 ? 1.25 : 1.65, devicePixelRatio));
   R.setSize(innerWidth, innerHeight);
 };
 onresize();
 function frame(ms) {
   let t = ms / 1000;
+  if (vr.active) vr.poll();
   draw(t, Math.min(0.1, t - last));
   last = t;
-  requestAnimationFrame(frame);
+  if (!R.isWebGLRenderer) requestAnimationFrame(frame);
 }
 
 function renderer(flat = false) {
@@ -1452,10 +1508,22 @@ function renderer(flat = false) {
           drawList.push([
             floor ? 55 : d - z * 0.3,
             () => {
-              ctx.fillStyle =
-                o.material === shadow ? "#27204444" : color.getStyle();
+              ctx.fillStyle = softFill(ctx, o, x, y, rx, ry, color);
               ctx.beginPath();
-              ctx.ellipse(x, y, rx, ry, 0, 0, 6.29);
+              if (o.geometry.type === "ConeGeometry") {
+                ctx.moveTo(x, y - ry);
+                ctx.lineTo(x + rx, y + ry * 0.85);
+                ctx.ellipse(x, y + ry * 0.85, rx, ry * 0.13, 0, 0, Math.PI);
+                ctx.closePath();
+              } else if (o.geometry === cyl && h > w * 0.65) {
+                ctx.roundRect(
+                  x - rx,
+                  y - ry,
+                  rx * 2,
+                  ry * 2,
+                  Math.min(rx * 0.32, ry * 0.24),
+                );
+              } else ctx.ellipse(x, y, rx, ry, 0, 0, 6.29);
               ctx.fill();
             },
           ]);

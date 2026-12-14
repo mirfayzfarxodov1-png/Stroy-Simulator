@@ -11,12 +11,11 @@ function installModel(parent, src, key, tint) {
     if (!o.isMesh) return;
     o.userData.fromBlender = true;
     // The software renderer indexes tightly packed XYZ triples.
-    if (!R.isWebGLRenderer)
-      for (const name of ["position", "normal"]) {
-        const attr = o.geometry.attributes[name];
-        if (attr.isInterleavedBufferAttribute)
-          o.geometry.setAttribute(name, attr.clone());
-      }
+    for (const name of ["position", "normal"]) {
+      const attr = o.geometry.attributes[name];
+      if (attr.isInterleavedBufferAttribute)
+        o.geometry.setAttribute(name, attr.clone());
+    }
     o.castShadow = o.receiveShadow = true;
     if (tint && tint[o.material.name]) {
       o.material = o.material.clone();
@@ -51,7 +50,15 @@ function installModel(parent, src, key, tint) {
     wheels: model.children.filter((o) => o.name.startsWith("Wheel")),
   });
 }
-const modelFiles = ["salim", "arava", "moto", "pikap", "glove"];
+const modelFiles = [
+  "salim",
+  "arava",
+  "moto",
+  "pikap",
+  "glove",
+  "flowers",
+  "fan",
+];
 const glbLoader = new GLTFLibrary();
 const loadedModels = new Map();
 const assetTasks = modelFiles.map(async (key) => {
@@ -60,7 +67,9 @@ const assetTasks = modelFiles.map(async (key) => {
       "models/" + key + ".glb",
     );
     loadedModels.set(key, scene);
-    if (key === "salim") {
+    if (key === "fan" || key === "flowers") {
+      installDecor(key, scene);
+    } else if (key === "salim") {
       installModel(guide, scene, key);
       for (const o of [...avatars, ...vendors, customer])
         installModel(o, scene, key, o.outfit);
@@ -90,7 +99,7 @@ const assetTasks = modelFiles.map(async (key) => {
 function animateFleet(t) {
   for (const [parent, state] of importedModels) {
     if (!parent.visible || !parent.parent.visible) continue;
-    if (state.key === "glove") continue;
+    if (["glove", "fan", "flowers"].includes(state.key)) continue;
     if (state.key === "salim") {
       if (vendors.includes(parent)) {
         const close =
@@ -108,6 +117,14 @@ function animateFleet(t) {
       state.nodes.Head.rotation.y =
         0.1 * Math.sin(1.86 * t + parent.position.x);
       state.nodes.Head.rotation.x = 0.046 * Math.cos(2.2 * t);
+      if (parent === guide && s.ps[me]) {
+        const p = s.ps[me];
+        state.nodes.Head.rotation.x += Math.atan2(
+          0.12,
+          Math.max(0.5, Sim.dist(p, parent.position)),
+        );
+        state.nodes.ArmR.rotation.x = -0.21 + 0.09 * Math.cos(2 * t);
+      }
       if (parent === guide)
         state.nodes.ArmL.rotation.z =
           s.ps[me]?.lessonEnd > s.t
@@ -124,6 +141,10 @@ function animateFleet(t) {
       for (const w of state.wheels)
         w.rotation.x +=
           (delta * (dir || 1)) / (state.key === "arava" ? 0.306 : 0.41);
+      state.travel = (state.travel ?? 0) + delta;
+      const rolling = Math.min(1, delta * 24);
+      state.model.position.y = 0.013 * rolling * Math.sin(state.travel * 6.2);
+      state.model.rotation.z = 0.012 * rolling * Math.sin(state.travel * 4.8);
       prev.copy(parent.position);
     }
   }
@@ -160,33 +181,60 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
     : (f * 3) / Math.max(0.25, depth - 2);
   if (cx + radius < 0 || cx - radius > W || cy + radius < 0 || cy - radius > H)
     return;
-  const x0 = Math.max(0, Math.floor(cx - radius)),
-    y0 = Math.max(0, Math.floor(cy - radius)),
-    x1 = Math.min(W, Math.ceil(cx + radius)),
-    y1 = Math.min(H, Math.ceil(cy + radius));
-  const scale = Math.min(1, 580 / Math.max(1, x1 - x0, y1 - y0));
+  // Project per-part bounds before allocating a supersampled tile, not a full screen per actor.
+  let x0 = W,
+    y0 = H,
+    x1 = 0,
+    y1 = 0;
+  const bounds = new T.Box3();
+  root.traverseVisible((mesh) => {
+    if (!mesh.isMesh) return;
+    const g = mesh.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    m.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld);
+    bounds.copy(g.boundingBox).applyMatrix4(m);
+    const lo = bounds.min,
+      hi = bounds.max;
+    if (lo.z >= -0.09) return;
+    const near = f / Math.max(0.09, -hi.z),
+      far = f / -lo.z;
+    x0 = Math.min(x0, W / 2 + lo.x * (lo.x < 0 ? near : far));
+    x1 = Math.max(x1, W / 2 + hi.x * (hi.x > 0 ? near : far));
+    y0 = Math.min(y0, H / 2 - hi.y * (hi.y > 0 ? near : far));
+    y1 = Math.max(y1, H / 2 - lo.y * (lo.y < 0 ? near : far));
+  });
+  x0 = Math.max(0, Math.floor(x0) - 2);
+  y0 = Math.max(0, Math.floor(y0) - 2);
+  x1 = Math.min(W, Math.ceil(x1) + 2);
+  y1 = Math.min(H, Math.ceil(y1) + 2);
+  const limit = W < 700 ? 640 : 960;
+  const scale = Math.min(
+    depth < 15 ? 1.7 : 1,
+    (limit - 2) / Math.max(1, x1 - x0, y1 - y0),
+  );
   const w = Math.ceil((x1 - x0) * scale),
     h = Math.ceil((y1 - y0) * scale);
   if (w < 1 || h < 1) return;
   let data = spriteCache.get(root);
-  if (!data) {
+  if (!data || data.size < w || data.size < h) {
+    const size = Math.ceil(Math.max(w, h) / 128) * 128;
     let canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 584;
+    canvas.width = canvas.height = size;
     let pen = canvas.getContext("2d");
     data = {
       canvas,
       pen,
-      frame: pen.createImageData(584, 584),
-      z: new Float32Array(584 * 584),
+      size,
+      frame: pen.createImageData(size, size),
+      z: new Float32Array(size * size),
     };
     spriteCache.set(root, data);
   }
-  const { canvas, pen, frame, z } = data;
+  const { canvas, pen, frame, z, size } = data;
   const pix = frame.data;
-  pix.fill(0, 0, h * 584 * 4);
-  z.fill(0, 0, h * 584);
-  const norm = new T.Vector3(),
-    sunDir = new T.Vector3(-0.5, 0.8, 0.45).normalize();
+  pix.fill(0, 0, h * size * 4);
+  z.fill(0, 0, h * size);
+  const sunDir = new T.Vector3(-0.5, 0.8, 0.45).normalize();
   root.traverseVisible((mesh) => {
     if (!mesh.isMesh) return;
     const g = mesh.geometry,
@@ -194,12 +242,18 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
       P = g.attributes.position.array,
       N = g.attributes.normal.array;
     const V = (g.userData.projected ??= new Float32Array(P.length));
+    const lighting = (g.userData.lighting ??= new Float32Array(P.length / 3));
+    const ls = sunDir
+      .clone()
+      .transformDirection(new T.Matrix4().copy(mesh.matrixWorld).invert());
     const mirrored = mesh.matrixWorld.determinant() < 0;
     const q = m.multiplyMatrices(
       camera.matrixWorldInverse,
       mesh.matrixWorld,
     ).elements;
     for (let j = 0; j < P.length; j += 3) {
+      lighting[j / 3] =
+        0.79 + 0.31 * (ls.x * N[j] + ls.y * N[j + 1] + ls.z * N[j + 2]);
       const x = P[j],
         y = P[j + 1],
         zz = P[j + 2],
@@ -231,30 +285,26 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
       const start = Math.max(0, Math.ceil(Math.min(ay, by, cy))),
         stop = Math.min(h - 1, Math.floor(Math.max(ay, by, cy)));
       if (hi < lo || stop < start) continue;
-      norm
-        .set(
-          N[a] + N[b] + N[l],
-          N[a + 1] + N[b + 1] + N[l + 1],
-          N[a + 2] + N[b + 2] + N[l + 2],
-        )
-        .transformDirection(mesh.matrixWorld);
-      const light = (0.81 + 0.28 * sunDir.dot(norm)) * 255;
-      const red = c.r * light,
-        green = c.g * light,
-        blue = c.b * light;
+      const la = lighting[a / 3],
+        lu = lighting[b / 3] - la,
+        lv = lighting[l / 3] - la;
+      const red = c.r * 255,
+        green = c.g * 255,
+        blue = c.b * 255;
       for (let y = start; y <= stop; y++)
         for (let x = lo; x <= hi; x++) {
           const u = ((x - ax) * (cy - ay) - (y - ay) * (cx - ax)) / area;
           const v = ((y - ay) * (bx - ax) - (x - ax) * (by - ay)) / area;
           if (u < 0 || v < 0 || u + v > 1) continue;
-          const ix = y * 584 + x,
+          const ix = y * size + x,
             d = V[a + 2] * (1 - u - v) + V[b + 2] * u + V[l + 2] * v;
           if (z[ix] >= d) continue;
           z[ix] = d;
           let k = ix * 4;
-          pix[k] = red;
-          pix[k + 1] = green;
-          pix[k + 2] = blue;
+          const shade = la + lu * u + lv * v;
+          pix[k] = red * shade;
+          pix[k + 1] = green * shade;
+          pix[k + 2] = blue * shade;
           pix[k + 3] = 255;
         }
     }
@@ -426,6 +476,9 @@ function animateFace(parent, n, t) {
       ? sign * 0.39
       : sign * 0.045 * Math.cos(clock * 2);
     n["Elbow" + side].rotation.x = -0.12 - 0.064 * Math.sin(clock * 3);
+    if (q?.dance > s?.t)
+      n["Elbow" + side].rotation.x =
+        -0.82 + 0.5 * Math.sin((s.t - q.dance) * 9 + sign);
     if (
       em &&
       side === "R" &&

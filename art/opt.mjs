@@ -2,7 +2,7 @@ import { NodeIO } from "@gltf-transform/core";
 import { dedup, weld, prune, resample } from "@gltf-transform/functions";
 const io = new NodeIO();
 for (const name of ["glove", "salim"]) {
-  const path = "game/models/" + name + ".glb",
+  const path = "models/" + name + ".glb",
     doc = await io.read(path);
   const clips = doc.getRoot().listAnimations();
   if (clips.length) {
