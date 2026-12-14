@@ -1,4 +1,4 @@
-# Stroy Simulator 0.10
+# Stroy Simulator 0.11
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
 
@@ -28,7 +28,7 @@ Sinov uchun npm test, server ishlab turganda esa boshqa terminalda node test.js 
 
 ## Ustalar ko‘chasi
 
-Bo‘rondan keyin kinoteatrni ochishga yordam bering. To‘rtta buyurtma kerak. Menyudan Kinoteatr hikoyasini tanlang. Kerakli tovar sotilganda jamoa keyingi bo‘limga o‘tadi. 50 soniya ichida kassaga topshirilgan yuk uchun qo‘shimcha $25 beriladi. G imolarni ochadi, B o‘rta barmoq, V so‘kish, H savdogarga zarba. Politsiya o‘yin vaqti bo‘yicha 10 soniyadan keyin quvishni boshlaydi.
+Bo‘rondan keyin kinoteatrni ochishga yordam bering. To‘rtta buyurtma kerak. Menyudan Kinoteatr hikoyasini tanlang. Kerakli tovar sotilganda jamoa keyingi bo‘limga o‘tadi. Masofaga qarab belgilangan muddat ichida kassaga topshirilgan yuk uchun qo‘shimcha $25 beriladi. G imolarni ochadi, B o‘rta barmoq, V so‘kish, H savdogarga zarba. Politsiya o‘yin vaqti bo‘yicha 10 soniyadan keyin quvishni boshlaydi.
 
 Ismni profil orqali kiriting. Musiqa birinchi bosishdan keyin boshlanadi. Three.js r160 kutubxonasining Sky va RoundedBoxGeometry qo‘shimchalari moslashtirilgan.
 
@@ -44,7 +44,7 @@ Kassa yonidagi xaridlar orqali mototsikl ($350) yoki pikap ($700) oling. R bilan
 
 ## Uzoq qatnov va kuzatuv
 
-210 metrlik yo‘lda arava yoki unga ulangan transport bilan yurganda tasodifiy xavflar paydo bo‘ladi. Lava ustida aravani sariq chiziqlar orasida tuting, tosh yo‘ldan chiqishini kuting va suv oqimiga qarshi boshqaring. Eng uzoq rasta 200 metrda. Izolenta, bolt, ruletka va rozetka ham sotiladi.
+791 metrlik yo‘lda arava yoki unga ulangan transport bilan yurganda tasodifiy xavflar paydo bo‘ladi. Lava ustida aravani sariq chiziqlar orasida tuting, tosh yo‘ldan chiqishini kuting va suv oqimiga qarshi boshqaring. Eng uzoq rasta 200 metrda. Izolenta, bolt, ruletka va rozetka ham sotiladi.
 
 Kassadagi «Xaridlar» bo‘limida zalni $550 ga kengaytiring. Ikkita kuzatuv kamerasi $110, televizor $160 turadi. Ikkalasi o‘rnatilgach kassada «Kameralarni ko‘rish» orqali rakursni almashtirish mumkin. Tovarni olib qochayotgan xaridorni uning yonida yoki kuzatuv ekranidan to‘xtating. Aks holda tovar yo‘qoladi. Kameralar faqat o‘yin sahnasini ko‘rsatadi.
 
@@ -108,3 +108,10 @@ node art/rig.mjs
 blender -b --python-exit-code 1 -P art/equipment.py
 blender -b --python-exit-code 1 -P art/paint.py
 ```
+
+## 0.11 · Ish stoli va yangi mahalla
+
+- Kassa oldida E ni bosing yoki 3D monitordagi ilovani tanlang. Prixodda tovarni kiriting va yorliqni chop etib yopishtiring. Mijoz tovar bilan peshtaxtaga kelgach Kassani oching, skanerlang va chekni bering. Naqd pulni olib, tortmani ochib pulni joylang.
+- M xaritasida 18 ta savdo nuqtasi, uy, transport va jamoa ko‘rinadi. Manzil ustiga bosing, so‘ng masofa ko‘rsatilgan tugma bilan tasdiqlang.
+- Ta’qib 20 soniya davom etadi. Patrul 1,8 soniya yoningizda qolsa jarima yoziladi. Ulgurmasa jarima bekor bo‘ladi.
+- Ko‘cha musiqasi va qarsak namunasi art/score.py orqali FluidSynth, TimGM6mb va FFmpeg yordamida tayyorlandi. Kompyuter modelini Blender 4.3 da loyiha ildizidan blender -b -P art/desktop.py bilan qayta yarating.

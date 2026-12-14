@@ -68,7 +68,9 @@ function foley(name, volume = 1, pan = 0, loop = false, rate = 1) {
 }
 function level(name, value, pan = 0, tau = 0.24) {
   value *=
-    name === "market" || name === "rush" ? volumes.tune : volumes.effects;
+    name === "street" || name === "market" || name === "rush"
+      ? volumes.tune
+      : volumes.effects;
   if (!clips[name] || (!value && !channels[name])) return;
   let track = (channels[name] ??= foley(name, 0, pan, true));
   if (
@@ -112,7 +114,10 @@ function mixWorld(p, a, h, d) {
     risk = h ? near : 0;
   const siren = !!p.police?.started;
   const danger = siren ? 1 : Math.min(1, risk * 1.7);
-  level("market", (0.24 + (p.dance > s.t ? 0.16 : 0)) * (1 - danger));
+  const roadMix = a?.model || p.dance > s.t || Math.floor(s.t / 48) % 2 === 0;
+  level("market", roadMix ? 0 : 0.24 * (1 - danger));
+  level("street", roadMix ? 0.48 * (1 - danger) : 0);
+  clapSounds(p);
   level("rush", 0.32 * danger);
   level("shop", s.open && p.z < 2 ? 0.115 : 0);
   level("fire", h?.kind === 0 ? 0.7 * risk : 0, pan);
@@ -132,10 +137,11 @@ function mixWorld(p, a, h, d) {
   );
   level("rumble", h?.kind === 1 ? 0.53 * risk : 0, pan);
   level("siren", siren ? 0.43 : 0, 0, 0.08);
-  if (h && lastHazard !== h.at) {
+  if (h && d < 19 && lastHazard !== h.at) {
     lastHazard = h.at;
     lastRock = -1;
-    if (h.kind < 2) foley("crash", risk * 0.97, pan, false, 0.85);
+    if (h.kind < 2)
+      foley("crash", Math.max(0.52, risk) * 0.97, pan, false, 0.85);
   }
   if (!h) lastHazard = null;
   if (h?.kind === 1) {

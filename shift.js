@@ -197,6 +197,7 @@ function serviceButtons(p, a, add) {
   if (a?.model && (s.tow === a.model || (!s.tow && Sim.dist(a, s.cart) < 4)))
     add("hitch", s.tow ? "Aravani ajratish" : "Aravani ulash");
   if (a) return false;
+  if (desk && c?.carrier !== me) add("pc", "Kompyuter");
   if (s.tv && s.cameras && desk) add("monitor", "Kameralarni ko‘rish");
   if (
     c?.stage.startsWith("steal") &&
@@ -219,6 +220,7 @@ function serviceButtons(p, a, add) {
     });
   }
   if (desk && c?.item && c.stage !== "toTill") {
+    if (["scan", "ring"].includes(c.stage)) return true;
     add(
       c.stage === "scan"
         ? "scan:" + c.item.bar
@@ -253,7 +255,7 @@ function shiftMenu() {
   let r = s.report;
   modal(
     r ? "Kunlik hisobot" : "Smena daftari",
-    '<div id=ledger></div><button onclick="goal=11;panel.close()">Uy maydoniga yo‘l</button><button onclick="goal=9;panel.close()">Do‘konga yo‘l</button>',
+    '<div id=ledger></div><button onclick="goal=-3;panel.close()">Uy maydoniga yo‘l</button><button onclick="goal=-1;panel.close()">Do‘konga yo‘l</button>',
   );
   let rows = [
     "Kun " + s.day + "   /   " + (s.night ? "Tun" : "Kunduz"),

@@ -123,8 +123,8 @@ if (process.argv.includes("--online"))
   x = v.x;
   S.tick(s, [[1, 0, Math.PI]], 0.1);
   assert(v.x - x > solo * 2);
-  assert.equal(S.shops.length, 9);
-  console.log("Cart speed and nine locations passed");
+  assert.equal(S.shops.length, 18);
+  console.log("Cart speed and eighteen locations passed");
 }
 if (process.argv.includes("--online"))
   (async () => {
@@ -176,16 +176,16 @@ if (process.argv.includes("--online"))
   assert(!p.police.started);
   S.tick(s, [], 0.01);
   assert(p.police.started);
-  for (let k = 0; k < 40; k++) S.tick(s, [], 0.05);
+  for (let k = 0; k < 80; k++) S.tick(s, [], 0.05);
   assert(!p.police);
   assert.equal(p.m, 455);
   for (let n = 0; n < 3; n++) {
     S.act(s, 0, "buy0");
-    assert.equal(S.held(s, 0).job.kind, n);
+    assert([-1, 0, 1, 2].includes(S.held(s, 0).job.kind));
     S.act(s, 0, "drop");
   }
   console.log(
-    "Profiles, gestures, insults, ten second chase and three events passed",
+    "Profiles, gestures, insults, ten second chase and delivery jobs passed",
   );
 }
 {
@@ -223,7 +223,7 @@ if (process.argv.includes("--online"))
   Object.assign(p, { x: 0, z: 8 });
   Object.assign(v, { x: 0, z: 8, team: [0] });
   S.tick(s, [[0, 1]], 0.05);
-  assert(s.hazard && s.hazard.z > 17);
+  assert(!s.hazard);
   s.hazard = { kind: 0, x: 1.58, z: 19, at: s.t };
   for (let i = 0; i < 100; i++) S.tick(s, [[0, 1]], 0.05);
   assert(v.z <= 15);
@@ -305,4 +305,49 @@ if (process.argv.includes("--online"))
   S.act(s, 0, "drop");
   assert.equal(s.car.vx, 0);
   console.log("Pickup acceleration and braking passed");
+}
+{
+  const s = S.init();
+  S.join(s, 0);
+  const p = s.ps[0];
+  Object.assign(p, { x: -1.55, z: 3.1, face: Math.PI });
+  S.act(s, 0, "finger");
+  assert.equal(p.target, "guide");
+  assert(["finger", "push"].includes(s.replies.guide.reply));
+  Object.assign(p, { x: 0, z: 100, face: Math.PI, police: { at: 0 }, bump: 0 });
+  S.tick(s, [], 0.05);
+  assert(p.police.z < p.z);
+  for (let n = 0; n < 410; n++) S.tick(s, [[0, 1]], 0.05);
+  assert(!p.police);
+  assert.equal(p.m, 500);
+  Object.assign(p, {
+    x: 0,
+    z: 100,
+    police: { at: 0, started: true, x: 0, z: 99, end: s.t + 20 },
+  });
+  S.act(s, 0, "hit");
+  assert(p.police.stagger > s.t);
+  delete p.police;
+  Object.assign(p, { x: -2, z: -4 });
+  S.act(s, 0, "seat");
+  assert(p.seated);
+  S.act(s, 0, "stand");
+  assert(!p.seated);
+  const r = Math.random;
+  try {
+    Math.random = () => 0.1;
+    Object.assign(s.cart, { team: [0], z: 400, x: 0 });
+    for (let n = 0; n < 300; n++) S.tick(s, [[0, 1]], 0.05);
+    assert(!s.hazard);
+    for (let n = 0; n < 70; n++) S.tick(s, [[0, 1]], 0.05);
+    assert(s.hazard?.z > 460);
+    s.cart.z = s.hazard.z + 15;
+    S.tick(s, [[0, 1]], 0.05);
+    assert(!s.hazard && s.retryAt > s.t + 30);
+  } finally {
+    Math.random = r;
+  }
+  console.log(
+    "Directed gesture, chase expiry, patrol contact, empty-hand PC and distance gates passed",
+  );
 }

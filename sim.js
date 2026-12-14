@@ -68,6 +68,20 @@ const Sim = (() => {
     [8, 94, "Kafel"],
     [-8, 94, "Ranglar"],
   ];
+  for (const [x, z, name, stock] of [
+    [-8, 263, "Mis", [7, 12]],
+    [8, 328, "Yoritish", [5, 11]],
+    [-8, 390, "Yog‘och", [2, 9]],
+    [8, 457, "Ulgurji", [6, 10, 13]],
+    [-8, 519, "Granit", [4, 8]],
+    [8, 584, "Metall", [3, 12]],
+    [-8, 650, "Lak", [0, 10]],
+    [8, 714, "Beton", [1, 8]],
+    [-8, 779, "Depo", [5, 6, 13]],
+  ]) {
+    shops.push([x, z, name]);
+    inventory.push(stock);
+  }
   function init() {
     return {
       t: 0,
@@ -124,7 +138,7 @@ const Sim = (() => {
     let a = held(s, i);
     if (a) {
       a.team = a.team.filter((j) => j !== i);
-      if (a.model) a.vx = a.vz = a.kph = 0;
+      if (a.model) a.steer = a.vx = a.vz = a.kph = 0;
     }
   }
   function market(p) {
@@ -316,12 +330,16 @@ const Sim = (() => {
         return tell("Avval tovarni topshiring");
     }
     if (!desk || a) return false;
-    if (k === "scan:" + c.item?.bar && c.stage === "scan") {
+    if (c.item?.bar && k === "scan:" + c.item.bar && c.stage === "scan") {
       c.stage = "ring";
       return tell(goods[c.want][0] + " • $" + c.price);
     }
     if (k === "ring" && c.stage === "ring") {
       c.stage = "pay";
+      c.issued = s.t;
+      c.cashier = i;
+      p.motion = "receipt";
+      p.started = s.t;
       return tell("Mijoz pul uzatdi");
     }
     if (k === "collect" && c.stage === "pay") {
@@ -373,15 +391,27 @@ const Sim = (() => {
     );
   }
   function disruption(s, o, z) {
-    if (!z || o.z < 4 || o.z > 207) return;
+    if (!z || o.z < 4 || o.z > 787) return;
     let h = s.hazard;
-    if (h && Math.abs(o.z - h.z) > 16 && s.t > h.at + 3) {
+    if (
+      h &&
+      ((o.z - h.z) * (h.direction || 1) > 12 ||
+        Math.abs(o.z - h.z) > 42 ||
+        s.t - h.at > 65)
+    ) {
       s.hazard = null;
-      s.retryAt = s.t + 2 + Math.random() * 3;
+      s.retryAt = s.t + 32 + Math.random() * 45;
     }
-    if (!s.hazard && s.t >= (s.retryAt || 0)) {
-      let dest = o.z + Math.sign(z) * (10 + Math.random() * 5);
-      if (dest < 7 || dest > 207) return;
+    if (s.hazard || s.t < (s.retryAt || 0)) return;
+    // Roll once per travelled section, independent of the render rate.
+    s.checkpoint ??= o.z;
+    s.interval ??= 30 + Math.random() * 60;
+    if (Math.abs(o.z - s.checkpoint) < s.interval) return;
+    s.checkpoint = o.z;
+    s.interval = 45 + Math.random() * 74;
+    if (Math.random() < 0.56) {
+      let dest = o.z + Math.sign(z) * (24 + Math.random() * 7);
+      if (dest < 7 || dest > 787) return;
       let kind =
         s.prevKind == null
           ? Math.floor(Math.random() * 4)
@@ -390,6 +420,7 @@ const Sim = (() => {
       s.hazard = {
         kind,
         z: dest,
+        direction: Math.sign(z),
         x: (Math.random() < 0.5 ? -1 : 1) * 1.58,
         at: s.t,
       };
@@ -422,7 +453,7 @@ const Sim = (() => {
       m = market(p),
       tell = (t) => say(s, p, t);
     if (k === "seat" || k === "stand") {
-      p.seated = k === "seat" && a?.g != null && near(a, -2, -4);
+      p.seated = k === "seat" && near(a || p, -2, -4);
       return;
     }
     if (k === "cameras" || k === "tv") {
@@ -480,6 +511,41 @@ const Sim = (() => {
     if (
       ["finger", "wave", "clap", "dance", "point", "peace", "thumb"].includes(k)
     ) {
+      const nearby = [
+        ["guide", -1.55, 1.13],
+        ...shops.map(([x, z], j) => ["v" + j, x, z]),
+      ];
+      if (s.customer) nearby.push(["customer", s.customer.x, s.customer.z]);
+      if (p.police?.started) nearby.push(["cop" + i, p.police.x, p.police.z]);
+      for (const [j, q] of Object.entries(s.ps))
+        if (+j !== i) nearby.push(["p" + j, q.x, q.z]);
+      let closest = 6;
+      p.target = null;
+      for (const [key, x, z] of nearby) {
+        const dx = x - p.x,
+          dz = z - p.z,
+          d = Math.hypot(dx, dz);
+        if (
+          d < closest &&
+          dx * Math.sin(p.face) + dz * Math.cos(p.face) > 0.6 * d
+        ) {
+          p.target = key;
+          closest = d;
+        }
+      }
+      if (p.target && !p.target.startsWith("p")) {
+        let reply =
+          k === "finger"
+            ? Math.random() < 0.5
+              ? "finger"
+              : "push"
+            : k === "dance"
+              ? "clap"
+              : "wave";
+        if (reply === "push" && closest > 2.3) reply = "finger";
+        (s.replies ??= {})[p.target] = { at: s.t, i, reply };
+        if (reply === "push") p.bump = s.t + 1.2;
+      }
       p.emote = k;
       p.pose = s.t + 3.5;
       p.dance = k === "dance" ? p.pose : 0;
@@ -489,6 +555,23 @@ const Sim = (() => {
       p.lesson = ((p.lesson || 0) % 5) + 1;
       p.lessonEnd = s.t + 7;
       return;
+    }
+    if (k === "hit" && !a && !(p.punch > s.t)) {
+      const cop = p.police;
+      if (cop?.started && dist(p, cop) < 2.45) {
+        p.punch = s.t + 0.5;
+        cop.stagger = s.t + 0.95;
+        cop.contact = 0;
+        cop.strike = s.t + 1.5;
+        return tell("Patrul javob qaytaryapti!");
+      }
+      if (s.customer && near(p, s.customer.x, s.customer.z)) {
+        p.punch = s.t + 0.5;
+        p.bump = s.t + 1.2;
+        (s.replies ??= {}).customer = { i, at: s.t, reply: "push" };
+        p.police ??= { at: s.t + 10, x: 0, z: 0 };
+        return tell("Mijoz patrul chaqirdi");
+      }
     }
     if (m >= 0 && (k === "insult" || (k === "hit" && !a))) {
       const hit = k === "hit",
@@ -577,11 +660,18 @@ const Sim = (() => {
       p.m -= cost;
       p.deal = 0;
       const job = {
-        kind: s.trip++ % 3,
-        deadline: s.t + 50,
+        kind:
+          p.z > 25 &&
+          s.t >= (s.jobAfter || 0) &&
+          !s.hazard &&
+          Math.random() < 0.22
+            ? Math.floor(Math.random() * 3)
+            : -1,
+        deadline: s.t + 50 + p.z / 3,
         x: Math.round(p.x * 0.52),
         z: p.z > 9 ? p.z * 0.56 : 0,
       };
+      if (job.kind >= 0) s.retryAt = s.jobAfter = job.deadline + 25;
       if (p.z > 9) job.x = 0;
       let id = ++s.batch;
       s.loads.push({
@@ -655,9 +745,9 @@ const Sim = (() => {
     s.t += dt;
     s.reactions ??= {};
     shift(s, dt);
-    if (s.hazard?.kind === 3 && s.t - s.hazard.at > 13) {
+    if (s.hazard && s.t - s.hazard.at > (s.hazard.kind === 3 ? 13 : 65)) {
       s.hazard = null;
-      s.retryAt = s.t + 4;
+      s.retryAt = s.t + 38 + Math.random() * 35;
     }
     for (const [id, r] of Object.entries(s.reactions)) {
       const age = s.t - r.at,
@@ -690,24 +780,40 @@ const Sim = (() => {
         let c = p.police;
         if (!c.started) {
           c.started = true;
-          c.x = p.x - 7 * Math.sin(p.face);
-          c.z = p.z - 7 * Math.cos(p.face);
+          c.x = Math.min(8, Math.max(-8, p.x + 7 * Math.sin(p.face)));
+          c.z = Math.min(790, Math.max(-6, p.z + 7 * Math.cos(p.face)));
+          if (dist(p, c) < 4 || Math.abs(c.x) > 6.8) {
+            c.x = 0;
+            c.z = p.z + (p.z > 780 ? -5 : 5);
+          }
+          c.end = s.t + 20;
         }
-        let d = dist(p, c),
-          step = Math.min(
-            1,
-            (5.85 * Math.min(dt, Math.max(0, s.t - c.at))) / Math.max(d, 0.01),
-          );
-        c.x += (p.x - c.x) * step;
-        c.z += (p.z - c.z) * step;
-        if (dist(p, c) < 1.15) {
-          let fine = Math.min(45, Math.max(0, p.m - 35));
-          p.m -= fine;
+        if (s.t >= c.end) {
           delete p.police;
-          say(s, p, "Politsiya • Jarima $" + fine);
+          say(s, p, "Ta’qib tugadi • Jarima bekor qilindi");
+        } else {
+          const gap = dist(p, c);
+          if (!(c.stagger > s.t) && gap > 1)
+            moveTo(c, p.x, p.z, Math.min(gap - 1, 4.45 * dt));
+          if (c.strike && s.t >= c.strike) {
+            if (dist(p, c) < 2.35) p.bump = s.t + 0.5;
+            delete c.strike;
+          }
+          c.contact =
+            dist(p, c) < 1.25 && !(c.stagger > s.t) ? (c.contact || 0) + dt : 0;
+          if (c.contact >= 1.8) {
+            let fine = Math.min(45, Math.max(0, p.m - 35));
+            p.m -= fine;
+            delete p.police;
+            say(s, p, "Politsiya • Jarima $" + fine);
+          }
         }
       }
-      if (p.seated && (!a || !near(a, -2, -4) || x || z)) p.seated = false;
+      if (p.bump > s.t && p.bump - s.t < 0.5 && !a) {
+        x = -Math.sin(p.face) * 0.55;
+        z = -Math.cos(p.face) * 0.55;
+      }
+      if (p.seated && (!near(a || p, -2, -4) || x || z)) p.seated = false;
       if (market(p) !== p.shop && p.shop !== undefined) p.deal = 0;
       p.shop = market(p);
       if (s.sold >= 3) reward(s, p, 2);
@@ -736,7 +842,7 @@ const Sim = (() => {
         a?.cargo?.job ||
         (s.tow && s.tow === a?.model ? s.cart.cargo?.job : null);
       if (job && s.t < job.deadline) {
-        if (job.kind === 1 && o.z > -5) {
+        if (job.kind === 1 && Math.abs(o.z - job.z) < 9) {
           x += Math.sin(s.t * 2.1) * 0.72;
           speed *= 0.79;
         }
@@ -826,7 +932,7 @@ const Sim = (() => {
         !(Z < -0.7 && Math.abs(X + 4) < 0.24);
       let X = Math.min(9, Math.max(-9, o.x + driftX + (speed * x) / d));
       if (valid(X, o.z)) o.x = X;
-      let Z = Math.min(211, Math.max(-6, o.z + driftZ + (speed * z) / d));
+      let Z = Math.min(791, Math.max(-6, o.z + driftZ + (speed * z) / d));
       if (valid(o.x, Z)) o.z = Z;
       else if (!safe(o.x, Z) && z && s.t >= (p.warn || 0)) {
         say(
@@ -839,6 +945,14 @@ const Sim = (() => {
         p.warn = s.t + 1;
       }
       if (a?.model) {
+        const turn =
+          Math.sin(p.face + (a.yaw ?? -p.face)) * 3 +
+          x * Math.cos(p.face) -
+          z * Math.sin(p.face);
+        a.steer =
+          (a.steer || 0) +
+          (Math.max(-0.53, Math.min(0.53, turn)) - (a.steer || 0)) *
+            Math.min(1, dt * 9);
         a.yaw = -p.face;
         if (o.x === fromX) a.vx = 0;
         if (o.z === fromZ) a.vz = 0;

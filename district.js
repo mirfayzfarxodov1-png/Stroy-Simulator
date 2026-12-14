@@ -1,0 +1,493 @@
+// Store PC. The in-world display shares the desktop and active sale with the accessible controls.
+let screenMesh, displayState, scanner, invoice;
+function mountDesktop(base) {
+  const pc = group(base);
+  screenMesh = label(base, "", 0, 0.418, 0.075, 0.955, 0.53);
+  const tex = screenMesh.material.map;
+  tex.image.height = 284;
+  tex.colorSpace = T.SRGBColorSpace;
+  paintScreen("Ish stoli");
+  const fallback = base.children.filter((o) => o !== pc && o !== screenMesh);
+  assetTasks.push(
+    glbLoader
+      .loadAsync("models/desktop.glb")
+      .then(({ scene }) => {
+        installModel(pc, scene, "desktop");
+        fallback.forEach((o) => (o.visible = false));
+        screenMesh.position.z = 0.039;
+      })
+      .catch(console.warn),
+  );
+  const ray = new T.Raycaster();
+  canvas.addEventListener("click", (e) => {
+    if (!s || panel.open || !Sim.near(s.ps[me], -2, -4)) return;
+    const rect = canvas.getBoundingClientRect();
+    ray.setFromCamera(
+      {
+        x: (2 * (e.clientX - rect.left)) / rect.width - 1,
+        y: 1 - (2 * (e.clientY - rect.top)) / rect.height,
+      },
+      cam,
+    );
+    const hit = ray.intersectObject(screenMesh)[0];
+    if (hit) {
+      act(Sim.held(s, me) ? "use" : "pc");
+      if (panel.open && $("pcShell") && hit.uv.y > 0.35 && hit.uv.y < 0.82) {
+        if (hit.uv.x < 0.44) receiveStock();
+        if (hit.uv.x > 0.56) checkout();
+      }
+    }
+  });
+  scanner = group(game, -1.28, 1.16, -3.68);
+  box(scanner, 0x242932, 0, 0.05, 0, 0.066, 0.21, 0.075).rotation.x = -0.38;
+  box(scanner, 0x202b33, 0, 0.16, -0.04, 0.15, 0.085, 0.185);
+  box(scanner, 0xff4829, 0, 0.16, -0.135, 0.12, 0.024, 0.008);
+  box(scanner, 0xf2ad4d, 0, 0.08, -0.055, 0.032, 0.055, 0.032);
+  invoice = label(game, "", 0, 0, 0, 0.38, 0.21, "#fffce7", "#12212c");
+  invoice.visible = false;
+  for (const j of [-1, 1]) {
+    for (let k = 0; k < 6; k++)
+      box(house, wood, 0.39, 0.59 + k * 0.14, j * 2.5, 0.1, 0.068, 1.58);
+    box(house, navy, 0.43, 1.65, j * 3.3, 0.35, 0.58, 0.34);
+    box(house, 0xffdc9d, 0.63, 1.65, j * 3.3, 0.09, 0.41, 0.26);
+    box(house, 0xeee2cd, -4.31, 1.77, j * 1.92, 0.08, 0.07, 1.78);
+    for (let k = 0; k < 5; k++)
+      box(game, 0x574639, 3.35 * j, 1.68, -6.72 + k * 0.065, 0.08, 3.12, 0.042);
+    box(game, 0x273537, j * 1.86, 3.16, -4.95, 2.4, 0.08, 0.17);
+    box(game, 0xffebca, j * 1.86, 3.1, -4.95, 2.34, 0.05, 0.13);
+  }
+}
+function paintScreen(title, detail = "") {
+  if (displayState === title + detail) return;
+  displayState = title + detail;
+  const tex = screenMesh.material.map,
+    g = tex.image.getContext("2d");
+  const bg = g.createLinearGradient(0, 0, 512, 284);
+  bg.addColorStop(0, "#112435");
+  bg.addColorStop(1, "#137c77");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 512, 284);
+  g.fillStyle = "#112334";
+  g.fillRect(0, 238, 512, 46);
+  g.font = "bold 20px Arial";
+  g.fillStyle = "white";
+  g.fillText("STROY    /    " + title, 24, 268);
+  if (title === "Ish stoli") {
+    ["Prixod", "Kassa"].forEach((word, i) => {
+      let x = 94 + i * 210;
+      g.fillStyle = i ? "#ff965d" : "#65e5c2";
+      g.fillRect(x, 57, 109, 95);
+      g.font = "bold 55px Arial";
+      g.fillStyle = "#082c36";
+      g.fillText(i ? "$" : "+ ", x + 37, 123);
+      g.font = "bold 25px Arial";
+      g.fillStyle = "white";
+      g.fillText(word, x + 16, 194);
+    });
+  } else {
+    g.fillStyle = "#99ffe2";
+    g.font = "bold 41px Arial";
+    g.fillText(title, 32, 91);
+    g.fillStyle = "white";
+    g.font = "bold 29px Arial";
+    g.fillText(detail, 32, 165, 450);
+  }
+  tex.needsUpdate = true;
+}
+function pcPage(title, html, detail) {
+  paintScreen(title, detail);
+  modal(
+    "STROY",
+    '<section id="pcShell"><header><b>STROY OS</b>　' +
+      title +
+      "<span>" +
+      s.day +
+      "-kun</span></header>" +
+      html +
+      (title === "Ish stoli"
+        ? ""
+        : '<button class="pcHome" onclick="computer()">← Ish stoli</button>') +
+      "</section>",
+  );
+  panel.lastElementChild.textContent = "Kompyuterdan turish";
+}
+function computer() {
+  pcPage(
+    "Ish stoli",
+    '<div class="apps"><button onclick="receiveStock()"><i>＋</i>Prixod</button><button onclick="checkout()"><i>$</i>Kassa</button></div>',
+  );
+}
+function receiveStock() {
+  const l = Sim.held(s, me);
+  if (l?.g != null && !l.check && l.n === l.team.length && Sim.near(l, -2, -4))
+    return terminal(l, 1);
+  pcPage("Prixod", "<p>Yangi tovarni qo‘lingizda kompyuterga olib keling.</p>");
+}
+function checkout() {
+  let c = s.customer;
+  const stage = c?.stage || "empty";
+  let detail = "Mijoz kutilmoqda",
+    html = "<p>Mijoz tovarni kassaga olib kelishini kuting.</p>";
+  if (Sim.held(s, me)) html = "<p>Avval yukni tokchaga qo‘ying.</p>";
+  else if (c?.item && stage !== "toTill") {
+    const name = Sim.goods[c.item.g][0];
+    detail = stage === "scan" ? "Barkodni o‘qing" : name + "  ·  $" + c.price;
+    html =
+      '<div class="paper"><b>' +
+      detail +
+      '</b><br><canvas width="166" height="38" id="scanBar"></canvas><br>' +
+      c.item.bar +
+      "</div>";
+    if (stage === "scan")
+      html += '<button id="readCode" class="play">Skanerni ishlatish</button>';
+    else if (stage === "ring")
+      html +=
+        '<button id="issue" class="play">Chek chiqarib mijozga berish</button>';
+    else
+      html +=
+        "<p>Chek berildi　 /　" +
+        scanName[stage] +
+        '</p><button onclick="panel.close()">Kassaga qaytish</button>';
+  }
+  pcPage("Kassa", '<div id="posWindow">' + html + "</div>", detail);
+  $("posWindow").dataset.stage = stage;
+  if ($("scanBar")) barcodeDraw(c.item, $("scanBar"));
+  if ($("readCode"))
+    $("readCode").onclick = () => {
+      $("readCode").disabled = true;
+      $("posWindow").classList.add("reading");
+      setTimeout(() => {
+        if (
+          panel.open &&
+          $("posWindow")?.dataset.stage === "scan" &&
+          s?.customer?.item?.bar === c.item.bar
+        ) {
+          act("pos/scan:" + c.item.bar);
+          beep(1450);
+        }
+      }, 970);
+    };
+  if ($("issue"))
+    $("issue").onclick = () => {
+      act("pos/ring");
+      panel.close();
+    };
+}
+function route() {
+  const places = Sim.shops.map((v, i) => [...v, i]);
+  places.push(
+    [0, -1, "Stroy Shop", -1],
+    [s.cart.x, s.cart.z, "Arava", -2],
+    [-8, 200, "Uy", -3],
+  );
+  modal(
+    "Ustalar ko‘chasi",
+    '<div id="atlas"><div id="strip"><div id="asphalt"></div><div id="pins"></div><div id="moving"></div></div></div><div id="legend">▲ Siz　 ● Jamoa　 ◆ Transport　 ⚠ Xavf</div><div id="place"></div>',
+  );
+  const p = s.ps[me];
+  for (const [x, z, name, id] of places) {
+    const btn = document.createElement("button");
+    btn.textContent = name;
+    const occupied = Array.from($("pins").children).filter((o) =>
+      o.classList.contains(x < 0 || id === -1 ? "west" : "east"),
+    );
+    let y = mapY(z);
+    while (occupied.some((o) => Math.abs(parseFloat(o.style.top) - y) < 40))
+      y += 8;
+    btn.style.top = y + "px";
+    btn.className =
+      (x < 0 || id === -1 ? "west" : "east") + (goal === id ? " selected" : "");
+    btn.onclick = () => {
+      for (const other of $("pins").children)
+        other.classList.toggle("selected", other === btn);
+      $("place").innerHTML =
+        '<button class="play">' +
+        name +
+        " · " +
+        Math.round(Math.hypot(p.x - x, p.z - z)) +
+        " m →</button>" +
+        (Sim.inventory[id]?.map((g) => Sim.goods[g][0]).join(" · ") || "");
+      $("place").firstChild.onclick = () => {
+        goal = id;
+        panel.close();
+      };
+    };
+    $("pins").append(btn);
+  }
+  $("atlas").scrollTop = mapY(p.z) - $("atlas").clientHeight * 0.67;
+  mapActors();
+}
+function mapY(z) {
+  return 1500 - 1.8 * z;
+}
+function mapActors() {
+  const el = $("moving");
+  if (!el || !panel.open) return;
+  let html = "";
+  function mark(q, glyph, color, turn = 0) {
+    if (!q) return;
+    html +=
+      '<b style="color:' +
+      color +
+      ";top:" +
+      mapY(q.z) +
+      "px;left:" +
+      (50 - q.x * 1.65) +
+      "%;transform:translate(-50%,-50%) rotate(" +
+      turn +
+      'rad)">' +
+      glyph +
+      "</b>";
+  }
+  for (const v of [s.cart, s.car, s.bike]) mark(v, "◆", "#ffd68c");
+  mark(s.hazard, "⚠", "#ff603a");
+  for (const [i, p] of Object.entries(s.ps)) {
+    if (p.police?.started) mark(p.police, "★", "#77baff");
+    mark(p, +i === me ? "▲" : "●", +i === me ? "#63ffdc" : "white", -p.face);
+  }
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+const recentClaps = {};
+function clapSounds(p) {
+  for (const [i, q] of Object.entries(s.ps)) {
+    if (q.emote !== "clap" || q.pose <= s.t) continue;
+    const phase = 3.5 + s.t - q.pose;
+    const beat = Math.floor((phase * 14 + Math.PI) / (Math.PI * 2));
+    if (beat < 1 || recentClaps[i] === q.pose + ":" + beat) continue;
+    recentClaps[i] = q.pose + ":" + beat;
+    const d = Sim.dist(p, q);
+    if (d < 16)
+      foley(
+        "clap",
+        0.85 / (1 + d * 0.38),
+        Math.min(1, Math.max(-1, (q.x - p.x) / 8)),
+        false,
+        0.95 + Math.random() * 0.1,
+      );
+  }
+}
+function districtPose(o, n, t) {
+  const i = avatars.indexOf(o),
+    v = vendors.indexOf(o),
+    j = cops.indexOf(o);
+  const key =
+    j >= 0
+      ? "cop" + j
+      : v >= 0
+        ? "v" + v
+        : o === customer
+          ? "customer"
+          : "guide";
+  const q = s.ps[i],
+    ride = q && Sim.held(s, i);
+  if (ride?.model) {
+    const moto = ride === s.bike,
+      steer = ride.steer || 0;
+    o.body.rotation.set(0, q.face, moto ? -steer * 0.19 : 0, "YXZ");
+    o.position.set(
+      ride.x - 0.22 * Math.sin(q.face),
+      moto ? 0.065 : 0.34,
+      ride.z - 0.22 * Math.cos(q.face),
+    );
+    n.Torso.rotation.x = moto ? 0.24 : 0.05;
+    n.Pelvis.position.y = 0.94;
+    for (const side of ["L", "R"]) {
+      const sign = side === "L" ? -1 : 1;
+      n["Leg" + side].rotation.set(-1.34, 0, sign * (moto ? 0.38 : 0.12));
+      n["Knee" + side].rotation.x = 1.53;
+      n["Arm" + side].rotation.set(-1.25 + steer * sign * 0.22, 0, sign * 0.13);
+      n["Elbow" + side].rotation.x = -0.42;
+    }
+    return;
+  }
+  if (q) {
+    n.WristR.rotation.y = q.pose > s.t && q.emote === "finger" ? Math.PI : 0;
+    if (q.pose > s.t && q.emote === "clap") {
+      const close = 0.5 - 0.5 * Math.cos((s.t - q.pose + 3.5) * 14);
+      for (const side of ["L", "R"]) {
+        const sign = side === "L" ? -1 : 1;
+        n["Arm" + side].rotation.set(
+          -1.19,
+          -sign * (0.04 + 0.41 * close),
+          0,
+          "YXZ",
+        );
+        n["Elbow" + side].rotation.x = -0.46;
+      }
+    }
+    return;
+  }
+  if (j >= 0) {
+    const officer = s.ps[j]?.police;
+    if (!officer) return;
+    n.Torso.rotation.x = officer.stagger > s.t ? -0.46 : 0.14;
+    if (officer.strike > s.t) n.ArmR.rotation.x = -1.41;
+    o.badge ??= label(
+      o,
+      "PATRUL",
+      0,
+      1.36,
+      0.34,
+      0.53,
+      0.14,
+      "#132b40",
+      "#ffffff",
+    );
+    o.badge.material.color.setHex(Math.floor(t * 5) % 2 ? 0x97bfff : 0xff7966);
+  }
+  const r = s.replies?.[key],
+    age = s.t - r?.at;
+  if (o.responding) {
+    n.ArmR.rotation.set(0, 0, 0);
+    n.WristR.rotation.y = 0;
+    o.responding = false;
+  }
+  if (!(age >= 0.24 && age < 3.2)) return;
+  const target = s.ps[r.i];
+  if (!target) return;
+  o.responding = true;
+  o.rotation.y = Math.atan2(target.x - o.position.x, target.z - o.position.z);
+  const up = Math.min(1, (age - 0.24) * 4, (3.2 - age) * 4);
+  const push = r.reply === "push",
+    flip = r.reply === "finger";
+  n.ArmR.rotation.set(
+    push ? -1.5 * up : -0.52 * up,
+    0,
+    push ? 0.14 : (2.1 + (flip ? 0 : 0.35 * Math.sin(t * 10))) * up,
+  );
+  n.ElbowR.rotation.x = push ? -0.64 + 0.55 * Math.sin(age * 3) : -1.05 * up;
+  n.WristR.rotation.y = flip ? Math.PI * up : 0;
+  for (let k = 0; k < 4; k++)
+    n["TipR" + k].rotation.z = flip && k !== 2 ? -1.54 * up : 0;
+}
+const fragments = Array.from({ length: 30 }, (_, i) =>
+  box(game, i % 3 ? 0x675d56 : 0xff9231, 0, 0, 0, 0.13, 0.16, 0.13, leaf),
+);
+const foamMat = new T.MeshBasicMaterial({ color: 0xc8ebef });
+for (const f of fragments) f.dry = f.material;
+function districtFrame(p, a, t, dt) {
+  mapActors();
+  const c = s.customer,
+    pc = panel.open && $("pcShell");
+  if (pc) {
+    if (!Sim.near(a || p, -2, -4)) panel.close();
+    else if (
+      $("posWindow") &&
+      $("posWindow").dataset.stage !== (c?.stage || "empty")
+    )
+      checkout();
+  } else paintScreen("Ish stoli");
+  const progress = $("posWindow")?.classList.contains("reading") && pc;
+  scanner.rotation.x = progress ? -0.68 + 0.18 * Math.sin(t * 22) : 0;
+  scanner.position.y = progress ? 1.32 : 1.16;
+  if (progress && !vr.active) {
+    cam.position.set(-1.5, 1.74, -2.98);
+    cam.lookAt(-1.24, 1.29, -3.91);
+    cam.updateMatrixWorld();
+    const arm = hand.children[1];
+    arm.position.copy(
+      hand.worldToLocal(scanner.localToWorld(new T.Vector3(0, 0.05, 0.1))),
+    );
+    arm.rotation.set(-1.18, 0.08, 0.1);
+  }
+  const age = s.t - c?.issued;
+  invoice.visible = age >= 0 && age < 2.8;
+  if (invoice.visible) {
+    const u = T.MathUtils.smoothstep(age, 0.18, 1.18);
+    if (invoice.last !== c.item.bar) {
+      invoice.last = c.item.bar;
+      const tex = invoice.material.map,
+        g = tex.image.getContext("2d");
+      tex.image.height = 330;
+      g.fillStyle = "#fffbea";
+      g.fillRect(0, 0, 512, 330);
+      g.fillStyle = "#142b32";
+      g.textAlign = "center";
+      g.font = "bold 43px Arial";
+      g.fillText("STROY SHOP", 256, 55);
+      g.fillText(Sim.goods[c.want][0] + "   $" + c.price, 256, 124);
+      const codeCanvas = document.createElement("canvas");
+      codeCanvas.width = 166;
+      codeCanvas.height = 38;
+      barcodeDraw(c.item, codeCanvas);
+      g.drawImage(codeCanvas, 36, 160, 440, 90);
+      g.font = "32px monospace";
+      g.fillText(c.item.bar, 256, 299);
+      tex.needsUpdate = true;
+    }
+    invoice.position.set(
+      -1.726 + (c.x + 1.48) * u,
+      1.32 + 0.42 * Math.sin(u * Math.PI),
+      -3.79 + (c.z + 3.54) * u,
+    );
+    if (c.cashier === me && !vr.active && age < 1.3) {
+      const reach =
+        T.MathUtils.smoothstep(age, 0.08, 0.34) *
+        (1 - T.MathUtils.smoothstep(age, 0.86, 1.3));
+      const palm = hand.children[1];
+      palm.position.lerp(
+        hand
+          .worldToLocal(invoice.position.clone())
+          .add(new T.Vector3(0.12, -0.055, 0.095)),
+        reach,
+      );
+    }
+    invoice.quaternion.copy(cam.quaternion);
+    invoice.rotateZ(-0.24 * u);
+  }
+  if (a && a === s.bike && !vr.active && !chaseView && !(p.pose > s.t)) {
+    for (let i = 0; i < 2; i++) {
+      const arm = hand.children[i],
+        sign = i ? 1 : -1;
+      const grip = new T.Vector3(-sign * 0.38, 1.374, 0.448);
+      arm.position.copy(hand.worldToLocal(bike.localToWorld(grip)));
+      arm.rotation.set(-1.42, sign * 0.085, 0.05 * sign, "ZXY");
+    }
+  }
+  for (const [i, f] of fragments.entries()) {
+    const h = s.hazard;
+    f.visible = !!h && h.kind < 3 && Math.abs(h.z - p.z) < 38;
+    if (!f.visible) continue;
+    const k = (s.t - h.at + i * 0.467) % 1.48;
+    if (h.kind === 2) f.material = foamMat;
+    else f.material = f.dry;
+    const offset = h.kind === 1 ? stone.position.x : i % 2 ? 3.1 : -3.1;
+    f.position.set(
+      offset + 0.65 * Math.sin(i * 4 + k),
+      0.14 + Math.sin(k * 2.12) * (h.kind === 2 ? 0.25 : 1.2),
+      h.z + Math.cos(i * 5) * (h.kind === 1 ? 0.8 : 3.9),
+    );
+    f.rotation.set(t * 4, i, t * 7);
+    f.scale.setScalar(0.05 + 0.11 * (1 - k / 1.48));
+  }
+}
+// Batch only static stretches. Short chunks retain frustum and shadow culling.
+if (R.isWebGLRenderer) {
+  const runs = new Map();
+  for (const mesh of road.children) {
+    const key = [
+      mesh.geometry.id,
+      mesh.material.id,
+      Math.floor(mesh.position.z / 55),
+      mesh.castShadow,
+    ].join("/");
+    if (!runs.has(key)) runs.set(key, []);
+    runs.get(key).push(mesh);
+  }
+  for (const parts of runs.values()) {
+    const first = parts[0];
+    const strip = new T.InstancedMesh(
+      first.geometry,
+      first.material,
+      parts.length,
+    );
+    strip.castShadow = first.castShadow;
+    strip.receiveShadow = true;
+    parts.forEach((part, i) => {
+      part.updateMatrix();
+      strip.setMatrixAt(i, part.matrix);
+      road.remove(part);
+    });
+    road.add(strip);
+  }
+}

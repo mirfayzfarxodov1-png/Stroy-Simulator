@@ -91,7 +91,12 @@ function jobOf(a) {
     a?.job ||
     a?.cargo?.job ||
     (s.tow && s.tow === a?.model ? s.cart.cargo?.job : null);
-  return j && s.t < j.deadline ? j : null;
+  return j &&
+    j.kind >= 0 &&
+    (j.kind !== 1 || Math.abs(a.z - j.z) < 9) &&
+    s.t < j.deadline
+    ? j
+    : null;
 }
 function makeFinger(parent, y, z, length) {
   let f = group(parent, 0, y, z);
@@ -136,7 +141,8 @@ function poseOther(o, q, t) {
     for (let j of [1, 3]) {
       o.limbs[j].rotation.x = -1.42;
       o.limbs[j].rotation.y =
-        (j === 1 ? 1 : -1) * (0.58 + 0.28 * Math.sin(t * 15));
+        (j === 1 ? 1 : -1) *
+        (0.34 - 0.31 * Math.cos((s.t - q.pose + 3.5) * 14));
     }
   else o.limbs[1].rotation.y = arm.rotation.y = 0;
   if (q.punch > s.t) arm.rotation.x = -1.65;
@@ -187,6 +193,7 @@ function effects(p, a, t, dt) {
     );
   });
   let job = jobOf(a);
+
   if (job?.kind === 0 && (a === s.cart || (s.tow && s.tow === a?.model)))
     job = null;
   gap.visible = job?.kind === 0;
@@ -199,7 +206,11 @@ function effects(p, a, t, dt) {
   let alert = p.police
     ? s.t < p.police.at
       ? "Politsiya keladi • " + Math.ceil(p.police.at - s.t) + " s"
-      : "Politsiya ortingizda • " + Math.round(Sim.dist(p, p.police)) + " m"
+      : "Patrul • " +
+        Math.round(Sim.dist(p, p.police)) +
+        " m • " +
+        Math.max(0, Math.ceil(p.police.end - s.t)) +
+        " s"
     : job
       ? [
           "Yo‘l cho‘kdi • Chetdan o‘ting",

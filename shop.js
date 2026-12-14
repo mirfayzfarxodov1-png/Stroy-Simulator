@@ -2,7 +2,7 @@
 const workstation = group(game, -2.94, 1.08, -4);
 box(workstation, navy, 0, 0.29, 0, 0.77, 0.48, 0.12);
 box(workstation, 0x487279, 0, 0.08, 0, 0.13, 0.24, 0.08);
-label(workstation, "PRIXOD", 0, 0.31, 0.07, 0.66, 0.26, "#0c373a", "#8dffce");
+mountDesktop(workstation);
 box(workstation, 0x314354, 0, 0, 0.26, 0.72, 0.06, 0.24);
 for (let i = -3; i <= 3; i++)
   box(workstation, white, i * 0.09, 0.037, 0.24, 0.065, 0.014, 0.09);
@@ -10,7 +10,7 @@ box(game, wood, -2.94, 0.48, -2.92, 0.68, 0.14, 0.62);
 box(game, navy, -2.94, 0.78, -2.59, 0.68, 0.65, 0.11);
 box(game, navy, -2.94, 0.24, -2.92, 0.18, 0.48, 0.18, cyl);
 panel.addEventListener("close", () => {
-  if ($("office") && s) act("stand");
+  if ($("pcShell") && s) act("stand");
 });
 const packLabel = label(
   pack,
@@ -152,7 +152,7 @@ function terminal(l, page = 0) {
         ? '<button type="button" id="factoryScan">Barkodni skanerlash</button>'
         : "<small>Kod saqlash vaqtida beriladi.</small>") +
       '<p id="stockError" role="status"></p><button class="play">Saqlash</button></form>';
-  modal("Kassa kompyuteri", card + "</section>");
+  pcPage("Prixod", card + "</section>");
   if ($("nextItem")) $("nextItem").onclick = () => terminal(l, page + 1);
   if (l.bar) {
     barcodeDraw(l, $("receipt"));
@@ -383,7 +383,7 @@ function shopView(p, a, t, dt) {
     )
       terminal(a);
   }
-  seat += ((office ? 1 : 0) - seat) * Math.min(1, dt * 8);
+  seat += ((panel.open && $("pcShell") ? 1 : 0) - seat) * Math.min(1, dt * 8);
   if (!vr.active && seat > 0.002) {
     cam.position.lerp(new T.Vector3(-2.94, 1.52, -2.86), seat);
     cam.quaternion.slerp(
@@ -423,7 +423,7 @@ function shopView(p, a, t, dt) {
       hand.children[1].position.x = 0.17;
     }
   }
-  if (office) pack.visible = false;
+  if (panel.open && $("pcShell")) pack.visible = false;
   const f = Math.min(1, Math.max(0, (s.t - (p.started ?? -10)) / 0.62)),
     reach = Math.sin(Math.PI * f);
   let right = hand.children[1];

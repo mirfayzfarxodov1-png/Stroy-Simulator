@@ -106,7 +106,7 @@ const assetTasks = modelFiles.map(async (key) => {
       installDecor(key, scene);
     } else if (key === "foreman") {
       installModel(guide, scene, key);
-      for (const o of [...avatars, ...vendors, customer])
+      for (const o of [...avatars, ...vendors, ...cops, customer])
         installModel(o, scene, key, o.outfit);
       vendors.forEach((v, i) => v.add(handsets[i].phone));
       installModel(hero, scene, key, { teal: 0xbb551f, mint: 0xe3dfca });
@@ -170,6 +170,7 @@ function animateFleet(t) {
             : -0.16 + 0.08 * Math.sin(t * 2);
       animateFace(parent, state.nodes, t);
       articulate(parent, state.nodes, t);
+      if (s && parent.parent === game) districtPose(parent, state.nodes, t);
     } else {
       const prev = (state.prev ??= parent.position.clone());
       const delta = Math.min(0.5, parent.position.distanceTo(prev));
@@ -184,6 +185,15 @@ function animateFleet(t) {
       const rolling = Math.min(1, delta * 24);
       state.model.position.y = 0.013 * rolling * Math.sin(state.travel * 6.2);
       state.model.rotation.z = 0.012 * rolling * Math.sin(state.travel * 4.8);
+      if (s && (parent === bike || parent === car)) {
+        const steer = (parent === bike ? s.bike : s.car)?.steer || 0;
+        for (const w of state.wheels)
+          if (w.position.z > 0) {
+            w.rotation.order = "YXZ";
+            w.rotation.y = steer;
+          }
+        if (parent === bike) state.model.rotation.z -= steer * 0.19;
+      }
       prev.copy(parent.position);
     }
   }
@@ -194,14 +204,16 @@ function vehicleCamera(a) {
   if (!active) return;
   $("cameraMode").textContent = chaseView ? "Ichkaridan" : "Orqadan";
   if (!chaseView) return;
-  const span = s.tow && s.tow === a.model ? 7.6 : 5.2;
+  let span = s.tow && s.tow === a.model ? 7.6 : 5.2;
+  if (a.z > 0 && Math.cos(yaw) < 0)
+    span = Math.min(span, Math.max(1.6, (a.z - 0.4) / -Math.cos(yaw)));
   hand.visible = false;
   cam.position.set(
     a.x + span * Math.sin(yaw),
     3.3 - Math.sin(pitch) * 1.35,
     a.z + span * Math.cos(yaw),
   );
-  cam.lookAt(a.x, 0.78, a.z);
+  cam.lookAt(a.x, 1.13, a.z);
   cam.updateMatrixWorld();
 }
 // Low-end Canvas mode rasterises the imported triangles into a small depth buffer.
@@ -447,7 +459,7 @@ function animateGloves(p, a, t, dt) {
         pitch = -0.4;
       } else {
         roll = em === "wave" ? 0.47 * Math.sin(phase * 10) : 0;
-        turn = em === "wave" ? Math.PI : 0;
+        turn = em === "wave" || em === "finger" ? Math.PI : 0;
         pitch = -0.09;
         if (em === "thumb") {
           roll = 1.24;
