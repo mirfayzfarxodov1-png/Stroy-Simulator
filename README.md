@@ -1,4 +1,11 @@
-# Stroy Simulator 0.22
+# Stroy Simulator 0.23
+
+## 0.23 · Tovuq taksisi
+
+- Amaliy mashqlar → 07. W bilan yuring, S bilan orqaga qayting. Yashil chiziqlar ichida Space bilan 0,65 soniya to‘xtang. Uch jo‘jani 65 soniyada olib ketsangiz, 110 000 so‘m olasiz. Smenada avtosalonga bo‘sh pikap bilan kelib, kuniga bir marta yutish mumkin.
+- Kengaytirilgan avtosalonda uchta transport namoyishi bor. Ombor va cheklar nom yoki barkod bo‘yicha qidiriladi. Narx bilan saralash va natijalar summasi mavjud.
+- WebGL rejimida batafsil GLB modellarining har biri 20 mingdan ortiq uchburchakdan iborat. Bu hisob butun model uchun. Tekshirish uchun `node tools/detail23.cjs`.
+- N tugmasi diagnostikani ko‘rsatadi. Canvas rejimida brauzer kadr so‘rovlarini sekinlashtirsa, zaxira taymer ishga tushadi. RAF/s brauzer chaqiruvlari, chizma/s tayyorlangan kadrlar soni. Ekranga chiqqan kadrlar soni farq qilishi mumkin.
 
 ## 0.22 · Atlas va yangi menyular
 
@@ -15,7 +22,7 @@ Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl 
 - Kassa kompyuteridagi **Ombor** ilovasida tovarlar, tokcha, shtrixkod va sotuv narxi ko‘rinadi. Mijoz tovarni olishi bilan ro‘yxat yangilanadi. **Cheklar** ilovasi sotilgan tovarlar, kassir, summa va kodlarni oxirgi savdodan boshlab ko‘rsatadi.
 - Haydashda 45 FPS yoki undan yuqorida to‘liq o‘lchamli soya xaritasi soniyasiga 30 martagacha yangilanadi. Asosiy tasvir tezligiga cheklov qo‘yilmaydi.
 
-- **Darhol o‘ynash** uchun Node.js bilan loyiha ichida `npm run offline` buyrug‘ini bajaring. Chiqqan `Stroy-WebGL-22.html` faylini boshqa kompyuterga ham ko‘chirish mumkin. Modellar, tovush va teksturalar ichiga joylangan. Bir kompyuterda 1–4 o‘yinchi ishlaydi. Do‘stlarni ID orqali ulash uchun serverli nusxani `npm start` bilan ishga tushiring.
+- **Darhol o‘ynash** uchun Node.js bilan loyiha ichida `npm run offline` buyrug‘ini bajaring. Chiqqan `Stroy-WebGL-23.html` faylini boshqa kompyuterga ham ko‘chirish mumkin. Modellar, tovush va teksturalar ichiga joylangan. Bir kompyuterda 1–4 o‘yinchi ishlaydi. Do‘stlarni ID orqali ulash uchun serverli nusxani `npm start` bilan ishga tushiring.
 - **E** yoningizdagi amalni bajaradi. Tovar, yuk, naqd pul yoki transportni olish uchun tugmani 2 soniya bosib turing. Masofa uzilsa yoki tugmani erta qo‘yib yuborsangiz, olish bekor bo‘ladi. **Tab** bilan keyingi amalni, **Shift + Tab** bilan oldingisini tanlang. **Q** yukni qo‘yadi yoki transportdan tushiradi. **R** ni 2 soniya ushlab transportdan foydalaning. Telefonlarda joystik va «2 s» yozilgan tugma chiqadi.
 - Do‘kon ochiq va birinchi tovar tokchada bo‘lganda xaridor 12–23 o‘yin soniyasidan keyin yo‘lga chiqadi. O‘zi tanlab savatga soladi, so‘ng kassaga boradi. Navbatdagi xaridorlarga alohida xizmat ko‘rsatiladi.
 - **Prixod** kirimni yozadi va yorliq chiqaradi. **Kassa** har bir shtrixkodni tekshiradi. Oynani kichraytirish, kattalashtirish va pastki paneldan ilovalarni almashtirish mumkin. 3D peshtaxtadagi narx displeyi va printer Spline’dagi «Stroy • 0.21 | Kassa» maketi o‘lchamlari bo‘yicha qurilgan.

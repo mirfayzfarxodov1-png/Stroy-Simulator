@@ -1,3 +1,4 @@
+let glError23 = "";
 const T = THREE,
   $ = (id) => document.getElementById(id),
   panel = $("panel"),
@@ -1149,6 +1150,9 @@ function fp(p, a, t, dt) {
     dest = s.tow ? [0, 13, "Marra"] : [s.car.x, s.car.z, "Pikap"];
   if (goal === -4) dest = [-6.8, 312, "Express 312"];
   if (p.expressUntil) dest = [-2, -4, "Kassa"];
+  if (s.hen?.id === me) dest = a === s.car
+    ? [0, s.hen.route[s.hen.index], "Jo‘ja " + (1+s.hen.index)]
+    : [s.car.x,s.car.z,"Pikap"];
   let [x, z, title] = dest,
     dx = x - p.x,
     dz = z - p.z;
@@ -1691,12 +1695,54 @@ R.detail = 1;
 let sampleStart = 0,
   sampleCount = 0,
   lastShadow = -1;
-function frame(ms) {
+// Some embedded browsers deliver a visible canvas just one animation callback
+// per second. Never start a second rAF chain. Only wake for active gameplay.
+const pace23 = { last: 0, start: 0, count: 0, hz: 0, slow: false, steady: 0, timer: 0 };
+function pump23() {
+  if (!s || document.hidden || vr.active || !pace23.slow) {
+    pace23.slow = false;
+    return;
+  }
+  const start = performance.now();
+  if (start - last * 1000 >= 15.5) frame(start, true);
+  pace23.timer = setTimeout(pump23, Math.max(4, 16.67 - (performance.now() - start)));
+}
+function watch23(ms) {
+  const w = pace23;
+  if (!w.start) w.start = ms;
+  else if (++w.count && ms - w.start >= 1200) {
+    w.hz = Math.round(10000 * w.count / (ms - w.start)) / 10;
+    w.start = ms;
+    w.count = 0;
+  }
+  const gap = ms - w.last;
+  if (gap > 145 && w.last) {
+    w.steady = 0;
+    if (!w.slow) {
+      w.slow = true;
+      w.timer = setTimeout(pump23, 17);
+    }
+  } else if (w.slow && ++w.steady >= 3) {
+    clearTimeout(w.timer);
+    w.slow = false;
+  }
+  w.last = ms;
+}
+function frame(ms, backup = false) {
+  // Three passes an XRFrame as the second argument during a headset session.
+  if (backup !== true && !R.isWebGLRenderer) requestAnimationFrame(frame);
+  if (!R.isWebGLRenderer && backup !== true && !document.hidden && s) {
+    watch23(performance.now());
+    ms = performance.now();
+    if (pace23.slow && ms - last * 1000 < 15.5) return;
+  }
   const t = ms / 1000;
-  if (!R.isWebGLRenderer) requestAnimationFrame(frame);
 
   // The title is a Blender still. No need to render the hidden 3D world.
   if ((!s || document.hidden) && !vr.active) {
+    clearTimeout(pace23.timer);
+    pace23.slow = false;
+    pace23.last = pace23.start = pace23.count = 0;
     sampleStart = sampleCount = 0;
     last = t;
     return;
@@ -1736,10 +1782,10 @@ function frame(ms) {
         "fps",
         (R.mode || "Canvas") +
           (R.software ? "  ·  CPU  ·  " : "  ·  ") +
-          R.fps +
-          " FPS  ·  " +
-          Math.round(R.detail * 100) +
-          "%",
+          (pace23.slow ? pace23.hz + " RAF/s · " + R.fps + " chizma/s" : R.fps + " FPS") +
+          "  ·  " +
+          Math.round(R.detail * 100) + "%" +
+          (R.timing ? " · " + R.timing : ""),
       );
     }
     if (R.isWebGLRenderer && R.shadowMap.enabled) {
@@ -1773,6 +1819,9 @@ function renderer(flat = false) {
             const surface = detached
               ? domElement.transferControlToOffscreen()
               : domElement;
+            surface.addEventListener("webglcontextcreationerror", event => {
+              if (!glError23) glError23 = event.statusMessage || "";
+            }, {once:true});
             const gl = surface.getContext(kind, {
               antialias,
               alpha: false,
@@ -1853,6 +1902,7 @@ function renderer(flat = false) {
     }
     return [l, t, r, b];
   }
+  const faceTones23 = new WeakMap();
   const ground = document.createElement("canvas");
   let baseLayer = null;
   function present(list, ctx, W, H, sky, partial) {
@@ -1954,6 +2004,8 @@ function renderer(flat = false) {
       }
     },
     render(scene, camera) {
+      const timers = typeof performance === "undefined" ? null : performance;
+      const started = timers?.now(), metric = { models: 0 };
       // Hidden districts, unused stock and inactive rigs can be skipped.
       scene.traverseVisible((node) => {
         if (node.matrixWorldAutoUpdate) node.updateWorldMatrix(false, false);
@@ -1976,6 +2028,7 @@ function renderer(flat = false) {
       oldF = f;
       oldSky = stamp;
       const drawList = [];
+      const prepared = timers?.now();
       function projectMesh(o, m, slot = 0) {
         if (!fixed) return projectShape(o, m);
         let parts = projections.get(o);
@@ -2081,6 +2134,7 @@ function renderer(flat = false) {
             y = H / 2 - (f * e[13]) / d,
             rx = Math.max(0.6, (f * Math.hypot(e[0], e[4], e[8]) * 0.5) / d),
             ry = Math.max(0.5, (f * Math.hypot(e[1], e[5], e[9]) * 0.5) / d);
+          if (x+rx+2<0 || x-rx-2>W || y+ry+2<0 || y-ry-2>H) return;
           drawList.push([
             floor ? 55 : d - z * 0.3,
             () => {
@@ -2194,13 +2248,14 @@ function renderer(flat = false) {
                 ctx.restore();
                 return;
               }
-              ctx.fillStyle =
-                k === 0
-                  ? color.getStyle()
-                  : color
-                      .clone()
-                      .multiplyScalar(k < 3 ? 0.88 : 0.62)
-                      .getStyle();
+              let shades = faceTones23.get(color);
+              if (!shades || !shades.base.equals(color)) {
+                shades = {base:color.clone(), top:color.getStyle(),
+                  side:color.clone().multiplyScalar(.88).getStyle(),
+                  end:color.clone().multiplyScalar(.62).getStyle()};
+                faceTones23.set(color,shades);
+              }
+              ctx.fillStyle = k===0 ? shades.top : k<3 ? shades.side : shades.end;
               ctx.beginPath();
               for (let point of xy) ctx.lineTo(...point);
               ctx.closePath();
@@ -2213,8 +2268,11 @@ function renderer(flat = false) {
         });
       }
       scene.traverseVisible((o) => {
-        if (o.isGroup && o.userData.blenderRoot)
+        if (o.isGroup && o.userData.blenderRoot) {
+          const begin = timers?.now();
           paintModel(o, camera, W, H, f, drawList, ctx);
+          metric.models += timers?.now() - begin;
+        }
         if (o.userData.fromBlender) return;
         if (!o.isMesh || o.isSky || o === world.userData.sky) return;
         if (o.isInstancedMesh && (o.parent === block || o.parent === town)) {
@@ -2236,7 +2294,9 @@ function renderer(flat = false) {
         } else projectMesh(o, o.matrixWorld);
       });
       drawList.sort((a, b) => b[0] - a[0]);
+      const projected = timers?.now();
       present(drawList, ctx, W, H, sky, fixed && previous);
+      if (timers) this.timing = [prepared-started, projected-prepared-metric.models, metric.models, timers.now()-projected].map(Math.round).join("/") + " ms · " + drawList.length;
       // Cached closures must not retain the whole frame.
       drawList.length = 0;
     },

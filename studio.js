@@ -158,9 +158,16 @@ function installDecor(key, scene) {
     shade(a, 0, 0, 0.92, 0.59);
   }
 }
+const tones23 = new WeakMap(), sunlight23 = new T.Color(0xffefd1);
 function softFill(ctx, o, x, y, rx, ry, c) {
   if (o.material === shadow) return "#31203542";
-  if (rx < 5 || ry < 4) return c.getStyle();
+  let palette = tones23.get(c);
+  if (!palette || !palette.base.equals(c)) {
+    palette = {base:c.clone(),mid:c.getStyle(),light:c.clone().lerp(sunlight23,.18).getStyle(),
+               dark:c.clone().multiplyScalar(.48).getStyle()};
+    tones23.set(c,palette);
+  }
+  if (rx < 5 || ry < 4) return palette.mid;
   const g =
     o.geometry === cyl
       ? ctx.createLinearGradient(x - rx, y, x + rx, y)
@@ -172,9 +179,9 @@ function softFill(ctx, o, x, y, rx, ry, c) {
           y,
           Math.max(rx, ry) * 1.16,
         );
-  g.addColorStop(0, c.clone().lerp(new T.Color(0xffefd1), 0.18).getStyle());
-  g.addColorStop(0.54, c.getStyle());
-  g.addColorStop(1, c.clone().multiplyScalar(0.48).getStyle());
+  g.addColorStop(0,palette.light);
+  g.addColorStop(.54,palette.mid);
+  g.addColorStop(1,palette.dark);
   return g;
 }
 function grain(floor) {

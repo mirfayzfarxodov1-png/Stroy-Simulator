@@ -63,78 +63,76 @@ const proKit = group(cart),
 proRails(proKit);
 trimTruck(truckKit);
 function makeBay(side) {
-  const bay = group(game, side * 10.1, 0, 25),
-    auto = side > 0,
-    accent = auto ? 0x69d6c4 : safety;
+  const auto = side > 0, width = auto ? 16.4 : 9.5, depth = auto ? 8.4 : 5.5;
+  const bay = group(game, side * (7.35 + depth/2), 0, 25);
+  const accent = auto ? 0x69d6c4 : safety;
   bay.rotation.y = (-side * Math.PI) / 2;
   const shell = group(bay);
-  box(shell, 0x424c53, 0, 0.025, 0, 9.5, 0.085, 5.5);
-  box(shell, garageInk, 0, 2, -2.72, 9.5, 4, 0.21);
-  for (let i = -18; i <= 18; i++)
-    box(shell, 0x394551, i * 0.25, 1.99, -2.59, 0.042, 3.91, 0.06);
-  for (let x of [-4.56, 4.56]) {
-    box(shell, garageInk, x, 2, 0, 0.23, 4, 5.5);
-    box(shell, accent, x, 2, 2.77, 0.13, 3.95, 0.1);
-    box(shell, 0xf8f9ff, x * 0.48, 3.83, 0.05, 0.09, 0.052, 4.8);
+  const wall = width/2, front = depth/2, height = auto ? 5.35 : 4;
+  box(shell, 0x424c53, 0, .025, 0, width, .085, depth);
+  box(shell, garageInk, 0, height/2, -front, width, height, .21);
+  for (let j=-Math.floor(width*2);j<=Math.floor(width*2);j++)
+    box(shell, 0x394551, j*.246, height/2, .14-front, .042, height-.1, .06);
+  for (const x of [.5-wall,wall-.5]) {
+    box(shell,garageInk,x,height/2,0,.23,height,depth);
+    box(shell,accent,x,height/2,front+.05,.13,height,.1);
   }
-  box(shell, garageInk, 0, 4, 0, 9.7, 0.29, 5.93);
-  box(shell, accent, 0, 3.82, 2.95, 9.64, 0.063, 0.065);
-  label(
-    shell,
-    auto ? "01   /   AVTOSALON" : "02   /   ARAVA PRO",
-    0,
-    4.34,
-    2.82,
-    6.7,
-    0.91,
-    "#13202b",
-    auto ? "#9cfbe3" : "#ffc078",
-  );
-  for (let x of [-2.28, 2.28]) {
-    box(shell, 0x253039, x, 0.116, 0, 3.98, 0.13, 4.28);
-    box(shell, accent, x, 0.166, 2.15, 3.96, 0.033, 0.038);
-  }
-  label(
-    shell,
-    auto ? "PIKAP   ·   700 000" : "PRO   ·   120 000",
-    -2.28,
-    0.56,
-    2.18,
-    2.15,
-    0.46,
-  );
-  label(
-    shell,
-    auto ? "MOTO   ·   350 000" : "TEZLIK   +25%",
-    2.28,
-    0.56,
-    2.18,
-    2.15,
-    0.46,
-  );
-  for (const x of [-2.28, 2.28]) {
-    box(shell, alloy, x, 0.295, 2.18, 0.053, 0.37, 0.053, cyl);
-    box(shell, garageInk, x, 0.54, 2.13, 2.23, 0.52, 0.055);
+  box(shell, garageInk, 0, height, 0, width+.25, .29, depth+.42);
+  box(shell, accent, 0, height-.18, front+.22, width, .063, .065);
+  label(shell,auto ? "ATLAS    /    AVTOSALON" : "02   /   ARAVA PRO",
+    0,height+.3,front+.14,auto ? 10 : 6.7,.94,"#13202b",auto ? "#9cfbe3" : "#ffc078");
+  const pads = auto ? [
+    [-5, "ATLAS 4×4    700 000"], [0,"EXPRESS    855 000"], [5,"MOTO    350 000"]
+  ] : [[-2.28,"PRO    120 000"], [2.28,"TEZLIK    +25%"]];
+  pads.forEach(([x,name],index) => {
+    const w = auto ? 4.67 : 3.98;
+    box(shell,0x253039,x,.116,0,w,.13,4.34);
+    box(shell,accent,x,.177,2.18,w,.034,.05);
+    for (const sign of [-1,1]) {
+      box(shell,0xfff4d9,x+sign*1.56,height-.19,.04,.092,.06,depth-.57);
+      box(shell,alloy,x+sign*(w/2-.07),.183,0,.043,.013,4.29);
+    }
+    if(auto) {
+      label(shell,"0"+(index+1),x,3.4,.24-front,2.3,1.32,"#1b313e","#8ddcce");
+      box(shell,accent,x,2.49,.22-front,3.25,.065,.044);
+    }
+    box(shell,alloy,x,.295,2.26,.053,.37,.053,cyl);
+    box(shell,garageInk,x,.55,2.24,2.72,.55,.065);
+    label(shell,name,x,.55,2.29,2.63,.48,"#142839","#ffcf7a");
+  });
+  if (auto) {
+    for (let x=-7;x<=7;x++) box(shell,0x8b9a9e,x,.069,3.19,.016,.008,1.95);
+    for (const x of [-2.5,2.5]) {
+      box(shell,alloy,x,2.55,-2.65,.19,5.2,.2);
+      box(shell,accent,x,2.61,-2.53,.054,4.88,.04);
+    }
   }
   batch(shell);
   return bay;
 }
+const expressBody23 = glbLoader.loadAsync("models/express.glb")
+  .then(file => file.scene).catch(error => { console.warn(error); return null; });
 const motorBay = makeBay(1),
   repairBay = makeBay(-1);
 for (const [key, bay, x] of [
-  ["pikap", motorBay, -2.28],
-  ["moto", motorBay, 2.28],
+  ["pikap", motorBay, -5],
+  ["pikap", motorBay, 0],
+  ["moto", motorBay, 5],
   ["arava", repairBay, -2.28],
   ["arava", repairBay, 2.28],
 ]) {
   const stand = group(bay, x, 0.19, 0);
-  stand.rotation.y = -0.53;
+  stand.rotation.y = x === 0 ? 0.27 : -0.53;
   if (key === "pikap") trimTruck(group(stand));
   if (key === "arava" && x < 0) proRails(group(stand));
-  assetTasks[modelFiles.indexOf(key)].then(() => {
+  const displayTask = assetTasks[modelFiles.indexOf(key)].then(async () => {
     const src = loadedModels.get(key);
     if (!src) return;
     const display = src.clone(true);
+    if (bay === motorBay && x === 0) {
+      const extension = await expressBody23;
+      if (extension) display.add(extension.clone(true));
+    }
     display.userData.blenderRoot = true;
     display.traverse((m) => {
       if (m.isMesh) {
@@ -143,20 +141,22 @@ for (const [key, bay, x] of [
         if (["coral", "red", "teal"].includes(m.material.name)) {
           m.material = m.material.clone();
           m.material.color.setHex(
-            key === "pikap" ? 0x21616a : x < 0 ? 0xcc7232 : 0x365f67,
+            key === "pikap" ? (x === 0 ? 0xc8492b : 0x21616a) : x < 0 ? 0xcc7232 : 0x365f67,
           );
         }
       }
     });
     stand.add(display);
   });
+  assetTasks.push(displayTask);
 }
 // One Blender body and sliding shutter. The box shares the pickup chassis.
 const expressMount = group(car);
 let shutter;
 assetTasks.push(
-  Promise.all([assetTasks[3], glbLoader.loadAsync("models/express.glb")])
-    .then(([, { scene }]) => {
+  Promise.all([assetTasks[3], expressBody23])
+    .then(([, scene]) => {
+      if (!scene) return;
       // Rasterize shell and chassis in the same depth buffer, including the door.
       const chassis = importedModels.get(car)?.model;
       if (chassis) chassis.add(expressMount);
@@ -277,6 +277,8 @@ function dealerMenu(auto) {
             "</b></button>",
         )
         .join("") +
+      (auto && v && s.henDay !== s.day ?
+        '<button class="play" onclick="act(&quot;hen23&quot;);panel.close()">Tovuq taksisi · +110 000 so‘m</button>' : "") +
       "<p>" +
       (auto
         ? v
@@ -346,6 +348,7 @@ function garageFrame(p, a, frameDelta) {
     beams22[1].visible = !!s.car?.braking;
     beams22[1].opacity = .5;
   }
+  henFrame23(p,a);
   motorBay.visible = repairBay.visible = Math.abs(p.z - 25) < 46;
   proKit.visible = !!s.cart.pro;
   sportTrim.visible = !!s.car?.tuned;
@@ -362,7 +365,7 @@ function garageFrame(p, a, frameDelta) {
       frameDelta,
     );
   }
-  if (a === s.car && a && !s.lessonTow && !s.coupling)
+  if (a === s.car && a && !s.lessonTow && !s.coupling && !s.hen)
     setHudText(
       "task",
       (a.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
@@ -494,7 +497,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button>',
   );
 }
 function dealerPractice() {
@@ -646,4 +649,66 @@ function linePractice() {
   });
   yaw = 0;
   pitch = -0.14;
+}
+
+// The three passengers share one geometry. Only the next stop is drawn.
+const stop23 = group(game), perch23 = group(car,0,2.06,0);
+const fluff23 = R.isWebGLRenderer ? new T.SphereGeometry(.5,44,28) : ball;
+function chick23(parent,x) {
+  const bird = group(parent,x);
+  box(bird,yellow,0,.26,0,.56,.52,.54,fluff23);
+  box(bird,0xffdf51,0,.59,.06,.51,.49,.48,fluff23);
+  box(bird,0xff7821,0,.55,.31,.19,.11,.18,fluff23);
+  box(bird,red,0,.85,.03,.13,.17,.22,fluff23);
+  const wings = [-1,1].map(d=>{
+    box(bird,navy,d*.119,.64,.264,.065,.083,.06,fluff23);
+    box(bird,0xff8325,d*.12,.045,.07,.15,.08,.29,fluff23);
+    return box(bird,0xffef92,d*.28,.33,0,.16,.34,.32,fluff23);
+  });
+  bird.userData.wings = wings;
+  return bird;
+}
+const pickup23 = chick23(stop23,2.65);
+const riders23 = [-.4,0,.4].map(x=>chick23(perch23,x));
+for (const d of [-1,1]) {
+  box(stop23,0x30efa9,0,.034,d*2.3,6.7,.024,.13);
+  box(stop23,yellow,d*3.33,.76,0,.1,1.52,.1);
+}
+label(stop23,"TAXI  /  STOP",0,2.95,0,3.5,.68,"#ffc045","#112635");
+stop23.visible = perch23.visible = false;
+function henPractice23() {
+  expressDrive();
+  s.car.box = false;
+  s.car.z = s.ps[0].z = 78;
+  s.hen = {id:0,route:[57,32,7],index:0,wait:0,until:s.t+65};
+  Object.assign(s.ps[0],{msg:"Jo‘jalarni oling! W • yuring, Space • tormoz",until:s.t+5});
+}
+function henFrame23(p,a) {
+  const j = s.hen;
+  stop23.visible = perch23.visible = !!j;
+  if (!j) return;
+  const z = j.route[j.index];
+  stop23.position.z = z;
+  perch23.position.y = s.car.box ? 2.55 : 2.06;
+  pickup23.position.x = 2.65 + ((s.car.x||0)-2.65)*j.wait/.65;
+  pickup23.position.y = j.wait ? 3*Math.sin(j.wait*3.6) : .35*Math.abs(Math.sin(5*s.t));
+  riders23.forEach((bird,i)=>{
+    bird.visible = i < j.index;
+    bird.scale.setScalar(.7);
+    bird.rotation.y = Math.PI + .32*Math.sin(s.t*4+i);
+    bird.position.y = .07*Math.abs(Math.sin(5*s.t+i));
+  });
+  for (const bird of [pickup23,...riders23]) {
+    const [l,r] = bird.userData.wings;
+    l.rotation.z = -(r.rotation.z = .95+.6*Math.sin(s.t*17));
+  }
+  if (j.id !== me) return;
+  if (stop23.userData.last !== j.index) {
+    stop23.userData.last = j.index;
+    beep(640+180*j.index);
+  }
+  const dz = p.z-z;
+  const tip = a !== s.car ? "Pikapga mining" : Math.abs(p.x)>3.4 ? "Yo‘l o‘rtasiga qayting" :
+    Math.abs(dz)<2.35 ? "Space • to‘xtang " + Math.floor(j.wait/.65*100)+"%" : (dz>0?"W ↓ ":"S ↑ ")+Math.ceil(Math.abs(dz))+" m";
+  setHudText("task","Tovuq taksisi  "+j.index+"/3  ·  "+Math.ceil(j.until-s.t)+" s\n"+tip+"  ·  +110 000 so‘m");
 }

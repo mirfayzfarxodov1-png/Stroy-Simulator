@@ -1,10 +1,11 @@
 // Indexed Phong tessellation. A worker computes one shared surface per rigid
 // Blender primitive. All nearby instances use that surface and their own bones.
-function refineSurface({ p, n, idx, steps }) {
+function refineSurface({ p, n, idx, steps, uv }) {
   const count = idx.length / 3,
     row = ((steps + 1) * (steps + 2)) / 2;
   const pos = new Float32Array(count * row * 3),
-    norm = new Float32Array(pos.length);
+    norm = new Float32Array(pos.length),
+    tex = uv && new Float32Array(count * row * 2);
   const faces = new (count * row > 65535 ? Uint32Array : Uint16Array)(
     count * steps * steps * 3,
   );
@@ -24,6 +25,10 @@ function refineSurface({ p, n, idx, steps }) {
         for (let j = 0; j < 3; j++) {
           pos[cursor + j] = w * p[a + j] + u * p[b + j] + v * p[c + j];
           norm[cursor + j] = w * n[a + j] + u * n[b + j] + v * n[c + j];
+        }
+        if (tex) {
+          for (let i = 0; i < 2; i++)
+            tex[2*t+i] = w*uv[2*idx[k]+i] + u*uv[2*idx[k+1]+i] + v*uv[2*idx[k+2]+i];
         }
         const px = pos[cursor],
           py = pos[cursor + 1],
@@ -56,7 +61,7 @@ function refineSurface({ p, n, idx, steps }) {
       }
     }
   }
-  return { pos, norm, faces };
+  return { pos, norm, faces, tex };
 }
 if (typeof importScripts === "function" && typeof document === "undefined") {
   self.onmessage = ({ data }) => {
@@ -69,6 +74,46 @@ if (typeof importScripts === "function" && typeof document === "undefined") {
   };
 }
 if (typeof module !== "undefined") module.exports = refineSurface;
+// Refine the source once, before the loader creates any shop or vehicle clones.
+// Preserve UV seams, object names, bone-local pivots and the optional HD source.
+const original23 = new WeakMap();
+function refineAsset23(scene) {
+  let count = 0;
+  const meshes = [];
+  scene.traverse(m => {
+    if (!m.isMesh || !m.geometry.index || m.isSkinnedMesh) return;
+    count += m.geometry.index.count / 3;
+    meshes.push(m);
+  });
+  if (count === 0 || count > 20000) return;
+  const steps = Math.ceil(Math.sqrt(20001 / count));
+  const shared = new Map();
+  for (const m of meshes) {
+    const base = m.geometry;
+    if (!shared.has(base)) {
+      const array = key => {
+        const a = base.attributes[key];
+        if (!a) return;
+        if (!a.isInterleavedBufferAttribute) return a.array;
+        const result = new Float32Array(a.count * a.itemSize);
+        for (let i=0; i<a.count; i++)
+          for (let j=0; j<a.itemSize; j++) result[i*a.itemSize+j] = a.array[i*a.data.stride+a.offset+j];
+        return result;
+      };
+      const input = {p:array("position"), n:array("normal"), uv:array("uv"), idx:base.index.array};
+      const data = refineSurface({...input, steps});
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position",new T.BufferAttribute(data.pos,3));
+      geo.setAttribute("normal",new T.BufferAttribute(data.norm,3));
+      if (data.tex) geo.setAttribute("uv",new T.BufferAttribute(data.tex,2));
+      geo.setIndex(new T.BufferAttribute(data.faces,1));
+      geo.computeBoundingSphere();
+      shared.set(base,geo);
+      original23.set(geo,input);
+    }
+    m.geometry = shared.get(base);
+  }
+}
 const detailSet = new Map();
 let detailEnabled = false,
   detailJob = null,
@@ -117,7 +162,8 @@ function detailToggle() {
           detailSet.set(base, geo);
           next();
         };
-        detailJob.postMessage({
+        const source = original23.get(base);
+        detailJob.postMessage(source ? {...source, steps} : {
           p: base.attributes.position.array,
           n: base.attributes.normal.array,
           idx: base.index.array,
@@ -129,7 +175,23 @@ function detailToggle() {
     .catch(failed);
 }
 const detailOrigin = typeof THREE !== "undefined" ? new THREE.Vector3() : null;
+const trees23 = [], treeBases23 = new WeakMap();
+function registerTree23(set, source, list) {
+  if (!treeBases23.has(source)) {
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position",new T.BufferAttribute(source.p,3));
+    geo.setAttribute("normal",new T.BufferAttribute(source.n,3));
+    if (source.uv) geo.setAttribute("uv",new T.BufferAttribute(source.uv,2));
+    geo.setIndex(new T.BufferAttribute(source.idx,1));
+    treeBases23.set(source,geo);
+  }
+  trees23.push({set, near:set.geometry, far:treeBases23.get(source), list});
+}
 function detailFrame() {
+  for (const b of trees23) {
+    b.set.geometry = b.list.some(([x,z]) =>
+      (cam.position.x-x)**2 + (cam.position.z-z)**2 < 18**2) ? b.near : b.far;
+  }
   if (!detailSet.size) return;
   for (const [parent, state] of importedModels) {
     if (!["glove", "foreman"].includes(state.key)) continue;

@@ -357,7 +357,24 @@ function osUpdate() {
 }
 function records21(sales) {
   pcPage(sales ? "Cheklar" : "Ombor",
+    `<div class="ledger23"><input id="find23" type="search" placeholder="Nom yoki barkod" aria-label="Qidirish" oninput="filter23()"><button onclick="sort23(this)">Narx ↓</button></div><div id="results23" role="status"></div>` +
     '<div id="records21" data-list="' + (sales ? "sales" : "stock") + '"></div>');
+  refreshRecords21();
+}
+function filter23() {
+  const term = $("find23").value.trim().toLowerCase();
+  let n=0, sum=0;
+  for (const row of $("records21").querySelectorAll("article")) {
+    row.hidden = !row.textContent.toLowerCase().includes(term);
+    if (!row.hidden) { n++; sum+=Number(row.dataset.price); }
+  }
+  $("results23").textContent = term ? n+" ta topildi  ·  "+Sim.som(sum) : "";
+}
+function sort23(button) {
+  const list=$("records21");
+  list.dataset.sort=list.dataset.sort==="desc"?"asc":"desc";
+  button.textContent=list.dataset.sort==="desc"?"Narx ↑":"Narx ↓";
+  delete list.dataset.stamp;
   refreshRecords21();
 }
 function refreshRecords21() {
@@ -383,12 +400,16 @@ function refreshRecords21() {
     value.textContent = Sim.som(price);
     const codeLabel = document.createElement("small");
     codeLabel.textContent = (sales ? row.cashier : "Tokcha " + (i < 4 ? "A" : "B")) + "  ·  " + row.bar;
+    line.dataset.price = price;
     line.append(product, value, codeLabel);
     list.append(line);
   }
   summary.textContent = data.length
     ? (sales ? "Cheklar" : "Tokchadagi tovarlar") + " · " + data.length + " ta　 /　 " + Sim.som(total)
     : sales ? "Hozircha chek yo‘q" : "Tokchalar bo‘sh";
+  if(list.dataset.sort) list.append(...Array.from(list.querySelectorAll("article")).sort((a,b)=>
+    (a.dataset.price-b.dataset.price)*(list.dataset.sort==="desc"?-1:1)));
+  filter23();
 }
 function computer() {
   pcPage(
@@ -401,11 +422,15 @@ function computer() {
     <div class="clockWidget"><time id="wallClock"></time><span id="deskStats"></span></div>`,
   );
 }
+function steps23(active,labels) {
+  return '<div class="steps23">'+labels.map((label,i)=>
+    `<span class="${i===active?"current":i<active?"past":""}"><b>${i<active?"✓":"0"+(i+1)}</b>${label}</span>`).join("")+'</div>';
+}
 function receiveStock() {
   const l = Sim.held(s, me);
   if (l?.g != null && !l.check && l.n === l.team.length && Sim.near(l, -2, -4))
     return terminal(l, 1);
-  pcPage("Prixod", "<p>Yangi tovarni qo‘lingizda kompyuterga olib keling.</p>");
+  pcPage("Prixod", steps23(0,["Qutini olish","Barkod","Yorliq"])+ "<p>Yangi tovarni qo‘lingizda kompyuterga olib keling.</p>");
 }
 function checkout() {
   const c = s.customer,
@@ -421,12 +446,12 @@ function checkout() {
   else if (c?.item && stage !== "toTill") {
     detail = c.scanned + " / " + c.count + "   •   " + Sim.som(c.subtotal);
     html =
-      `<div class="orderHead"><span>Chek № ${String(s.receipts.length + 1).padStart(3, "0")}</span><strong>${c.scanned} / ${c.count} ta</strong></div><div class="basket">` +
+      `<div class="orderHead"><span>Chek № ${String(s.receipts.length + 1).padStart(3, "0")}</span><strong>${c.scanned} / ${c.count} ta</strong></div><progress class="sale23" value="${c.scanned}" max="${c.count}"></progress><div class="basket">` +
       c.basket
         .map(
           (l, i) =>
             '<div class="' +
-            (i < c.scanned ? "done" : "") +
+            (i < c.scanned ? "done" : i===c.scanned ? "next23" : "") +
             '"><span>' +
             (i < c.scanned ? "✓ " : i + 1 + "　") +
             Sim.goods[l.g][0] +
@@ -450,7 +475,7 @@ function checkout() {
       html +=
         '<button onclick="panel.close()">' + scanName[stage] + " →</button>";
   }
-  pcPage("Kassa", '<div id="posWindow">' + html + "</div>", detail);
+  pcPage("Kassa", '<div id="posWindow">' + steps23(stage==="ring"?2:stage==="scan"?1:0,["Mijoz","Skanerlash","Chek"]) + html + "</div>", detail);
   $("posWindow").dataset.stage = stage;
   $("posWindow").dataset.count = String(c?.scanned || 0);
   if ($("readCode")) $("readCode").onclick = () => aimScanner(c);

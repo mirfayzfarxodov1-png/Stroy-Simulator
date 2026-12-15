@@ -180,7 +180,7 @@ function terminal(l, page = 0) {
     l.id +
     '"><header>STROY • KIRIM &nbsp; / &nbsp; № ' +
     l.id +
-    '</header><div class="paper"><b>' +
+    '</header>' + steps23(l.bar?2:page>1?1:0,["Tovar","Barkod","Yorliq"]) + '<div class="paper"><b>' +
     name +
     "</b> × 1<br>" +
     codeText +

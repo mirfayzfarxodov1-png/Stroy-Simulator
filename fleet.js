@@ -65,13 +65,24 @@ const modelFiles = [
 ];
 const glbLoader = new GLTFLibrary();
 const loadedModels = new Map();
+if (R.isWebGLRenderer) {
+  const loadGLB23 = glbLoader.loadAsync.bind(glbLoader);
+  glbLoader.loadAsync = async (url, progress) => {
+    const file = await loadGLB23(url, progress);
+    if (!url.endsWith("foreman.glb")) refineAsset23(file.scene);
+    return file;
+  };
+}
 const assetTasks = modelFiles.map(async (key) => {
   try {
     const standard = () => glbLoader.loadAsync("models/" + key + ".glb");
     const { scene, animations } = await (key === "pikap" && R.isWebGLRenderer
       ? glbLoader.loadAsync("models/atlas22.glb").catch(standard)
       : standard());
-    if (key === "foreman") prepareRig(scene, animations);
+    if (key === "foreman") {
+      prepareRig(scene, animations);
+      if (R.isWebGLRenderer) refineAsset23(scene);
+    }
     if (key === "glove") {
       const cloth = {
         denim: 0x192632,
@@ -318,6 +329,7 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
     y0 = H,
     x1 = 0,
     y1 = 0;
+  const visibleParts23 = [];
   const bounds = new T.Box3();
   root.traverseVisible((mesh) => {
     if (!mesh.isMesh || mesh.userData.batch) return;
@@ -343,6 +355,8 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
     if (lo.z >= -0.09) return;
     const near = f / Math.max(0.09, -hi.z),
       far = f / -lo.z;
+    if (lo.x*far>W/2+2 || hi.x*far<-W/2-2 || lo.y*far>H/2+2 || hi.y*far<-H/2-2) return;
+    visibleParts23.push(mesh);
     x0 = Math.min(x0, W / 2 + lo.x * (lo.x < 0 ? near : far));
     x1 = Math.max(x1, W / 2 + hi.x * (hi.x > 0 ? near : far));
     y0 = Math.min(y0, H / 2 - hi.y * (hi.y > 0 ? near : far));
@@ -390,8 +404,7 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
   pix.fill(0, 0, h * size * 4);
   z.fill(0, 0, h * size);
   const sunDir = new T.Vector3(-0.5, 0.8, 0.45).normalize();
-  root.traverseVisible((mesh) => {
-    if (!mesh.isMesh || mesh.userData.batch) return;
+  visibleParts23.forEach((mesh) => {
     const g = mesh.geometry,
       idx = g.index.array,
       P = g.attributes.position.array,

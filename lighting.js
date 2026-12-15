@@ -31,7 +31,7 @@ function configureGraphics(level) {
 }
 function graphicsMenu() {
   modal(
-    "Grafika · " + (R.mode || "Canvas") + (R.fps ? " · " + R.fps + " FPS" : ""),
+    "Grafika · " + (R.mode || "Canvas") + (pace23.slow ? " · "+pace23.hz+" RAF/s" : R.fps ? " · " + R.fps + " FPS" : ""),
     R.isWebGLRenderer
       ? (R.software
           ? "<p>WebGL protsessorda ishlayapti. Brauzer sozlamalarida grafik tezlashtirishni tekshiring. N bilan haqiqiy FPSni ko‘ring.</p>"
@@ -63,8 +63,10 @@ function graphicsMenu() {
               : "Tayyorlanmoqda"
             : "O‘chiq") +
           "</button><small>Kuchli GPU uchun. N — FPS ko‘rsatkichi</small>"
-      : "<p>Bu brauzer WebGL kontekstini bermadi. Hozir Canvas ishlayapti. WebGL uchun o‘yinni alohida Chrome yoki Edge oynasida oching.</p>",
+      : "<p>Bu brauzer WebGL kontekstini bermadi. Hozir Canvas ishlayapti. WebGL uchun o‘yinni alohida Chrome yoki Edge oynasida oching.</p><small id='gpuStatus23'></small>" +
+        (!s ? '<button onclick="location.reload()">WebGL’ni qayta tekshirish</button>' : ""),
   );
+  if ($("gpuStatus23")) $("gpuStatus23").textContent = glError23.slice(0,150);
 }
 function tillPractice() {
   start(1);

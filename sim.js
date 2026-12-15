@@ -161,7 +161,7 @@ const Sim = (() => {
   }
   function atDealer(p, workshop) {
     const x = workshop ? -p.x : p.x;
-    return x >= 4 && x <= 9 && Math.abs(p.z - 25) <= 4;
+    return x >= 4 && x <= 9 && Math.abs(p.z - 25) <= (workshop ? 4 : 7.6);
   }
   function market(p) {
     return shops.findIndex(([x, z]) => near(p, x, z));
@@ -503,7 +503,7 @@ const Sim = (() => {
     );
   }
   function disruption(s, o, z) {
-    if (!z || o.z < 4 || o.z > 787) return;
+    if (s.hen || !z || o.z < 4 || o.z > 787) return;
     let h = s.hazard;
     if (
       h &&
@@ -564,6 +564,14 @@ const Sim = (() => {
       v = transport(s, p),
       m = market(p),
       tell = (t) => say(s, p, t);
+    if (k === "hen23") {
+      if (!atDealer(p,false) || a || s.hen || s.henDay === s.day || !s.car ||
+          s.car.team.length || s.car.cargo || s.tow || s.coupling ||
+          Math.abs(s.car.z-25) > 7.6 || s.car.x < 0)
+        return tell("Bo‘sh pikapni avtosalon oldiga olib keling");
+      s.hen = {id:i, route:[18,12,5.8], index:0, wait:0, until:s.t+65};
+      return tell("Pikapga mining. Uch bekatda jo‘jalarni oling!");
+    }
     if (
       k === "tunePickup" ||
       k === "boxPickup" ||
@@ -962,6 +970,33 @@ const Sim = (() => {
       return;
     }
     tell("Obyektga yaqinlashing");
+  }
+  function henTick23(s, dt) {
+    const job = s.hen;
+    if (!job) return;
+    const p = s.ps[job.id], v = s.car;
+    if (!p || !v || s.t >= job.until) {
+      if (p) say(s,p,"Tovuq piyoda ketdi! Keyingi safar tezroq.");
+      delete s.hen;
+      return;
+    }
+    const inZone = v.team[0] === job.id && Math.abs(v.x) < 3.4 &&
+      Math.abs(v.z-job.route[job.index]) < 2.35;
+    if (!inZone || Math.abs(v.speed || 0) > .28 || v.kph > 1) {
+      job.wait = 0;
+      return;
+    }
+    job.wait += dt;
+    if (job.wait < .65) return;
+    job.wait = 0;
+    job.index++;
+    if (job.index === job.route.length) {
+      s.henDay = s.day;
+      p.m += 110;
+      say(s,p,"Qo‘q-qo‘! Taksiga besh yulduz! +110 000 so‘m");
+      p.until = s.t+6;
+      delete s.hen;
+    } else say(s,p,job.index === 1 ? "Birinchi jo‘ja: «Oldinda o‘tiraman!»" : "Ikkinchisi: «Tuxumni ham kamar bilan bog‘lang!»");
   }
   function tick(s, inputs, dt) {
     s.t += dt;
@@ -1388,6 +1423,7 @@ const Sim = (() => {
           }
         });
     }
+    henTick23(s, dt);
   }
   const missions = [
     "Birinchi savdo +40 000 so‘m",

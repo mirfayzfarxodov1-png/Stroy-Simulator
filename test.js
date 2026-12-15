@@ -746,3 +746,28 @@ if (process.argv.includes("--online"))
     "Open, shelve, wait, close, reopen and independent checkout passed",
   );
 }
+{
+  const s = S.init();
+  S.join(s,0);
+  const p = s.ps[0];
+  Object.assign(p,{x:5,z:25});
+  const v = s.car = {model:'car',team:[],x:2,z:25,yaw:-Math.PI,n:1,cargo:null};
+  S.act(s,0,'hen23');
+  const money = p.m;
+  s.hen.until=.01;
+  S.tick(s,[],.05);
+  assert(!s.hen);
+  assert.equal(p.m,money);
+  S.act(s,0,'hen23');
+  v.team.push(0);
+  for (const z of s.hen.route) {
+    Object.assign(v,{z,speed:0,vx:0,vz:0});
+    for(let i=0;i<16;i++) S.tick(s,[],.05);
+  }
+  assert(!s.hen);
+  assert.equal(p.m,money+110);
+  v.team.length=0; v.z=p.z=25; p.x=5;
+  S.act(s,0,'hen23');
+  assert(!s.hen);
+  console.log('Taxi timeout, stops, reward and daily limit passed');
+}

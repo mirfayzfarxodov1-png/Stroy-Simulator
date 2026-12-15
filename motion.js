@@ -232,7 +232,7 @@ if (R.isWebGLRenderer) {
         }
         const batches = new Map();
         for (const [x, z] of locations) {
-          const key = Math.floor(z / 44);
+          const key = Math.floor(z / 22);
           if (!batches.has(key)) batches.set(key, []);
           batches.get(key).push([x, z]);
         }
@@ -251,6 +251,8 @@ if (R.isWebGLRenderer) {
               set.setMatrixAt(j, m);
             });
             set.castShadow = set.receiveShadow = true;
+            const source = original23.get(mesh.geometry);
+            if (source) registerTree23(set, source, list);
             grove.add(set);
           });
       })
