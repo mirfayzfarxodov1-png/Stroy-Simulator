@@ -1739,9 +1739,11 @@ function frame(ms) {
     }
     if (R.isWebGLRenderer && R.shadowMap.enabled) {
       R.shadowMap.autoUpdate = false;
-      // Multiple display refreshes during a single physics step do not
-      // require another shadow pass. Keep the full selected map resolution.
-      if (t - lastShadow >= 1 / 60 - 0.001 || !sun.shadow.map) {
+      // Cache the full-size shadow texture between driving frames. At lower
+      // frame rates keep it synchronized with each presented frame.
+      const driving = s && Sim.held(s, me)?.model;
+      const shadowHz = driving && R.fps >= 45 ? 30 : 60;
+      if (t - lastShadow >= 1 / shadowHz - 0.001 || !sun.shadow.map) {
         R.shadowMap.needsUpdate = true;
         lastShadow = t;
       }

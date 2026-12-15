@@ -4,6 +4,9 @@ Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl 
 
 ## 0.21 · Mustaqil xarid va yangi ish stoli
 
+- Kassa kompyuteridagi **Ombor** ilovasida tovarlar, tokcha, shtrixkod va sotuv narxi ko‘rinadi. Mijoz tovarni olishi bilan ro‘yxat yangilanadi. **Cheklar** ilovasi sotilgan tovarlar, kassir, summa va kodlarni oxirgi savdodan boshlab ko‘rsatadi.
+- Haydashda 45 FPS yoki undan yuqorida to‘liq o‘lchamli soya xaritasi soniyasiga 30 martagacha yangilanadi. Asosiy tasvir tezligiga cheklov qo‘yilmaydi.
+
 - **Darhol o‘ynash** uchun Node.js bilan loyiha ichida `npm run offline` buyrug‘ini bajaring. Chiqqan `Stroy-WebGL-21.html` faylini boshqa kompyuterga ham ko‘chirish mumkin. Modellar, tovush va teksturalar ichiga joylangan. Bir kompyuterda 1–4 o‘yinchi ishlaydi. Do‘stlarni ID orqali ulash uchun serverli nusxani `npm start` bilan ishga tushiring.
 - **E** yoningizdagi amalni bajaradi. Tovar, yuk, naqd pul yoki transportni olish uchun tugmani 2 soniya bosib turing. Masofa uzilsa yoki tugmani erta qo‘yib yuborsangiz, olish bekor bo‘ladi. **Tab** bilan keyingi amalni, **Shift + Tab** bilan oldingisini tanlang. **Q** yukni qo‘yadi yoki transportdan tushiradi. **R** ni 2 soniya ushlab transportdan foydalaning. Telefonlarda joystik va «2 s» yozilgan tugma chiqadi.
 - Do‘kon ochiq va birinchi tovar tokchada bo‘lganda xaridor 12–23 o‘yin soniyasidan keyin yo‘lga chiqadi. O‘zi tanlab savatga soladi, so‘ng kassaga boradi. Navbatdagi xaridorlarga alohida xizmat ko‘rsatiladi.

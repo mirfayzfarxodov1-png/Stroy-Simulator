@@ -245,6 +245,8 @@ function paintScreen(title, detail = "") {
   tex.needsUpdate = true;
 }
 const osIcons = {
+  boxes: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M8 5l9 4v4"/>',
+  receipt: '<path d="M5 3h14v18l-4-2-3 2-3-2-4 2zM9 8h6M9 12h6M9 16h3"/>',
   home: '<path d="M4 18v-5h3v5zm6 0V9h3v9zm6 0V5h3v13z" fill="currentColor"/>',
   stock:
     '<path d="M3 7 12 2l9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5V13"/>',
@@ -275,7 +277,7 @@ function pcPage(title, html, detail) {
   const page = desk
     ? html
     : `<section class="osWindow">
-    <div class="titleBar"><b>${glyph(receiving ? "stock" : "sale")} ${title}</b>
+    <div class="titleBar"><b>${glyph(title === "Ombor" ? "boxes" : title === "Cheklar" ? "receipt" : receiving ? "stock" : "sale")} ${title}</b>
     <span>${receiving ? "Ombor kirimi" : "Savdo nuqtasi 01"}</span>
     <button aria-label="Yig‘ish" onclick="computer()">─</button>
     <button id="maximize" aria-label="O‘lchamni almashtirish">${glyph("grid")}</button>
@@ -303,6 +305,7 @@ function pcPage(title, html, detail) {
   osUpdate();
 }
 function osUpdate() {
+  refreshRecords21();
   const time = osTime();
   setHudText("osClock", s.day + "-kun  ·  " + time);
   setHudText("osDoor", s.open ? "●  Ochiq" : "●  Yopiq");
@@ -316,12 +319,49 @@ function osUpdate() {
     );
   }
 }
+function records21(sales) {
+  pcPage(sales ? "Cheklar" : "Ombor",
+    '<div id="records21" data-list="' + (sales ? "sales" : "stock") + '"></div>');
+  refreshRecords21();
+}
+function refreshRecords21() {
+  const list = $("records21");
+  if (!list) return;
+  const sales = list.dataset.list === "sales";
+  const data = sales ? s.receipts : s.shelf;
+  const stamp = [s.day, s.wide, s.sold, ...data.map(row => row.bar)].join("/");
+  if (list.dataset.stamp === stamp) return;
+  list.dataset.stamp = stamp;
+  list.replaceChildren();
+  const summary = document.createElement("strong");
+  list.append(summary);
+  let total = 0;
+  for (let i = 0; i < data.length; i++) {
+    const row = data[sales ? data.length - 1 - i : i];
+    const price = sales ? row.price : Sim.goods[row.g][2] + (s.wide ? 30 : 0);
+    total += price;
+    const line = document.createElement("article");
+    const product = document.createElement("b");
+    product.textContent = sales ? row.name : Sim.goods[row.g][0];
+    const value = document.createElement("span");
+    value.textContent = Sim.som(price);
+    const codeLabel = document.createElement("small");
+    codeLabel.textContent = (sales ? row.cashier : "Tokcha " + (i < 4 ? "A" : "B")) + "  ·  " + row.bar;
+    line.append(product, value, codeLabel);
+    list.append(line);
+  }
+  summary.textContent = data.length
+    ? (sales ? "Cheklar" : "Tokchadagi tovarlar") + " · " + data.length + " ta　 /　 " + Sim.som(total)
+    : sales ? "Hozircha chek yo‘q" : "Tokchalar bo‘sh";
+}
 function computer() {
   pcPage(
     "Ish stoli",
     `<div class="apps">
     <button onclick="receiveStock()"><i>${glyph("stock")}</i>Prixod</button>
-    <button onclick="checkout()"><i>${glyph("sale")}</i>Kassa</button></div>
+    <button onclick="checkout()"><i>${glyph("sale")}</i>Kassa</button>
+    <button onclick="records21(false)"><i>${glyph("boxes")}</i>Ombor</button>
+    <button onclick="records21(true)"><i>${glyph("receipt")}</i>Cheklar</button></div>
     <div class="clockWidget"><time id="wallClock"></time><span id="deskStats"></span></div>`,
   );
 }

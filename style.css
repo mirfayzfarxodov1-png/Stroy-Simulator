@@ -2020,3 +2020,14 @@ body:has(#dash12:not([hidden])) #fps {
     font-size: 9px;
   }
 }
+
+#pcShell .apps {display:grid;grid-template-columns:repeat(2,max-content);align-content:start}
+#pcShell .apps button:nth-child(3) i {background:linear-gradient(150deg,#cbebff,#5b9eea);color:#143673;box-shadow:0 4px #2759ac}
+#pcShell .apps button:nth-child(4) i {background:linear-gradient(150deg,#eee2ff,#b99af5);color:#412282;box-shadow:0 4px #7051ba}
+#records21 {text-align:left;line-height:1.4}
+#records21 strong {display:block;color:#97ffe0;background:#163f49;padding:16px;border-radius:12px}
+#records21 article {display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:16px 4px;border-bottom:1px solid #98c6de50}
+#records21 small {grid-column:1/-1;opacity:.8;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#records21 span {font-weight:700}
+@media(max-width:600px){#pcShell .apps{grid-template-columns:max-content}}
+@media(max-height:450px){#pcShell .clockWidget{display:none}#pcShell .apps{grid-template-columns:repeat(4,max-content);overflow:auto}}
