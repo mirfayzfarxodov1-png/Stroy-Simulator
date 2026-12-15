@@ -1,4 +1,11 @@
-# Stroy Simulator 0.27
+# Stroy Simulator 0.28
+
+## 0.28 · Zarafshon Cargo
+
+- Amaliy mashqlar → 13. 68-metrdan Yoritish do‘konigacha 260 metr yuring. 60 soniya ichida yashil chiziqlar orasida Space bilan to‘xtang. Asosiy haq 140 000 so‘m, zarbasiz yetkazish bonusi 100 000 so‘m.
+- Amaliy mashqlar → 04. Avtomobil bozorida furgon 920 000 so‘m, Sport 95 000 so‘m, yomg‘ir shinalari 65 000 so‘m. Tezlik 54 km/soat, Sport bilan 67,5 km/soat. Bitta mashina joyi mavjud.
+- 14 ta NPC ikkala yo‘nalishda qatnaydi. 13-mashqda va furgon xaridida qatnov boshlanadi. Avtomobil bozorida uni bepul o‘zgartirish mumkin. Yaqindagi transport ko‘rsatiladi. N orqali brauzer va chizish tezligini tekshiring.
+- Van28.jpg asosida tayyorlangan modelni Blender 4.3 da qayta yaratish uchun `blender -b --python-exit-code 1 -P tools/van28.py`. GLB kuzov va to‘rtta mustaqil g‘ildirakdan iborat.
 
 ## 0.27 · Yuk va parkovka
 

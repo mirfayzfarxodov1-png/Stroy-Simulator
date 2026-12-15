@@ -2233,3 +2233,7 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid
 #mirrors27{inset:52.5% 2% auto;transform:translateY(-50%)}
 #mirrors27:not([hidden]){display:flex;justify-content:space-between}
 #mirrors27 canvas{width:min(21.5vw,29vh);height:auto;border:4px solid #19212b;border-radius:15% 12% 24% 16%;box-shadow:0 3px 9px #0006}
+.hero28{background:#fff url("Van28.jpg") right center / auto 100% no-repeat;border-radius:16px;color:#0d2031;position:relative;isolation:isolate;overflow:hidden;padding:18px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:9px}
+.hero28:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#fff 15%,#fffc 39%,transparent 70%);z-index:-1}
+.hero28 strong{font:950 clamp(17px,4vw,24px)/1 system-ui;letter-spacing:-.05em}
+.hero28 span,.hero28 small{font:800 11px system-ui;letter-spacing:1px;color:#97340f}

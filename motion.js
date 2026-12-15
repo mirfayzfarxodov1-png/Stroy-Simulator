@@ -304,12 +304,13 @@ function detailFace(ctx, mat, xy) {
     pattern = ctx.createPattern(tile, "repeat");
     surfacePatterns.set(mat, pattern);
   }
+  const along=mat===mats.get(0x495467)?Math.min(4,1200/Math.max(1,Math.hypot(w,h))):1;
   pattern.setTransform(
     new DOMMatrix([
       u / img.width,
       v / img.width,
-      w / img.height,
-      h / img.height,
+      w * along / img.height,
+      h * along / img.height,
       a[0],
       a[1],
     ]),

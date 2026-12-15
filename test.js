@@ -883,7 +883,7 @@ console.log("Rally gates, parking hold, missed gate and timeout passed");
     fillRect(...args){assert(args.every(Number.isFinite));hits[i]++}
   })}));
   const env={s,me:0,Sim:S,R:{},$:()=>({children:canvases})};
-  const code=src.slice(src.indexOf("function park27("));
+  const code=src.slice(src.indexOf("function park27("),src.indexOf("// Zarafshon Cargo"));
   require("node:vm").runInNewContext(code,env);
   const v={x:0,z:68,yaw:0};
   env.mirrors27(v,1);assert(hits.every(n=>n>60));
@@ -893,4 +893,26 @@ console.log("Rally gates, parking hold, missed gate and timeout passed");
   assert(Math.abs(env.park27(v)-1.46)<.2);
   s.cart.z=92.4;assert(env.park27(v)<.2);
   console.log("Both Canvas mirrors, cached pose and trailer parking sensor passed");
+}
+{
+  const s=S.init();S.join(s,0);
+  const p=s.ps[0];Object.assign(p,{x:4.1,z:25,m:1200});
+  S.act(s,0,"buyVan28");assert(s.car.van28 && s.traffic28);
+  S.act(s,0,"buyVan28");assert.equal(p.m,280);
+  S.act(s,0,"grip28");S.act(s,0,"grip28");assert.equal(p.m,215);
+  S.act(s,0,"tunePickup");assert(s.car.tuned && s.car.grip28);
+  S.act(s,0,"boxPickup");assert(s.car.box);
+  Object.assign(s.car,{x:0,z:68,yaw:0,team:[0]});
+  s.run28={until:60};
+  for(let j=0;j<200;j++)S.tick(s,[[0,1,0]],.025);
+  assert.equal(s.fleet28.length,14);assert(s.fleet28[0].z>45 && s.fleet28[1].z<102);
+  assert(s.car.kph>65);
+  const before=p.m;
+  Object.assign(s.car,{z:328,speed:0,kph:0});
+  for(let i=0;i<3;i++)S.tick(s,[],.05);
+  assert.equal(p.m,before+240);
+  const n=s.fleet28[0];n.x=0;n.z=322;n.speed=6;
+  S.tick(s,[],.05);
+  assert(n.brake && n.speed<6);
+  console.log("Cargo purchase, all-season grip, 14 NPCs, braking, Sport and single delivery payout passed");
 }

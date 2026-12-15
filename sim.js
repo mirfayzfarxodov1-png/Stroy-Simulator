@@ -635,6 +635,7 @@ const Sim = (() => {
       return tell("Pikapga mining. Uch bekatda jo‘jalarni oling!");
     }
     if (
+      k === "buyVan28" || k === "road28" || k === "grip28" ||
       k === "tunePickup" ||
       k === "boxPickup" ||
       k === "buyExpress" ||
@@ -646,6 +647,17 @@ const Sim = (() => {
       const workshop = k === "upgradeCart";
       if (a || !atDealer(p, workshop))
         return tell("Savdo nuqtasiga piyoda boring");
+      if(k==="road28"){
+        s.traffic28=!s.traffic28;
+        return tell(s.traffic28?"Yo‘lda transport harakati yoqildi":"Transport harakati o‘chirildi");
+      }
+      if(k==="grip28"){
+        const v=s.car;
+        if(!v || v.team.length || s.tow || s.coupling || v.grip28)return tell("Bo‘sh mashina kerak yoki shina o‘rnatilgan");
+        if(p.m<65)return tell("65 000 so‘m kerak");
+        p.m-=65;v.grip28=true;
+        return tell("Yomg‘ir shinalari o‘rnatildi");
+      }
       if (workshop) {
         if (s.cart.pro) return tell("Pro to‘plam o‘rnatilgan");
         if (s.tow || s.cart.team.length || s.cart.cargo || s.coupling)
@@ -661,6 +673,7 @@ const Sim = (() => {
           box = k === "boxPickup";
         if (!v || v.team.length || s.tow || v.cargo || s.coupling)
           return tell("Pikapni va yukxonani bo‘shating");
+        if(box && v.van28)return tell("Furgon kuzovi yopiq");
         if (!box && v.tuned) return tell("Sport to‘plami o‘rnatilgan");
         const cost = box ? (v.boxOwned ? 0 : 155) : 95;
         if (p.m < cost) return tell(som(cost) + " kerak");
@@ -684,13 +697,14 @@ const Sim = (() => {
         return tell("Pikap rangi yangilandi");
       }
       const model = k === "buyMoto" ? "bike" : "car",
-        price = k === "buyExpress" ? 855 : model === "car" ? 700 : 350;
+        price = k==="buyVan28"?920:k === "buyExpress" ? 855 : model === "car" ? 700 : 350;
       if (s[model]) return tell("Transport allaqachon bor");
       if (p.m < price) return tell(som(price) + " kerak");
       p.m -= price;
       s[model] = {
         model,
-        box: k === "buyExpress",
+        van28:k==="buyVan28",
+        box: k === "buyExpress" || k==="buyVan28",
         boxOwned: k === "buyExpress",
         x: 2,
         z: model === "car" ? 25 : 21.5,
@@ -699,6 +713,7 @@ const Sim = (() => {
         team: [],
         cargo: null,
       };
+      if(k==="buyVan28")s.traffic28=true;
       return tell("Transport salon oldida tayyor");
     }
     if (k === "jump") {
@@ -1085,9 +1100,38 @@ const Sim = (() => {
       if (r.wait>=.75) r.end="Marra";
     }
   }
+  // Local single-road traffic. Stagger the two lanes and brake for slower vehicles.
+  function traffic28(s,dt){
+    if(!s.traffic28)return;
+    const fleet=s.fleet28??=Array.from({length:14},(_,i)=>({
+      x:i%2?2.35:-2.35,z:45+105*Math.floor(i/2)+(i%2?57:0),
+      dir:i%2?-1:1,speed:6,cruise:6+i%4,spin:0
+    }));
+    const obstacles=[s.car,s.bike,s.cart,...Object.values(s.ps),...fleet];
+    for(const n of fleet){
+      let gap=Infinity;
+      for(const other of obstacles){
+        if(!other || n===other || Math.abs(other.x-n.x)>1.94)continue;
+        const d=(other.z-n.z)*n.dir;
+        if(d>0 && d<gap)gap=d;
+      }
+      const target=Math.min(n.cruise,Math.max(0,(gap-5)*.92));
+      n.brake=target<n.speed-.2 || gap<6;
+      n.speed+=Math.max(-dt*10,Math.min(dt*2.7,target-n.speed));
+      const move=Math.min(dt*n.speed,Math.max(0,gap-4.4));
+      n.z+=move*n.dir;
+      n.spin=(n.spin+move/.41)%(2*Math.PI);
+      if(n.z<2 || n.z>791){
+        const entry=n.dir>0?3:790;
+        if(!obstacles.some(o=>o && o!==n && Math.abs(o.x-n.x)<2 && Math.abs(o.z-entry)<10))n.z=entry;
+        else {n.z=n.dir>0?791:2;n.speed=0}
+      }
+    }
+  }
   function tick(s, inputs, dt) {
     if (s.rally24?.end) return;
     s.t += dt;
+    traffic28(s,dt);
     for(const v of [s.car,s.bike]) if(v?.parcel25 && s.t>=v.parcel25.until){
       const driver=s.ps[v.team[0]];
       if(driver)say(s,driver,"Yetkazish vaqti tugadi");
@@ -1214,7 +1258,7 @@ const Sim = (() => {
         d = Math.max(1, Math.hypot(x, z)),
         speed =
           (a && (a === s.car || a === s.bike)
-            ? (a === s.bike ? 12 : 10) * (s.tow === a.model ? 0.76 : 1)
+            ? (a === s.bike ? 12 : a.van28 ? 15 : 10) * (s.tow === a.model ? 0.76 : 1)
             : a === s.cart
               ? a.team.length === 1
                 ? a.cargo
@@ -1300,7 +1344,7 @@ const Sim = (() => {
         const tow = s.tow === "car",
           load =
             1 + (tow ? 0.33 : 0) + (a.cargo ? 0.16 : 0) + (a.box ? 0.07 : 0);
-        const grip = s.weather === 1 ? 0.8 : s.weather === 2 ? 0.64 : 1;
+        const grip = s.weather === 1 ? (a.grip28 ? .96 : .8) : s.weather === 2 ? (a.grip28 ? .83 : .64) : 1;
         const old = a.speed || 0,
           base = speed / Math.max(0.00001, dt);
         const vmax =
@@ -1404,6 +1448,11 @@ const Sim = (() => {
             : true);
       let valid = (X, Z) =>
         safe(X, Z) &&
+        !(a?.model && s.traffic28 && s.fleet28?.some(n=>{
+          const dx=Math.abs(n.x-X),dz=Math.abs(n.z-Z);
+          return dx<(a===s.car?1.85:1.3) && dz<(a===s.car?3.9:3.1) &&
+            (dx<Math.abs(n.x-fromX) || dz<Math.abs(n.z-fromZ));
+        })) &&
         !(a?.model && Math.abs(Z-68)<4.2 && Math.abs(X)>5.9) &&
         !(
           !hauling &&
@@ -1552,6 +1601,14 @@ const Sim = (() => {
             q.face = angle + (l ? 0 : Math.PI);
           }
         });
+    }
+    if(s.run28 && !s.run28.end){
+      const v=s.car;
+      if(s.t>=s.run28.until)s.run28.end="Vaqt tugadi";
+      else if(v.team[0]===0 && Math.abs(v.z-328)<4 && Math.abs(v.x)<4 && stopped25(v)){
+        const pay=v.damage?140:240;
+        s.ps[0].m+=pay;s.run28.end="Yuk topshirildi • +"+som(pay);
+      }
     }
     henTick23(s, dt);
     trial24(s, dt);

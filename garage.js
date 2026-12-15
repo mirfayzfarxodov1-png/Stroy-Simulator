@@ -210,6 +210,7 @@ function dealerMenu(auto) {
     ? [
         ...(!v
           ? [
+              ["buyVan28","Zarafshon Cargo",920,"Yopiq furgon · 54 km/h · faol yo‘l harakati"],
               ["buyPickup", "Atlas 4×4", 700, "Ochiq kuzov · 36 km/h"],
               [
                 "buyExpress",
@@ -225,18 +226,19 @@ function dealerMenu(auto) {
                       "tunePickup",
                       "Sport to‘plami",
                       95,
-                      "45 km/h · kuchli tormoz",
+                      v.van28?"67,5 km/h · kuchli tormoz":"45 km/h · kuchli tormoz",
                     ],
                   ]
                 : []),
-              [
+              ...(!v.grip28?[["grip28","Yomg‘ir shinalari",65,"Nam yo‘lda barqaror tormoz"]]:[]),
+              ...(v.van28?[]:[[
                 "boxPickup",
                 v.box ? "Ochiq kuzov" : "Express kuzovi",
                 v.boxOwned ? 0 : 155,
                 v.boxOwned
                   ? "Kuzovni almashtirish"
                   : "Rolikli eshik va tom panjarasi",
-              ],
+              ]]),
               [
                 "paintPickup",
                 "Bo‘yoq",
@@ -244,6 +246,7 @@ function dealerMenu(auto) {
                 ["Mis qizil", "Grafit", "Dengiz yashili"][v.paint || 0],
               ],
             ]),
+        ["road28",s.traffic28?"Qatnovni o‘chirish":"Qatnovni yoqish",0,"Ikki yo‘nalish · 14 haydovchi"],
         ...(!s.bike
           ? [["buyMoto", "Mototsikl", 350, "94 km/h · yengil yuk"]]
           : []),
@@ -252,11 +255,12 @@ function dealerMenu(auto) {
       ? []
       : [["upgradeCart", "Arava Pro", 120, "Baland bortlar · tezlik +25%"]];
   modal(
-    auto ? "Avtosalon" : "Arava ustaxonasi",
+    auto ? "Avtomobil bozori" : "Arava ustaxonasi",
+    (auto && (!v || v.van28)?'<div class="hero28"><small>YANGI　 /　 028</small><strong>ZARAFSHON</strong><span>CARGO　•　54 km/h</span></div>':'')+
     '<div class="garageLedger"><small>' +
       (auto
         ? v
-          ? (v.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
+          ? (v.van28?"ZARAFSHON CARGO":v.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
             (v.tuned ? " / SPORT" : "")
           : "01 / TRANSPORT"
         : "02 / ARAVA") +
@@ -353,9 +357,10 @@ function garageFrame(p, a, frameDelta) {
   trialFrame24();
   motorBay.visible = repairBay.visible = Math.abs(p.z - 25) < 46;
   proKit.visible = !!s.cart.pro;
+  truckKit.visible=!s.car?.van28;
   sportTrim.visible = !!s.car?.tuned;
   brakeLens.color.setHex(s.car?.braking ? 0xff4935 : 0x9e2020);
-  expressMount.visible = !!s.car?.box;
+  expressMount.visible = !!s.car?.box && !s.car.van28;
   if (s.car && shutter && expressMount.visible) {
     const visiting =
       !s.car.team.length &&
@@ -370,7 +375,7 @@ function garageFrame(p, a, frameDelta) {
   if (a === s.car && a && !s.lessonTow && !s.coupling && !s.hen && !s.rally24)
     setHudText(
       "task",
-      (a.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
+      (a.van28?"ZARAFSHON CARGO":a.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
         (a.tuned ? "  /  SPORT" : "") +
         (document.body.classList.contains("touch-player")
           ? ""
@@ -385,6 +390,7 @@ function garageFrame(p, a, frameDelta) {
     }else if((a.fuel??100)<18 || a.damage>25)setHudText("task","M • Bekat 68　|　"+Math.round(Math.abs(a.z-68))+" m");
   }
   dockFrame26();
+  if(s.run28)setHudText("task",s.run28.end||"Yoritish • "+Math.ceil(s.run28.until-s.t)+" s\n"+Math.round(Math.abs(s.car.z-328))+" m · "+(s.car.damage?"140 000":"240 000")+" so‘m");
   const truck = importedModels.get(car);
   if (truck && s.car && truck.paint !== (s.car.paint || 0)) {
     truck.paint = s.car.paint || 0;
@@ -394,7 +400,7 @@ function garageFrame(p, a, frameDelta) {
           m.material = m.material.clone();
           m.userData.coated = true;
         }
-        m.material.color.setHex([0x255965, 0xa73c28, 0x434858][truck.paint]);
+        m.material.color.setHex([s.car.van28?0xed660e:0x255965, 0xa73c28, 0x434858][truck.paint]);
         m.material.metalness = 0.46;
         m.material.roughness = 0.29;
       }
@@ -508,7 +514,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button><button class="play" onclick="drive28()">13 · Zarafshon • Qatnovda yetkazish</button>',
   );
 }
 function dealerPractice() {
@@ -1040,7 +1046,7 @@ function park27(v){
     for(let step=0;step<=36;step++){
       const d=step/8,r=d+(tow?1.24:1.97),X=x+dx*r,Z=z+dz*r;
       if(d>=distance)break;
-      if(Math.abs(X)>9 || Z>791 || Z< -6 ||
+      if((s.traffic28 && s.fleet28?.some(n=>Math.abs(n.x-X)<.98 && Math.abs(n.z-Z)<1.98)) || Math.abs(X)>9 || Z>791 || Z< -6 ||
         (Math.abs(Z-68)<4.2 && Math.abs(X)>5.9) ||
         (s.dock26 && Math.abs(X)<1.86 && Math.abs(Z-93.7)<.12) ||
         Sim.shops.some(([sx,sz])=>Math.abs(Z-sz)<4.25 && (X-sx)*Math.sign(sx)>.55)){
@@ -1079,7 +1085,7 @@ function mirrors27(v,t){
   const h=-(v.yaw||0),fx=Math.sin(h),fz=Math.cos(h);
   if(!R.isWebGLRenderer){
     if(t-lastMirror27<.095)return;
-    const pose=[v.x,v.z,h,s.cart.x,s.cart.z,s.bike?.z,s.bike?.x,s.night,...Object.values(s.ps).flatMap(p=>[p.x,p.z])];
+    const pose=[s.traffic28?s.t:0,v.x,v.z,h,s.cart.x,s.cart.z,s.bike?.z,s.bike?.x,s.night,...Object.values(s.ps).flatMap(p=>[p.x,p.z])];
     if(mirrors27.pose?.length===pose.length && pose.every((n,i)=>n===mirrors27.pose[i]))return;
     mirrors27.pose=pose;
     lastMirror27=t;
@@ -1157,9 +1163,97 @@ function project27(c,side,v,fx,fz){
     for(const sign of [-1,1])add(sign*4.54,z,.16,.86,"#f9d997");
   }
   for(const [x,z] of Sim.shops)add(x,z,4,3.7,"#cb7348");
+  if(s.traffic28)for(const n of s.fleet28||[])add(n.x,n.z,1.9,1.8,n.brake?"#ef4728":"#31749a");
   for(const a of [s.cart,s.bike,...Object.values(s.ps)])if(a && a!==s.ps[me])add(a.x,a.z,a===s.cart?1.65:.6,a===s.cart ? .94 : 1.6,a===s.cart?"#f6a647":"#26b99b");
   parts.sort((a,b)=>a[2]-b[2]);
   for(const [x,y,k,w,h,color] of parts){
     c.fillStyle=color;c.fillRect(x-k*w/2,y-k*h,Math.max(1,k*w),Math.max(1,k*h));
   }
+}
+
+// Zarafshon Cargo. Reuse one loaded GLB and keep the pickup rig for other shifts.
+let cargoRig28,atlasRig28,loading28;
+const rear28=group(car);
+for(const side of [-1,1])box(rear28,0xff260d,side*.744,1.05,-2.002,.165,.15,.015).material=brakeLens;
+const stop28=group(game,0,0,328);
+for(const d of [-1,1])box(stop28,0x36ebae,0,.052,d*4,8,.034,.18);
+label(stop28,"328   /   YORITISH",0,3.1,0,4,.78,"#1e5552").rotation.y=Math.PI;
+function drive28(){
+  expressDrive();
+  Object.assign(s.car,{van28:true,box:true,z:68,yaw:0,tuned:false,x:0});
+  Object.assign(s.ps[0],{z:68,x:0,face:0,msg:"328-metrda to‘xtang • Zarbasiz +100 000 so‘m bonus",until:6});
+  s.traffic28=true;
+  s.run28={until:s.t+60};
+  yaw=-Math.PI;
+  pitch=.015;
+}
+function swap28(van){
+  const current=importedModels.get(car);
+  if(!current)return;
+  if(van && !loading28){
+    loading28=glbLoader.loadAsync("models/van28.glb").then(({scene})=>{
+      const holder=new T.Group();
+      installModel(holder,scene,"van28");
+      cargoRig28=importedModels.get(holder);
+      importedModels.delete(holder);
+      cargoRig28.model.removeFromParent();
+    }).catch(err=>console.warn("Cargo GLB",err));
+  }
+  if(!atlasRig28)atlasRig28=current;
+  const next=van?cargoRig28:atlasRig28;
+  if(!next || next===current)return;
+  current.model.removeFromParent();
+  car.add(next.model);
+  importedModels.set(car,next);
+  next.prev=null;
+  next.lastYaw=car.rotation.y;
+  wear25[0].stamp=null;
+  wear25[0].batchBase=null;
+}
+const pool28=[];
+function motorist28(i){
+  const root=group(game),shell=group(root),tires=[];
+  const coat=[0x277385,0xb14535,0xe9edf2,0x315880,0xffaf24][i%5];
+  const wagon=i%2===0;
+  box(shell,coat,0,.66,0,1.85,.69,3.82,soft);
+  box(shell,0x192f41,0,1.22,wagon?-.32:-.11,1.61,.65,wagon?2.81:2.16,soft);
+  box(shell,coat,0,1.546,wagon?-.32:-.11,1.62,.112,wagon?2.62:1.91,soft);
+  box(shell,0x1c2533,0,.47,1.907,1.38,.2,.047);
+  box(shell,0xeeeee2,0,.61,-1.921,.47,.134,.024);
+  const brakes=group(root);
+  for(const d of [-1,1]){
+    box(shell,coat,d*.806,1.247,-.21,.05,.56,.081);
+    box(shell,0xa5c8d9,d*.918,1.11,.77,.21,.116,.132);
+    box(shell,0xffffdb,d*.62,.77,1.903,.43,.105,.048);
+    box(shell,0x9d2528,d*.63,.77,-1.906,.43,.136,.05);
+    box(brakes,0xff3622,d*.63,.77,-1.94,.43,.133,.027);
+    for(const z of [-1.18,1.18]){
+      const pivot=group(root,d*.87,.37,z);
+      box(pivot,0x1a212c,0,0,0,.73,.23,.73,cyl).rotation.z=Math.PI/2;
+      box(pivot,0x97a7b3,d*.12,0,0,.46,.023,.46,cyl).rotation.z=Math.PI/2;
+      box(pivot,0x263345,d*.136,0,0,.015,.35,.064);
+      tires.push(pivot);
+    }
+  }
+  if(R.isWebGLRenderer)batch(shell);
+  return {root,brakes,tires};
+}
+function roadFrame28(p){
+  const van=!!s.car?.van28;
+  swap28(van);
+  rear28.visible=van;
+  stop28.visible=!!s.run28 && !s.run28.end && Math.abs(p.z-328)<75;
+  const traffic=s.traffic28?s.fleet28:null;
+  let used=0;
+  if(traffic)for(const [index,n] of traffic.entries()){
+    if(Math.abs(n.z-p.z)>65)continue;
+    const entry=pool28[index]??=motorist28(index);
+    entry.root.visible=true;
+    entry.root.position.set(n.x,.014,n.z);
+    entry.root.rotation.y=n.dir<0?Math.PI:0;
+    entry.brakes.visible=n.brake;
+    for(const wheel of entry.tires)wheel.rotation.x=n.spin;
+    used|=1<<index;
+  }
+  for(let i=0;i<pool28.length;i++)if(pool28[i] && !(used&(1<<i)))pool28[i].root.visible=false;
 }

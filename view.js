@@ -465,8 +465,10 @@ for (let j = -3; j <= 3; j++)
 
 // Shahar magistrali — rastalar oralig‘idagi keng yo‘l.
 const road = group(block);
-for (let z = 8; z < 794; z += 10)
-  box(road, 0x495467, 0, -0.041, z, 7.6, 0.1, 10.01);
+// Short strips keep software perspective near the camera away from the clipping plane.
+const asphaltStep28=R.isWebGLRenderer?10:2.5;
+for(let z=3+asphaltStep28/2;z<793;z+=asphaltStep28)
+  box(road,0x495467,0,-.041,z,7.6,.1,asphaltStep28+.014);
 for (let j of [-1, 1]) {
   for (let z = 8; z < 794; z += 10) {
     box(road, 0xcac6b9, 5.9 * j, -0.044, z, 4.13, 0.1, 10.01);
@@ -1187,6 +1189,7 @@ function fp(p, a, t, dt) {
     dest=[0,run.z,run.name];
   }
   if(s.dock26 && !s.dock26.done)dest=[0,91,'Tirkama joyi'];
+  if(s.run28 && !s.run28.end)dest=[0,328,"Yoritish"];
   if (s.rally24) {
     const r=s.rally24;
     dest=[...r.route[r.index],r.index===3?"Parkovka":"Darvoza "+(r.index+1)];
@@ -1668,6 +1671,7 @@ function draw(t, dt, elapsed = dt) {
     cabin25(a);
     districtFrame(p, a, t, dt);
     streetFrame(p, a, t, dt);
+    roadFrame28(p);
     pitFrame25(p,a,t,dt);
     atmosphere(p, a, t, dt);
     storm.visible =
@@ -1752,8 +1756,10 @@ function pump23() {
     return;
   }
   const start = performance.now();
+  // Schedule against the last actual draw. An early wake must not skip a full frame.
   if (start - last * 1000 >= 15.5) frame(start, true);
-  pace23.timer = setTimeout(pump23, Math.max(4, 16.67 - (performance.now() - start)));
+  const wait=last*1000+1000/60-performance.now();
+  pace23.timer=setTimeout(pump23,Math.max(1,Math.ceil(wait)));
 }
 function watch23(ms) {
   const w = pace23;
@@ -1916,7 +1922,7 @@ function renderer(flat = false) {
   }
   const ctx = domElement.getContext("2d", {
       alpha: false,
-      willReadFrequently: true,
+      desynchronized: true,
     }),
     mat = new T.Matrix4(),
     instance = new T.Matrix4(),

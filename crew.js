@@ -200,7 +200,7 @@ function cabin25(a){
   retitle(nav25,(a.parcel25?"YUK":"BEKAT")+"  "+range+" m","#0c222e","#81fadd");
   retitle(status25,"AI-95   "+Math.ceil(a.fuel??100)+"%","#0b2228","#83ffda");
   retitle(cluster25,String(a.gear||"N"),"#07181f","#ffb054");
-  retitle(screen25,a.damage?"SVC  "+a.damage+"%":"ATLAS   4×4","#081e28",a.damage?"#ffac55":"#73fce4");
+  retitle(screen25,a.damage?"SVC  "+a.damage+"%":a.van28?"ZARAFSHON":"ATLAS   4×4","#081e28",a.damage?"#ffac55":"#73fce4");
   crack25.visible=a.damage>=16;
   crack25.scale.setScalar(.55+(a.damage||0)*.015);
 }
