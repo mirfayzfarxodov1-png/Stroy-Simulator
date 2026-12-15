@@ -1,4 +1,11 @@
-# Stroy Simulator 0.26
+# Stroy Simulator 0.27
+
+## 0.27 · Yuk va parkovka
+
+- 11-mashq. Oynani 48 soniyada 200-metrdagi zavodga olib boring. 120 000 so‘m va zarbasiz haydash uchun 60 000 so‘m bonus.
+- 12-mashq. 80 soniyada 650-metrga bo‘yoq yetkazing. 220 000 so‘m va zarbasiz, 45 km/soatdan oshirmay yetkazish uchun 100 000 so‘m bonus. Har ikki topshiriqda manzil chizig‘ida to‘xtab E bosing. Buyurtmalar 68-metrdagi bekatda ham bor.
+- C salonni ko‘rsatadi. Z yoki quyosh tugmasi chiroqni avtomatik, yoqilgan yoki o‘chirilgan holatga o‘tkazadi. WebGL yon oynalari ikki kameradan navbat bilan yangilanadi. Canvas rejimida yo‘l va yaqin obyektlar soddalashtirib chiziladi.
+- Orqaga yurganda sensor 4,5 metrgacha bo‘lgan masofada yo‘l chegarasi, do‘kon, bekat va 10-mashqdagi chiziqni tekshiradi. Tirkama ulanganida masofa undan hisoblanadi. Kuzovdagi old, orqa va yon izlar servisda tuzatiladi.
 
 ## 0.26 · Tirkama bilan parkovka
 

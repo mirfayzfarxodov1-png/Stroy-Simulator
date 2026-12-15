@@ -379,7 +379,7 @@ function garageFrame(p, a, frameDelta) {
   if(a?.model && !s.rally24 && !s.hen){
     if(a.parcel25){
       const job=a.parcel25,run=Sim.runs25[job.id];
-      setHudText("task",run.name+" · "+Math.ceil(job.until-s.t)+" s\n"+Math.round(Math.abs(run.z-a.z))+" m · "+Sim.som(run.price-(job.dented?25:0)));
+      setHudText("task",run.name+" · "+Math.ceil(job.until-s.t)+" s\n"+Math.round(Math.abs(run.z-a.z))+" m · "+Sim.som(Sim.pay27(job))+(run.bonus?(job.fast||job.dented?" · Bonus yo‘q":run.limit?" · ≤45 km/h":" · Zarbasiz"):""));
     }else if(Sim.zone25(a)){
       setHudText("task",Sim.stopped25(a)?"Bekat • Xizmatni tanlang":"Bekat • Tormozlang");
     }else if((a.fuel??100)<18 || a.damage>25)setHudText("task","M • Bekat 68　|　"+Math.round(Math.abs(a.z-68))+" m");
@@ -508,7 +508,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button>',
   );
 }
 function dealerPractice() {
@@ -865,7 +865,7 @@ function pitMenu25(i){
    (z==="fuel"?offer("fuel25","AI-95 • Bakni to‘ldirish","Qarshi tomonda servis",Sim.som(Math.ceil((100-fuel)*.45))):
     z==="repair"?offer("fix25","To‘liq ta’mir","Kuzov va shisha",Sim.som(Math.ceil(d*.8))):"<p>Yo‘lning ikki tomonida zapravka va servis bor.</p>")+
    (v.fuel===0 && z!=="fuel"?offer("reserve25","Zaxira","15%","Bepul"):"")+
-   (v.parcel25?"<p>Avval yukni manzilga yetkazing.</p>":Sim.runs25.map((j,n)=>offer(n?"cell25":"oil25",j.name,j.time+" s • Avtomatik burilish • "+(n?"136-metr":"14-metr")+" • zarba −25 000","+"+Sim.som(j.price))).join("")));
+   (v.parcel25?"<p>Avval yukni manzilga yetkazing.</p>":Sim.runs25.map((j,n)=>offer(Sim.dispatch27[n],j.name,j.time+" s • "+j.z+"-metr • "+(j.bonus?"Zarbasiz "+(j.limit?"≤45 km/h ":"")+"bonus "+Sim.som(j.bonus):"zarba −25 000"),"+"+Sim.som(j.price))).join("")));
 }
 const wear25=[car,bike].map((root,i)=>{
   const pack=group(root,0,i?1.36:1.45,i?-.58:-1.02);
@@ -916,12 +916,13 @@ function dent25(state,body,v){
   const root=state.root, rig=importedModels.get(root);
   const level=v.damage||0, side=v.impact25?.side||0;
   const merged=rig.batch?.skin;
-  const signature=[level,side,merged?.id||0].join("/");
+  const dents=v.impact25?.dents||[level,0,0,0];
+  const signature=[level,side,...dents,merged?.id||0].join("/");
   if(signature===state.stamp)return;
   state.stamp=signature;
   if(!level && !state.changed)return;
   state.changed=true;
-  const ratio=level/100, width=root===car?1.1:.5, length=root===car?1.92:1.15;
+  const width=root===car?1.1:.5, length=root===car?1.92:1.15;
   const batchPos=merged?.geometry.attributes.position;
   if(merged && !state.batchBase){
     state.batchBase=batchPos;
@@ -951,10 +952,12 @@ function dent25(state,body,v){
       for(let j=0;j<n;j++){
         let x=src.getX(j),y=src.getY(j),z=src.getZ(j);
         const dx=x/width,dz=z/length;
-        const weight=ratio*Math.exp(-((y-.86)**2)*3.3)*
-          (side?Math.max(0,dx*side)**3*Math.exp(-dz*dz*2):Math.max(0,dz)**4);
-        x-=side*width*weight*.25;
-        z-=length*weight*(side ? .03 : .2);
+        const falloff=.01*Math.exp(-((y-.86)**2)*3.3);
+        const flank=falloff*dents[dx>0?1:2]*Math.min(1,Math.abs(dx))**3*Math.exp(-dz*dz*2);
+        const end=falloff*dents[dz>0?0:3]*Math.min(1,Math.abs(dz))**4;
+        const weight=flank+end;
+        x-=Math.sign(dx)*width*flank*.3;
+        z-=Math.sign(dz)*length*end*.26;
         y+=weight*(.09+.063*Math.sin(22*x+17*z));
         dst.setXYZ(j,x,y,z);
         if(offset!==undefined)target.setXYZ(offset+j,x,y,z);
@@ -1000,4 +1003,163 @@ function dockFrame26(){
     Math.abs(dx)>=.9 || Math.abs(s.cart.joint||0)>=.3 || Math.cos(s.cart.yaw)>=-.96?
     "Tirkamani tekislang":"Tormoz • "+Math.floor(job.wait*125)+"%";
   setHudText("task",job.done?"Tirkama joyida • +95 000 so‘m":"P 091 · "+instruction+"\nYon siljish "+Math.abs(dx).toFixed(1)+" m");
+}
+
+// 0.27 — paid freight practice, parking assistance and mirror cameras.
+function cargo27(id){
+  expressDrive();
+  Object.assign(s.car,{z:68,x:0,box:false});
+  Object.assign(s.ps[0],{z:68,x:0});
+  Sim.act(s,0,Sim.dispatch27[id]);
+  Object.assign(s.ps[0],{msg:id===2?"Zarbasiz yetkazing • 120 000 + 60 000 so‘m":"Zarbasiz, 45 km/soatgacha • 220 000 + 100 000 so‘m",until:6});
+  goal=-1;
+  chaseView=false;
+  yaw=Math.PI;
+  pitch=.015;
+}
+const lampRig27=group(cabView);
+for(const side of [-1,1]){
+  const led=box(lampRig27,0xffcc82,side*.28,-.123,.015,.213,.009,.017);
+  led.material=new T.MeshBasicMaterial({color:0xffc577});
+}
+const glow27=new T.PointLight(0xffc17e,0,1.53,1.5);
+glow27.position.set(0,.16,.33);
+lampRig27.add(glow27);
+let lampMode27=0,nextPing27=0;
+function light27(){
+  lampMode27=(lampMode27+1)%3;
+  beep(560);
+}
+function park27(v){
+  const tow=s.tow==="car",rear=tow?s.cart:v;
+  const h=-(rear.yaw||0),dx=-Math.sin(h),dz=-Math.cos(h);
+  // Three rear probes follow the trailer rather than the tractor.
+  let distance=Infinity;
+  for(const side of [-.82,0,.82]){
+    const x=rear.x+dz*side,z=rear.z-dx*side;
+    for(let step=0;step<=36;step++){
+      const d=step/8,r=d+(tow?1.24:1.97),X=x+dx*r,Z=z+dz*r;
+      if(d>=distance)break;
+      if(Math.abs(X)>9 || Z>791 || Z< -6 ||
+        (Math.abs(Z-68)<4.2 && Math.abs(X)>5.9) ||
+        (s.dock26 && Math.abs(X)<1.86 && Math.abs(Z-93.7)<.12) ||
+        Sim.shops.some(([sx,sz])=>Math.abs(Z-sz)<4.25 && (X-sx)*Math.sign(sx)>.55)){
+        distance=d;break;
+      }
+    }
+  }
+  return distance;
+}
+function driver27(t){
+  const v=s?.car, driving=!!(v && Sim.held(s,me)===v && !vr.active);
+  $("lamp27").hidden=!driving;
+  const on=driving && (lampMode27===1 || (!lampMode27&&(s.night||s.weather||s.t-s.dawn>200)));
+  lampRig27.visible=!!on;
+  glow27.intensity=on ? .48 : 0;
+  if(driving)setHudText("lamp27",["☀ Auto","☀ Yoniq","☀ O‘chiq"][lampMode27]);
+  const gap=driving && backing26?park27(v):Infinity;
+  const hud=$("park27");
+  hud.hidden=!Number.isFinite(gap);
+  if(!hud.hidden){
+    hud.style.color=gap<.65?"#ff786f":gap<1.65?"#ffcf65":"#69ffce";
+    setHudText("park27",(gap<.4?"TO‘XTANG":"◖  "+gap.toFixed(1)+" m  ◗"));
+    if(t>=nextPing27 && Math.abs(v.speed)>.02){
+      beep(gap<.65?1640:1160);
+      nextPing27=t+.09+gap*.135;
+    }
+  }
+  mirrors27(driving && cabView.visible?v:null,t);
+}
+let mirrorPair27,lastMirror27=-1,turnMirror27=0;
+function mirrors27(v,t){
+  const fallback=$("mirrors27");
+  fallback.hidden=!v || R.isWebGLRenderer;
+  if(mirrorPair27)mirrorPair27.visible=!!v;
+  if(!v)return;
+  const h=-(v.yaw||0),fx=Math.sin(h),fz=Math.cos(h);
+  if(!R.isWebGLRenderer){
+    if(t-lastMirror27<.095)return;
+    const pose=[v.x,v.z,h,s.cart.x,s.cart.z,s.bike?.z,s.bike?.x,s.night,...Object.values(s.ps).flatMap(p=>[p.x,p.z])];
+    if(mirrors27.pose?.length===pose.length && pose.every((n,i)=>n===mirrors27.pose[i]))return;
+    mirrors27.pose=pose;
+    lastMirror27=t;
+    for(const [i,c] of Array.from(fallback.children).entries())
+      project27(c.getContext("2d"),i?1:-1,v,fx,fz);
+    return;
+  }
+  if(!mirrorPair27){
+    mirrorPair27=group(cam);
+    for(const side of [-1,1]){
+      const target=new T.WebGLRenderTarget(224,112);
+      const lens=new T.PerspectiveCamera(50,2,.12,55);
+      const glass=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
+        map:target.texture,depthTest:false,depthWrite:false,fog:false,toneMapped:false
+      }));
+      target.texture.repeat.x=-1;target.texture.offset.x=1;
+      glass.renderOrder=5000;
+      glass.userData={side,target,lens};
+      mirrorPair27.add(glass);
+    }
+  }
+  const half=.19*Math.tan(cam.fov*Math.PI/360),w=Math.min(half*.58,half*cam.aspect*.43);
+  for(const g of mirrorPair27.children){
+    g.position.set(g.userData.side*(half*cam.aspect*.96-w/2),-.05*half,-.19);
+    g.scale.set(w,w*.5,1);
+  }
+  if(t-lastMirror27<.055)return;
+  lastMirror27=t;
+  const {side,target,lens}=mirrorPair27.children[(turnMirror27++)%2].userData;
+  lens.position.set(v.x-fz*side*1.07,1.54,v.z+fx*side*1.07);
+  lens.lookAt(lens.position.x-5*fx-fz*side,.46,lens.position.z-5*fz+fx*side);
+  const previous=R.getRenderTarget(),visible=cam.visible,shadows=R.shadowMap.autoUpdate, pending=R.shadowMap.needsUpdate;
+  try{
+    cam.visible=false;
+    R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=false;
+    R.setRenderTarget(target);
+    R.render(world,lens);
+  }finally{
+    R.setRenderTarget(previous);
+    cam.visible=visible;
+    R.shadowMap.autoUpdate=shadows;R.shadowMap.needsUpdate=pending;
+  }
+}
+// Perspective projection of nearby landmarks in Canvas mode.
+function project27(c,side,v,fx,fz){
+  const x0=v.x-fz*side,z0=v.z+fx*side;
+  const sky=c.createLinearGradient(0,0,0,33);
+  sky.addColorStop(0,s.night?"#142238":"#8fc4e2");sky.addColorStop(1,s.night?"#546079":"#ffeac3");
+  c.fillStyle=sky;c.fillRect(0,0,200,33);
+  c.fillStyle="#536852";c.fillRect(0,33,200,64);
+  function at(x,z){
+    const d=-(x-x0)*fx-(z-z0)*fz;
+    if(d<.48 || d>55)return;
+    const k=110/d;
+    return [100-21*side+((z-z0)*fx-(x-x0)*fz)*k,33+1.54*k,k];
+  }
+  for(let y=34;y<96;y++){
+    const d=169.4/(y-33);
+    c.fillStyle="#494e53";
+    const center=x0-d*fx;
+    if(Math.abs(fz)<.0001){
+      if(Math.abs(center)<4.4)c.fillRect(0,y,200,1);
+      continue;
+    }
+    const k=110/(d*fz);
+    const mid=100-21*side+center*k,span=4.4*Math.abs(k);
+    c.fillRect(mid-span,y,2*span,1);
+  }
+  const parts=[];
+  function add(x,z,w,height,color){
+    const p=at(x,z);if(p)parts.push([...p,w,height,color]);
+  }
+  for(let z=Math.max(0,Math.floor((v.z-54)/6)*6);z<v.z+55;z+=6){
+    add(0,z,.13,.06,"#ffefd6");
+    for(const sign of [-1,1])add(sign*4.54,z,.16,.86,"#f9d997");
+  }
+  for(const [x,z] of Sim.shops)add(x,z,4,3.7,"#cb7348");
+  for(const a of [s.cart,s.bike,...Object.values(s.ps)])if(a && a!==s.ps[me])add(a.x,a.z,a===s.cart?1.65:.6,a===s.cart ? .94 : 1.6,a===s.cart?"#f6a647":"#26b99b");
+  parts.sort((a,b)=>a[2]-b[2]);
+  for(const [x,y,k,w,h,color] of parts){
+    c.fillStyle=color;c.fillRect(x-k*w/2,y-k*h,Math.max(1,k*w),Math.max(1,k*h));
+  }
 }

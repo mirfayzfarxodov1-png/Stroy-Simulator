@@ -558,8 +558,15 @@ const Sim = (() => {
   }
   const runs25=[
     {name:"Do‘konga moy",z:14,price:85,time:50},
-    {name:"Elektr ustasiga akkumulyator",z:136,price:125,time:55}
+    {name:"Elektr ustasiga akkumulyator",z:136,price:125,time:55},
+    {name:"Zavodga oyna",z:200,price:180,time:48,bonus:60},
+    {name:"Lak sexiga bo‘yoq",z:650,price:320,time:80,bonus:100,limit:45}
   ];
+  const dispatch27=["oil25","cell25","glass27","paint27"];
+  function pay27(job){
+    const run=runs25[job.id];
+    return run.price-(job.dented?(run.bonus||25):job.fast?run.bonus:0);
+  }
   function zone25(v) {
     if(!v?.model || Math.abs(v.z-68)>5) return "";
     return v.x>=1 ? "fuel" : v.x<=-1 ? "repair" : "middle";
@@ -574,14 +581,14 @@ const Sim = (() => {
     if(k==="deliver25"){
       if(!job || !destination25(v) || s.t>=job.until)return;
       const info=runs25[job.id];
-      const prize=info.price-(job.dented?25:0);
+      const prize=pay27(job);
       p.m+=prize;
       delete v.parcel25;
       return tell(info.name+" • +"+som(prize));
     }
-    if(k==="oil25" || k==="cell25"){
+    if(dispatch27.includes(k)){
       if(!zone || job || v.cargo || s.tow || s.hen || s.coupling) return tell("Bo‘sh transport bilan bekatga keling");
-      const id=k==="oil25"?0:1;
+      const id=dispatch27.indexOf(k);
       v.parcel25={id,until:s.t+runs25[id].time};
       // The station dispatches each parked vehicle facing its destination.
       v.yaw=id?0:-Math.PI;
@@ -616,7 +623,7 @@ const Sim = (() => {
       v = transport(s, p),
       m = market(p),
       tell = (t) => say(s, p, t);
-    if (["oil25","cell25","deliver25","fuel25","fix25","reserve25"].includes(k))
+    if ([...dispatch27,"deliver25","fuel25","fix25","reserve25"].includes(k))
       return maintenance25(s,p,a,k,tell);
     if (a?.parcel25 && ["hitch","load","ride"].includes(k))return tell("Avval buyurtmani yetkazing");
     if (k === "hen23") {
@@ -1435,13 +1442,26 @@ const Sim = (() => {
         const seconds=Math.max(dt,1e-9);
         a.kph=Math.round(3.6*travel/seconds);
         if(!s.rally24){
+          const cargo=a.parcel25;
+          if(cargo && !cargo.fast && a.kph>runs25[cargo.id].limit){
+            cargo.fast=true;
+            say(s,p,"45 km/soat chegarasidan oshdingiz. Bonus bekor bo‘ldi.");
+          }
           a.fuel=Math.max(0,(a.fuel??100)-travel*(riding ? .042 : .061)*(s.tow===a.model?1.35:1));
           const hitX=Math.abs(o.x-fromX-speed*x/d-driftX)/seconds;
           const hitZ=Math.abs(o.z-fromZ-speed*z/d-driftZ)/seconds;
           const impact=Math.max(hitX,hitZ);
           if(impact>3 && s.t>(a.impact25?.at??-2)+.85){
             a.damage=Math.min(100,(a.damage||0)+Math.round(impact*2.35));
-            a.impact25={at:s.t,side:hitX>hitZ?Math.sign(x):0,level:impact};
+            // Resolve the blocked motion in local body axes. Preserve dents until repair.
+            const ix=hitX>hitZ?Math.sign(speed*x):0, iz=ix?0:Math.sign(speed*z);
+            const lateral=ix*Math.cos(p.face)-iz*Math.sin(p.face);
+            const ahead=ix*Math.sin(p.face)+iz*Math.cos(p.face);
+            const side=Math.abs(lateral)>Math.abs(ahead)?Math.sign(lateral):0;
+            const zone=side>0?1:side<0?2:ahead<0?3:0;
+            const dents=a.impact25?.dents||[0,0,0,0];
+            dents[zone]=Math.min(100,dents[zone]+Math.round(impact*2.35));
+            a.impact25={at:s.t,side,level:impact,dents};
             if(a.parcel25)a.parcel25.dented=true;
             say(s,p,"Zarba! Shikast "+a.damage+"% • Servis 68 m");
             a.speed*=.32;
@@ -1566,7 +1586,7 @@ const Sim = (() => {
     say(s, p, "Vazifa bajarildi! +" + som(prize));
   }
   return {
-    runs25,zone25,stopped25,destination25,
+    runs25,dispatch27,pay27,zone25,stopped25,destination25,
     som,
     course,
     transport,

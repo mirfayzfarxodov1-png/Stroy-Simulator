@@ -852,3 +852,45 @@ console.log("Rally gates, parking hold, missed gate and timeout passed");
   }
   console.log("High-speed bike steering bound passed");
 }
+{
+  const s=S.init();S.join(s,0);
+  const p=s.ps[0],v=s.car={model:"car",x:0,z:68,n:1,yaw:0,team:[0]};
+  const money=p.m;
+  S.act(s,0,"glass27");assert.equal(v.parcel25.id,2);
+  S.act(s,0,"paint27");assert.equal(v.parcel25.id,2);
+  v.z=200;S.act(s,0,"deliver25");S.act(s,0,"deliver25");
+  assert.equal(p.m,money+180);
+  v.z=68;S.act(s,0,"paint27");v.speed=16;
+  S.tick(s,[[0,1,0]],.04);
+  assert(v.parcel25.fast);assert.equal(S.pay27(v.parcel25),220);
+  Object.assign(v,{z:650,kph:0,speed:0});S.act(s,0,"deliver25");
+  assert.equal(p.m,money+400);
+  v.z=68;S.act(s,0,"glass27");v.parcel25.dented=true;
+  assert.equal(S.pay27(v.parcel25),120);
+  v.z=791;v.speed=16;S.tick(s,[[0,1,0]],.05);
+  assert(v.impact25.dents[0]>0);
+  s.t+=1;v.speed=-4;v.z=-6;S.tick(s,[[0,-1,0]],.05);
+  assert(v.impact25.dents[3]>0 && v.impact25.dents[0]>0);
+  Object.assign(v,{x:-3,z:68,kph:0,speed:0});S.act(s,0,"fix25");
+  assert(!v.impact25 && !v.damage);
+  console.log("Freight bonuses, one payout, front/rear impact memory and repair passed");
+}
+{
+  const src=require("node:fs").readFileSync("garage.js","utf8");
+  const s=S.init();S.join(s,0);
+  const hits=[0,0],canvases=hits.map((_,i)=>({getContext:()=>({
+    createLinearGradient:()=>({addColorStop(){}}),
+    fillRect(...args){assert(args.every(Number.isFinite));hits[i]++}
+  })}));
+  const env={s,me:0,Sim:S,R:{},$:()=>({children:canvases})};
+  const code=src.slice(src.indexOf("function park27("));
+  require("node:vm").runInNewContext(code,env);
+  const v={x:0,z:68,yaw:0};
+  env.mirrors27(v,1);assert(hits.every(n=>n>60));
+  const before=hits.slice();env.mirrors27(v,2);assert.deepEqual(hits,before);
+  v.z+=4;env.mirrors27(v,3);assert(hits.every((n,i)=>n>before[i]));
+  s.tow="car";s.dock26={};Object.assign(s.cart,{x:0,z:91,yaw:-Math.PI});
+  assert(Math.abs(env.park27(v)-1.46)<.2);
+  s.cart.z=92.4;assert(env.park27(v)<.2);
+  console.log("Both Canvas mirrors, cached pose and trailer parking sensor passed");
+}

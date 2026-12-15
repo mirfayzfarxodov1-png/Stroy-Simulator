@@ -851,7 +851,7 @@ function act(k, i = me) {
     else return;
   }
   if(k==="pit25")return pitMenu25(i);
-  if(k==="oil25" || k==="cell25")goal=-1;
+  if(Sim.dispatch27.includes(k))goal=-1;
   if (
     k === "use" &&
     !Sim.held(s, i) &&
@@ -968,6 +968,7 @@ onkeydown = (e) => {
     e.preventDefault();
     return act("jump");
   }
+  if(e.code==="KeyZ" && Sim.held(s,me)===s.car && s.car)return light27();
   if (e.code==="KeyV") {glance25=0; pitch=.015;return}
   if (e.code === "KeyC") {
     glance25=0;pitch=.015;
@@ -1700,6 +1701,7 @@ function draw(t, dt, elapsed = dt) {
   showCourse();
   if (s) garageFrame(s.ps[me], Sim.held(s, me), dt);
   animateFleet(t);
+  driver27(t);
   if (s?.lessonTow && !s.lessonTow.done && !s.coupling)
     setHudText(
       "task",

@@ -2228,3 +2228,8 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid
 }
 #reverse26{position:absolute;bottom:4.2%;left:50%;transform:translateX(-50%);font:800 13px system-ui;background:#0b1a25ed;color:#fff4dc;border-radius:9px;border-bottom:3px solid #ffab46;padding:9px 15px;white-space:nowrap;pointer-events:none}
 @media(max-width:760px){#reverse26{font-size:11px;bottom:8%;padding:5px 9px}}
+#park27,#mirrors27{position:absolute;pointer-events:none}
+#park27{left:50%;bottom:15%;transform:translateX(-50%);font:800 16px system-ui;background:#071621eb;border:1px solid currentColor;padding:6px 16px;border-radius:18px;font-variant-numeric:tabular-nums}
+#mirrors27{inset:52.5% 2% auto;transform:translateY(-50%)}
+#mirrors27:not([hidden]){display:flex;justify-content:space-between}
+#mirrors27 canvas{width:min(21.5vw,29vh);height:auto;border:4px solid #19212b;border-radius:15% 12% 24% 16%;box-shadow:0 3px 9px #0006}
