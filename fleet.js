@@ -211,7 +211,13 @@ function animateFleet(t) {
       for (const w of state.wheels) {
         const axle =
           state.key === "arava" ? w.position.z < 0 : w.position.z > 0;
-        const steer = axle ? vehicle?.steer || 0 : 0;
+        let steer = axle ? vehicle?.steer || 0 : 0;
+        // Ackermann steering: the inside wheel cuts a tighter circle.
+        if (parent === car && axle)
+          steer = Math.atan2(
+            2.134 * Math.tan(steer),
+            2.134 - w.position.x * Math.tan(steer),
+          );
         const roll =
           (forward - arc * w.position.x) * Math.cos(steer) +
           (lateral + arc * w.position.z) * Math.sin(steer);
@@ -227,6 +233,21 @@ function animateFleet(t) {
       state.model.rotation.z = 0.012 * rolling * Math.sin(state.travel * 4.8);
       if (s && (parent === bike || parent === car)) {
         const steer = (parent === bike ? s.bike : s.car)?.steer || 0;
+        if (parent === car && s.car) {
+          const v = s.car;
+          for (const body of [state.model, truckKit]) {
+            body.rotation.x = v.pitch || 0;
+            body.rotation.z = v.roll || 0;
+            body.position.y = v.heave || 0;
+          }
+          for (const w of state.wheels) {
+            w.position.y =
+              0.411 -
+              (v.heave || 0) +
+              (v.pitch || 0) * w.position.z -
+              (v.roll || 0) * w.position.x;
+          }
+        }
         if (parent === bike) {
           state.model.rotation.z = s.bike?.lean || 0;
           if (state.model.bar) state.model.bar.rotation.y = steer;
@@ -240,7 +261,7 @@ function vehicleCamera(a) {
   const active = a && (a === s.cart || a.model);
   $("cameraMode").hidden = !active;
   if (!active) return;
-  $("cameraMode").textContent = chaseView ? "Ichkaridan" : "Orqadan";
+  setHudText("cameraMode", chaseView ? "Ichkaridan" : "Orqadan");
   if (!chaseView) return;
   const trailer = a.model && (s.tow === a.model || Sim.dist(a, s.cart) < 5);
   let span = trailer ? 9.2 : 5.2;
@@ -303,10 +324,18 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
     if (!g.boundingBox) g.computeBoundingBox();
     m.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld);
     const tolerance = Math.min(0.012, (0.6 * depth) / f);
+    // A rotation near the pivot moves small details less than the same
+    // rotation on a body panel. Compare using the mesh's actual lever arm.
+    const arm = (g.userData.arm ??= Math.max(
+      0.02,
+      g.boundingBox.min.length(),
+      g.boundingBox.max.length(),
+    ));
+    const angular = tolerance / arm;
     sample(mesh.id, 0);
     sample(mesh.material.color.getHex(), 0);
     for (let i = 0; i < 15; i++)
-      if (i % 4 !== 3) sample(m.elements[i], tolerance);
+      if (i % 4 !== 3) sample(m.elements[i], i < 12 ? angular : tolerance);
     bounds.copy(g.boundingBox).applyMatrix4(m);
     const lo = bounds.min,
       hi = bounds.max;
@@ -320,7 +349,7 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
   });
   pose.length = cursor;
   if (matched && prior.pose.length === cursor) {
-    drawList.push([depth, prior.blit]);
+    drawList.push([depth, prior.blit, prior.rect]);
     return;
   }
   x0 = Math.max(0, Math.floor(x0) - 2);
@@ -450,7 +479,8 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
     scratch: prior?.pose || [],
     pose,
   });
-  drawList.push([depth, data.blit]);
+  data.rect = [x0, y0, x0 + w / scale, y0 + h / scale];
+  drawList.push([depth, data.blit, data.rect]);
 }
 
 // Use the authored open -> closed half of the Grip clip as a continuous control.
@@ -619,7 +649,9 @@ function animateFace(parent, n, t) {
     : 0.05 * Math.sin(clock * 2);
   for (const side of ["L", "R"]) {
     let sign = side === "L" ? -1 : 1;
-    n["Eye" + side].scale.y = 1;
+    const blink = (clock + parent.id * 0.37) % 4.1;
+    n["Eye" + side].scale.y =
+      1 - 0.94 * Math.max(0, 1 - Math.abs(blink - 0.085) / 0.085);
     n["Brow" + side].rotation.z = angry
       ? sign * 0.39
       : sign * 0.045 * Math.cos(clock * 2);

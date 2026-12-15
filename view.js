@@ -569,6 +569,10 @@ function batch(root) {
   root.traverse((o) => {
     if (!o.isMesh || o.material.map) return;
     let key = o.geometry.uuid + o.material.uuid;
+    // Preserve spatial locality so an entire 800 m block isn't submitted
+    // when just one shop or tree is visible.
+    if (root === block || root === town)
+      key += "/" + Math.floor(o.matrixWorld.elements[14] / 55);
     if (!batches.has(key)) batches.set(key, []);
     batches.get(key).push(o);
   });
@@ -593,7 +597,11 @@ function batch(root) {
   }
 }
 batch(town);
+// Road strips have their own spatial batches in district.js. Including
+// them here would drain road.children before terrain and tree setup.
+block.remove(road);
 batch(block);
+block.add(road);
 let s = null,
   me = 0,
   code = "",
@@ -893,6 +901,20 @@ const binds = [
     "Numpad3",
   ],
 ];
+const brakeKey = $("brakeKey");
+brakeKey.onpointerdown = (e) => {
+  e.preventDefault();
+  if (!R.isWebGLRenderer) advanceCanvasClock();
+  brakeKey.setPointerCapture(e.pointerId);
+  keys.touchBrake = 1;
+};
+brakeKey.onlostpointercapture =
+  brakeKey.onpointercancel =
+  brakeKey.onpointerup =
+    () => {
+      if (!R.isWebGLRenderer) advanceCanvasClock();
+      delete keys.touchBrake;
+    };
 onkeydown = (e) => {
   if (panel.open || e.repeat) return;
   if (e.code === "KeyN") {
@@ -903,7 +925,8 @@ onkeydown = (e) => {
     if (e.code == "Enter") start(1);
     return;
   }
-  if (e.code === "Space" && Sim.held(s, me)?.model === "bike") {
+  if (e.code === "Space" && Sim.held(s, me)?.model) {
+    if (!R.isWebGLRenderer) advanceCanvasClock();
     e.preventDefault();
     keys.Space = 1;
     return;
@@ -968,15 +991,22 @@ function input(i) {
     z = k(2) - k(0) + (i === me ? joy[1] : 0),
     angle = i === me ? yaw : 0;
   if (s && i === me && s.cart.team[0] === me && !s.tow) x = 0;
-  if (s && Sim.held(s, i)?.model === "bike" && i === me && keys.Space) z = 1;
+  if (
+    s &&
+    Sim.held(s, i)?.model === "bike" &&
+    i === me &&
+    (keys.Space || keys.touchBrake)
+  )
+    z = 1;
   return [
     x * Math.cos(angle) + z * Math.sin(angle),
     z * Math.cos(angle) - x * Math.sin(angle),
     Math.PI + angle,
+    i === me && (keys.Space || keys.touchBrake) ? 1 : 0,
   ];
 }
 function fp(p, a, t, dt) {
-  if (a?.model === "bike" && !vr.active) {
+  if (a?.model && !vr.active) {
     yaw = p.face - Math.PI;
   } else if (!panel.open && localCount === 1)
     yaw += ((keys.ArrowLeft || 0) - (keys.ArrowRight || 0)) * dt * 2.2;
@@ -987,8 +1017,10 @@ function fp(p, a, t, dt) {
       : 0;
   let dance = p.dance > s.t;
   let ease = code ? Math.min(1, dt * 15) : 1;
-  cam.position.x += (p.x - cam.position.x) * ease;
-  cam.position.z += (p.z - cam.position.z) * ease;
+  cam.position.x =
+    ease === 1 ? p.x : cam.position.x + (p.x - cam.position.x) * ease;
+  cam.position.z =
+    ease === 1 ? p.z : cam.position.z + (p.z - cam.position.z) * ease;
   cam.position.y =
     (s.car && s.car === a ? 2.16 : 1.73) +
     (p.height || 0) +
@@ -1095,7 +1127,7 @@ function fp(p, a, t, dt) {
     dz = z - p.z;
   $("needle").style.transform =
     "rotate(" + (Math.atan2(dx, -dz) + yaw) + "rad)";
-  $("way").textContent = title + " · " + Math.round(Math.hypot(dx, dz)) + " m";
+  setHudText("way", title + " · " + Math.round(Math.hypot(dx, dz)) + " m");
   $("dialogue").hidden = performance.now() > introUntil || walk || !!a;
   if (walk || a) introUntil = 0;
   effects(p, a, t, dt);
@@ -1154,6 +1186,8 @@ function setHudText(id, value) {
   if (element.textContent !== String(value)) element.textContent = value;
 }
 function ui(p, a) {
+  $("jumpKey").hidden = !!a?.model;
+  brakeKey.hidden = !a?.model;
   let m = Sim.market(p),
     buttons = [],
     add = (k, t) =>
@@ -1184,7 +1218,9 @@ function ui(p, a) {
           ? "Arava"
           : a === s.bike
             ? "Mototsikl"
-            : "Pikap"
+            : a.box
+              ? "Atlas Express"
+              : "Atlas 4×4"
         : Sim.goods[a.g][0] + " → " + (a.check ? "Tokcha" : "Kassa"));
     if (a.g != null)
       add(
@@ -1195,7 +1231,7 @@ function ui(p, a) {
             ? "Yorliqni yopishtirish"
             : "Kompyuter • " + Sim.goods[a.g][0],
       );
-    add("drop", "Qo‘yib yuborish");
+    add("drop", a.model ? "Tushish" : "Qo‘yib yuborish");
   } else {
     if (m >= 0) {
       for (let g of Sim.inventory[m]) {
@@ -1263,6 +1299,7 @@ function ui(p, a) {
     "sales",
     s.sold +
       " savdo  /  " +
+      (s.line?.length ? "Navbat " + s.line.length + "  /  " : "") +
       (s.hazard?.kind === 3 && Math.abs(s.hazard.z - p.z) < 26
         ? "Girdob"
         : s.night
@@ -1282,8 +1319,16 @@ function ui(p, a) {
     checkpoint = Sim.course[trial?.index];
   setHudText(
     "task",
-    checkpoint && a === s.cart
-      ? "ARAVA   /   " +
+    s.lineLesson
+      ? s.lineLesson.done
+        ? "3 / 3   •   +90 000 so‘m"
+        : "UCH XARIDOR   /   " +
+          s.sold +
+          " / 3\nNavbatda " +
+          s.line.length +
+          " kishi   ·   +90 000 so‘m"
+      : checkpoint && a === s.cart
+        ? "ARAVA   /   " +
           (trial.index + 1) +
           " • 3     " +
           (trial.started == null
@@ -1299,24 +1344,24 @@ function ui(p, a) {
               ? "→"
               : "←") +
           "  W / S   ·   A / D     +30 000 so‘m"
-      : p.expressUntil
-        ? "EXPRESS  /  07   •   " +
-          Math.ceil(p.expressUntil - s.t) +
-          " s\nKassaga yetkazing  +145 000 so‘m"
-        : [
-            target,
-            chapter
-              ? "◈ " +
-                chapter[3] +
-                " · " +
-                Sim.goods[chapter[0]][0] +
-                " +" +
-                Sim.som(chapter[2])
-              : "✓ Premyera boshlandi",
-            mission ? "★ " + mission : "",
-          ]
-            .filter(Boolean)
-            .join("\n"),
+        : p.expressUntil
+          ? "EXPRESS  /  07   •   " +
+            Math.ceil(p.expressUntil - s.t) +
+            " s\nKassaga yetkazing  +145 000 so‘m"
+          : [
+              target,
+              chapter
+                ? "◈ " +
+                  chapter[3] +
+                  " · " +
+                  Sim.goods[chapter[0]][0] +
+                  " +" +
+                  Sim.som(chapter[2])
+                : "✓ Premyera boshlandi",
+              mission ? "★ " + mission : "",
+            ]
+              .filter(Boolean)
+              .join("\n"),
   );
   setHudText("toast", p.until > s.t ? p.msg : "");
   setHudText("feed", s.chat.join("\n"));
@@ -1473,7 +1518,10 @@ function draw(t, dt) {
       if (!v) continue;
       o.position.set(v.x, 0.02, v.z);
       o.rotation.y = -(v.yaw || 0);
-      if (v.cargo) {
+      if (
+        v.cargo &&
+        !(v.box && v.team.length && expressMount.children.length)
+      ) {
         const offset = v === s.car ? -0.96 : v === s.bike ? -0.62 : 0;
         place(
           v.x + Math.sin(o.rotation.y) * offset,
@@ -1506,6 +1554,7 @@ function draw(t, dt) {
     );
     for (; n < loads.length; n++) loads[n].visible = false;
     shiftView(p, a, t, dt);
+    queueView(t, dt);
     refreshShop(p);
     shopView(p, a, t, dt);
     animateGloves(p, a, t, dt);
@@ -1543,7 +1592,7 @@ function draw(t, dt) {
   }
   if (!s) cabView.visible = false;
   showCourse();
-  if (s) garageFrame(s.ps[me], Sim.held(s, me));
+  if (s) garageFrame(s.ps[me], Sim.held(s, me), dt);
   animateFleet(t);
   if (s?.lessonTow && !s.lessonTow.done && !s.coupling)
     setHudText(
@@ -1558,12 +1607,19 @@ function draw(t, dt) {
   if (R.isWebGLRenderer) detailFrame();
   else
     for (const chunk of canvasRoad)
-      chunk.visible = Math.abs(cam.position.z - chunk.userData.center) < 85;
+      chunk.visible =
+        Math.abs(cam.position.z - chunk.userData.center) <
+        Math.max(
+          85,
+          55 * Math.hypot(1, cam.aspect / cam.projectionMatrix.elements[5]) +
+            22,
+        );
   if (vr.active && s) vr.render();
   else R.render(world, cam);
 }
 onresize = () => {
   if (R.xr?.isPresenting) return;
+  frame.dialog = null;
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
   R.setPixelRatio(
@@ -1586,6 +1642,27 @@ function frame(ms) {
     last = t;
     return;
   }
+  // Skip the static background of paused local menus. CCTV and POS stay live.
+  if (
+    panel.open &&
+    s &&
+    !code &&
+    !vr.active &&
+    !$("liveCam") &&
+    !$("pcShell") &&
+    !$("office") &&
+    !$("geo") &&
+    frame.dialog === panel.firstElementChild &&
+    frame.width === innerWidth &&
+    frame.height === innerHeight
+  ) {
+    last = t;
+    sampleCount = sampleStart = 0;
+    return;
+  }
+  frame.dialog = panel.open ? panel.firstElementChild : null;
+  frame.width = innerWidth;
+  frame.height = innerHeight;
   if (vr.active) vr.poll();
   else {
     sampleCount++;
@@ -1608,7 +1685,9 @@ function frame(ms) {
     }
     if (R.isWebGLRenderer && R.shadowMap.enabled) {
       R.shadowMap.autoUpdate = false;
-      if (t - lastShadow >= 0.016 || !sun.shadow.map) {
+      // Multiple display refreshes during a single physics step do not
+      // require another shadow pass. Keep the full selected map resolution.
+      if (t - lastShadow >= 1 / 60 - 0.001 || !sun.shadow.map) {
         R.shadowMap.needsUpdate = true;
         lastShadow = t;
       }
@@ -1659,6 +1738,7 @@ function renderer(flat = false) {
               $("gpuNotice").hidden = false;
             });
             surface.addEventListener("webglcontextrestored", () => {
+              frame.dialog = null;
               $("gpuNotice").hidden = true;
             });
             return renderer;
@@ -1675,14 +1755,128 @@ function renderer(flat = false) {
     }),
     mat = new T.Matrix4(),
     instance = new T.Matrix4(),
+    localPoint = new T.Vector3(),
     mv = new T.Matrix4();
-  let ratio = 1;
+  let ratio = 1,
+    viewId = 0,
+    previous = null,
+    oldSky,
+    oldF,
+    fixed = false;
+  const oldView = new T.Matrix4(),
+    projections = new WeakMap();
+  // Reuse camera-space commands only while the view is unchanged. Dynamic
+  // silhouettes invalidate their old and new screen tiles in painter order.
+  function screenRect(xy, tex) {
+    let l = Infinity,
+      t = Infinity,
+      r = -Infinity,
+      b = -Infinity;
+    // An affine image uses a parallelogram even when the projected face
+    // is trapezoidal. Include its actual fourth corner in damage tracking.
+    for (let i = 0; i < xy.length; i++) {
+      const x = tex && i === 2 ? xy[1][0] + xy[3][0] - xy[0][0] : xy[i][0];
+      const y = tex && i === 2 ? xy[1][1] + xy[3][1] - xy[0][1] : xy[i][1];
+      l = Math.min(l, x);
+      r = Math.max(r, x);
+      t = Math.min(t, y);
+      b = Math.max(b, y);
+    }
+    return [l, t, r, b];
+  }
+  const ground = document.createElement("canvas");
+  let baseLayer = null;
+  function present(list, ctx, W, H, sky, partial) {
+    const cols = Math.ceil(W / 96),
+      rows = Math.ceil(H / 96);
+    const tiles = new Uint8Array(rows * cols);
+    let count = 0;
+    function visit(entry, mark) {
+      const r = entry[2];
+      if (!r) {
+        if (!mark) return true;
+        count = tiles.length;
+        return;
+      }
+      const left = Math.max(0, Math.floor((r[0] - 2) / 96)),
+        right = Math.min(cols - 1, Math.floor((r[2] + 2) / 96)),
+        top = Math.max(0, Math.floor((r[1] - 2) / 96)),
+        bottom = Math.min(rows - 1, Math.floor((r[3] + 2) / 96));
+      for (let y = top; y <= bottom; y++)
+        for (let x = left; x <= right; x++) {
+          const i = y * cols + x;
+          if (mark) {
+            if (!tiles[i]) {
+              tiles[i] = 1;
+              count++;
+            }
+          } else if (tiles[i]) return true;
+        }
+      return false;
+    }
+    if (partial) {
+      const before = previous,
+        next = new Set();
+      for (const e of list) {
+        next.add(e[1]);
+        if (!before.has(e[1])) visit(e, true);
+      }
+      for (const e of before.values()) if (!next.has(e[1])) visit(e, true);
+      partial = count < tiles.length * 0.6;
+    }
+    previous = fixed ? new Map(list.map((e) => [e[1], e])) : null;
+    if (partial) {
+      if (!count) return;
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i < tiles.length; i++)
+        if (tiles[i])
+          ctx.rect((i % cols) * 96, Math.floor(i / cols) * 96, 96, 96);
+      ctx.clip();
+    }
+    // Opaque road, pavement and sky are sorted before every actor. Repaint
+    // them on a new view, then restore only damaged tiles from a 1:1 copy.
+    let baseCount = 0;
+    if (fixed)
+      while (baseCount < list.length && list[baseCount][0] > 70) baseCount++;
+    if (
+      fixed &&
+      baseLayer?.length === baseCount &&
+      baseLayer.every((paint, i) => paint === list[i][1])
+    ) {
+      ctx.drawImage(ground, 0, 0);
+    } else {
+      // A changed base (e.g. new pavement texture) must be captured unclipped.
+      if (partial) {
+        ctx.restore();
+        partial = false;
+      }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < baseCount; i++) list[i][1]();
+      if (fixed) {
+        if (ground.width !== W || ground.height !== H) {
+          ground.width = W;
+          ground.height = H;
+        }
+        ground.getContext("2d", { alpha: false }).drawImage(domElement, 0, 0);
+        baseLayer = list.slice(0, baseCount).map((e) => e[1]);
+      } else baseLayer = null;
+    }
+    for (let i = baseCount; i < list.length; i++) {
+      const e = list[i];
+      if (!partial || visit(e, false)) e[1]();
+    }
+    if (partial) ctx.restore();
+  }
   return {
     domElement,
     setPixelRatio(value) {
       ratio = Math.min(1, value);
     },
     setSize(w, h) {
+      previous = null;
+      oldF = null;
       domElement.width = Math.round(w * ratio);
       domElement.height = Math.round(h * ratio);
       if (!flat) {
@@ -1691,7 +1885,10 @@ function renderer(flat = false) {
       }
     },
     render(scene, camera) {
-      scene.updateMatrixWorld();
+      // Hidden districts, unused stock and inactive rigs can be skipped.
+      scene.traverseVisible((node) => {
+        if (node.matrixWorldAutoUpdate) node.updateWorldMatrix(false, false);
+      });
       camera.updateMatrixWorld();
       const W = domElement.width,
         H = domElement.height,
@@ -1699,10 +1896,51 @@ function renderer(flat = false) {
       const sky = ctx.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, climate.top);
       sky.addColorStop(0.58, climate.low);
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, H);
+      const stamp = climate.top + climate.low + ":" + canvasSurfaces.size;
+      fixed =
+        !flat &&
+        oldView.equals(camera.matrixWorldInverse) &&
+        oldF === f &&
+        stamp === oldSky;
+      if (!fixed) viewId++;
+      oldView.copy(camera.matrixWorldInverse);
+      oldF = f;
+      oldSky = stamp;
       const drawList = [];
-      function projectMesh(o, m) {
+      function projectMesh(o, m, slot = 0) {
+        if (!fixed) return projectShape(o, m);
+        let parts = projections.get(o);
+        if (!parts) projections.set(o, (parts = []));
+        const state = parts[slot],
+          mat = o.material,
+          ver = mat.map?.version;
+        if (
+          state &&
+          state.view === viewId &&
+          state.matrix.equals(m) &&
+          state.material === mat &&
+          state.shape === o.geometry &&
+          state.color.equals(mat.color) &&
+          state.ver === ver
+        ) {
+          for (const cmd of state.items) drawList.push(cmd);
+          return;
+        }
+        const first = drawList.length;
+        projectShape(o, m);
+        if (first !== drawList.length)
+          parts[slot] = {
+            view: viewId,
+            matrix: m.clone(),
+            shape: o.geometry,
+            material: mat,
+            color: mat.color.clone(),
+            ver,
+            items: drawList.slice(first),
+          };
+        else parts[slot] = null;
+      }
+      function projectShape(o, m) {
         mv.multiplyMatrices(camera.matrixWorldInverse, m);
         let e = mv.elements,
           d = -e[14],
@@ -1758,6 +1996,14 @@ function renderer(flat = false) {
                 ctx.stroke();
               }
             },
+            fixed
+              ? [
+                  Math.min(ax, bx) - width,
+                  Math.min(ay, by) - width,
+                  Math.max(ax, bx) + width,
+                  Math.max(ay, by) + width,
+                ]
+              : null,
           ]);
           return;
         }
@@ -1787,6 +2033,7 @@ function renderer(flat = false) {
               } else ctx.ellipse(x, y, rx, ry, 0, 0, 6.29);
               ctx.fill();
             },
+            fixed ? [x - rx, y - ry, x + rx, y + ry] : null,
           ]);
           return;
         }
@@ -1888,10 +2135,11 @@ function renderer(flat = false) {
               ctx.beginPath();
               for (let point of xy) ctx.lineTo(...point);
               ctx.closePath();
-              ctx.fill();
-              if (canvasSurfaces.has(o.material))
+              if (k === 0 && canvasSurfaces.has(o.material))
                 detailFace(ctx, o.material, xy);
+              ctx.fill();
             },
+            fixed ? screenRect(xy, tex) : null,
           ]);
         });
       }
@@ -1900,16 +2148,28 @@ function renderer(flat = false) {
           paintModel(o, camera, W, H, f, drawList, ctx);
         if (o.userData.fromBlender) return;
         if (!o.isMesh || o.isSky || o === world.userData.sky) return;
+        if (o.isInstancedMesh && (o.parent === block || o.parent === town)) {
+          if (!o.boundingSphere) o.computeBoundingSphere();
+          const b = o.boundingSphere;
+          localPoint
+            .copy(b.center)
+            .applyMatrix4(o.matrixWorld)
+            .applyMatrix4(camera.matrixWorldInverse);
+          if (-localPoint.z - b.radius > 51 || -localPoint.z + b.radius < 0)
+            return;
+        }
         if (o.isInstancedMesh) {
           for (let i = 0; i < o.count; i++) {
             o.getMatrixAt(i, instance);
             mat.multiplyMatrices(o.matrixWorld, instance);
-            projectMesh(o, mat);
+            projectMesh(o, mat, i);
           }
         } else projectMesh(o, o.matrixWorld);
       });
       drawList.sort((a, b) => b[0] - a[0]);
-      for (let entry of drawList) entry[1]();
+      present(drawList, ctx, W, H, sky, fixed && previous);
+      // Cached closures must not retain the whole frame.
+      drawList.length = 0;
     },
   };
 }

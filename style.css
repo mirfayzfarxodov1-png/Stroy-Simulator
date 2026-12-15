@@ -1452,3 +1452,61 @@ body:has(#panel[open] .aim) #hud {
   font: 600 12px monospace;
   white-space: nowrap;
 }
+.garageLedger,
+dialog button.partRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+.garageLedger {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  color: #99f3d7;
+}
+.garageLedger small {
+  letter-spacing: 0.1em;
+}
+dialog button.partRow {
+  background: linear-gradient(112deg, #233e47, #182731);
+  border: 1px solid #446069;
+  border-radius: 12px;
+  padding: 14px 13px;
+}
+dialog button.partRow:hover,
+dialog button.partRow:focus-visible {
+  border-color: #88f4d7;
+  background: #234b50;
+}
+.partRow span {
+  font-size: 16px;
+  color: #fcf6e5;
+}
+.partRow small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 5px;
+  color: #bfd4da;
+}
+.partRow b {
+  font-size: 13px;
+  color: #ffca71;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  dialog button.partRow {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
+#brakeKey {
+  touch-action: none;
+  background: #922f21;
+  color: #fff6df;
+}
+#brakeKey:active {
+  background: #ef633e;
+}

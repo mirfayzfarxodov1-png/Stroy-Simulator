@@ -5,7 +5,7 @@ const garageInk = 0x17232d,
 function trimTruck(root) {
   for (const side of [-1, 1]) {
     const x = side * 0.82;
-    box(root, garageInk, x, 1.92, 0.43, 0.055, 0.055, 1.11, cyl).rotation.x =
+    box(root, garageInk, x, 1.92, 0.43, 0.055, 1.11, 0.055, cyl).rotation.x =
       Math.PI / 2;
     box(root, alloy, x, 1.39, -0.51, 0.067, 0.68, 0.067, cyl).rotation.x = 0.37;
     box(root, garageInk, x, 1.48, -0.39, 0.1, 0.1, 0.65, cyl).rotation.x = 0.35;
@@ -25,7 +25,7 @@ function trimTruck(root) {
         0.03,
       );
   }
-  box(root, garageInk, 0, 1.68, -0.635, 1.71, 0.083, 0.083, cyl).rotation.z =
+  box(root, garageInk, 0, 1.68, -0.635, 0.083, 1.71, 0.083, cyl).rotation.z =
     Math.PI / 2;
   box(root, garageInk, 0, 1.97, 0.91, 1.41, 0.12, 0.115);
   for (let i = -4; i <= 4; i++)
@@ -151,42 +151,141 @@ for (const [key, bay, x] of [
     stand.add(display);
   });
 }
+// One Blender body and sliding shutter. The box shares the pickup chassis.
+const expressMount = group(car);
+let shutter;
+assetTasks.push(
+  Promise.all([assetTasks[3], glbLoader.loadAsync("models/express.glb")])
+    .then(([, { scene }]) => {
+      // Rasterize shell and chassis in the same depth buffer, including the door.
+      const chassis = importedModels.get(car)?.model;
+      if (chassis) chassis.add(expressMount);
+      const part = scene.getObjectByName("Roller");
+      if (!part) throw new Error("Roller missing");
+      shutter = part;
+      scene.userData.blenderRoot = !chassis;
+      scene.traverse((m) => {
+        if (!m.isMesh) return;
+        m.castShadow = m.receiveShadow = true;
+        m.userData.fromBlender = true;
+      });
+      expressMount.add(scene);
+    })
+    .catch((error) => console.warn("Express GLB", error)),
+);
+const brakeLens = new T.MeshBasicMaterial({ color: 0xff2315 });
+for (const x of [-0.82, 0.82])
+  box(truckKit, 0xff0000, x, 0.88, -1.814, 0.14, 0.22, 0.027).material =
+    brakeLens;
+const sportTrim = group(truckKit);
+for (const side of [-1, 1]) {
+  box(sportTrim, 0xff8c26, side * 1.01, 0.54, 0.06, 0.14, 0.046, 1.44);
+  box(
+    sportTrim,
+    0x323e4a,
+    side * 0.63,
+    0.4,
+    -1.81,
+    0.105,
+    0.31,
+    0.105,
+    cyl,
+  ).rotation.x = Math.PI / 2;
+  box(
+    sportTrim,
+    0xf4aa43,
+    side * 0.63,
+    0.4,
+    -1.967,
+    0.111,
+    0.023,
+    0.111,
+    cyl,
+  ).rotation.x = Math.PI / 2;
+}
 function dealerMenu(auto) {
+  const v = s.car,
+    p = s.ps[me];
   const products = auto
     ? [
-        [
-          s.car ? "paintPickup" : "buyPickup",
-          s.car ? "Pikapni qayta bo‘yash" : "Atlas 4×4 • Pikap",
-          s.car ? 35 : 700,
-        ],
-        ...(!s.bike ? [["buyMoto", "Mototsikl", 350]] : []),
+        ...(!v
+          ? [
+              ["buyPickup", "Atlas 4×4", 700, "Ochiq kuzov · 36 km/h"],
+              [
+                "buyExpress",
+                "Atlas Express",
+                855,
+                "Yopiq yukxona · rolikli eshik",
+              ],
+            ]
+          : [
+              ...(!v.tuned
+                ? [
+                    [
+                      "tunePickup",
+                      "Sport to‘plami",
+                      95,
+                      "45 km/h · kuchli tormoz",
+                    ],
+                  ]
+                : []),
+              [
+                "boxPickup",
+                v.box ? "Ochiq kuzov" : "Express kuzovi",
+                v.boxOwned ? 0 : 155,
+                v.boxOwned
+                  ? "Kuzovni almashtirish"
+                  : "Rolikli eshik va tom panjarasi",
+              ],
+              [
+                "paintPickup",
+                "Bo‘yoq",
+                35,
+                ["Mis qizil", "Grafit", "Dengiz yashili"][v.paint || 0],
+              ],
+            ]),
+        ...(!s.bike
+          ? [["buyMoto", "Mototsikl", 350, "64 km/h · yengil yuk"]]
+          : []),
       ]
     : s.cart.pro
       ? []
-      : [["upgradeCart", "Pro • Bortlar va tezlik +25%", 120]];
+      : [["upgradeCart", "Arava Pro", 120, "Baland bortlar · tezlik +25%"]];
   modal(
-    auto ? "01 / Avtosalon" : "02 / Arava ustaxonasi",
-    "<p>" +
-      Sim.som(s.ps[me].m) +
-      "</p><p>" +
+    auto ? "Avtosalon" : "Arava ustaxonasi",
+    '<div class="garageLedger"><small>' +
       (auto
-        ? "Transport salon oldiga chiqariladi. Ranglar ketma-ket almashadi."
-        : s.cart.pro
-          ? "Pro to‘plam o‘rnatilgan."
-          : "Bo‘sh aravangiz ustaxonaga keltiriladi. Yukni tushiring va tirkamani ajrating.") +
-      "</p>" +
+        ? v
+          ? (v.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
+            (v.tuned ? " / SPORT" : "")
+          : "01 / TRANSPORT"
+        : "02 / ARAVA") +
+      "</small><strong>" +
+      Sim.som(p.m) +
+      "</strong></div>" +
       products
         .map(
-          ([id, name, cost]) =>
-            '<button class="play" onclick="act(&quot;' +
+          ([id, name, cost, note]) =>
+            '<button class="partRow" onclick="act(&quot;' +
             id +
-            '&quot;);panel.close()">' +
+            '&quot;);panel.close()"><span>' +
             name +
-            " · " +
-            Sim.som(cost) +
-            "</button>",
+            "<small>" +
+            note +
+            "</small></span><b>" +
+            (cost ? Sim.som(cost) : "Bepul") +
+            "</b></button>",
         )
-        .join(""),
+        .join("") +
+      "<p>" +
+      (auto
+        ? v
+          ? "Jihozlashdan oldin mashinadan tushing, yuk va tirkamani ajrating."
+          : "Transport salon oldiga chiqariladi. R tugmasi bilan mining."
+        : s.cart.pro
+          ? "Pro to‘plami o‘rnatilgan."
+          : "Aravani bo‘shating va tirkamani ajrating.") +
+      "</p>",
   );
 }
 // Hinged A-frame and latch, modelled separately from the pickup and cart.
@@ -212,9 +311,30 @@ pin.rotation.z = Math.PI / 2;
 const socket = group(game);
 box(socket, garageInk, 0, -0.075, 0.165, 0.1, 0.113, 0.47);
 oval(socket, alloy, 0, 0.012, 0, 0.139, 0.155, 0.139);
-function garageFrame(p, a) {
+function garageFrame(p, a, frameDelta) {
   motorBay.visible = repairBay.visible = Math.abs(p.z - 25) < 46;
   proKit.visible = !!s.cart.pro;
+  sportTrim.visible = !!s.car?.tuned;
+  brakeLens.color.setHex(s.car?.braking ? 0xff4935 : 0x9e2020);
+  expressMount.visible = !!s.car?.box;
+  if (s.car && shutter && expressMount.visible) {
+    const visiting =
+      !s.car.team.length &&
+      Object.values(s.ps).some((q) => Sim.dist(q, s.car) < 2.65);
+    shutter.scale.y = T.MathUtils.damp(
+      shutter.scale.y,
+      visiting ? 0.075 : 1,
+      6,
+      frameDelta,
+    );
+  }
+  if (a === s.car && a && !s.lessonTow && !s.coupling)
+    setHudText(
+      "task",
+      (a.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
+        (a.tuned ? "  /  SPORT" : "") +
+        "\nW / S · Oldinga / Orqaga\nA / D · Rul     Space · Tormoz",
+    );
   const truck = importedModels.get(car);
   if (truck && s.car && truck.paint !== (s.car.paint || 0)) {
     truck.paint = s.car.paint || 0;
@@ -337,7 +457,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozga mix berish</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozga mix berish</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button>',
   );
 }
 function dealerPractice() {
@@ -354,4 +474,138 @@ function dealerPractice() {
     msg: "Mashq budjeti 1 200 000 so‘m • Avtosalonni oching",
     until: 6,
   });
+}
+
+function expressDrive() {
+  start(1);
+  introUntil = 0;
+  chaseView = true;
+  s.car = {
+    model: "car",
+    x: 0,
+    z: 54,
+    yaw: -Math.PI,
+    team: [0],
+    n: 1,
+    cargo: null,
+    box: true,
+    boxOwned: true,
+    tuned: true,
+  };
+  Object.assign(s.ps[0], {
+    x: 0,
+    z: 54,
+    face: Math.PI,
+    msg: "C • Kabinadan ko‘rish",
+    until: 4,
+  });
+}
+
+// These two spare actors share the foreman rig and are reused in FIFO order.
+const waitingActors = [0, 1].map((i) => {
+  const o = builder(game, 0, 0, 0x247d74);
+  o.visible = false;
+  o.walker = true;
+  assetTasks[0].then(() => {
+    const model = loadedModels.get("foreman");
+    if (model) installModel(o, model, "foreman");
+  });
+  return o;
+});
+const wardrobes = [
+  [0x9f3b65, 0xe693ab, 0x344459, 0xd39369, 0x412e26],
+  [0x287d75, 0xffb038, 0x3d4f45, 0xb27554, 0x332218],
+  [0x3a537f, 0xe2dfcd, 0x303546, 0xe4ab7d, 0x69534b],
+  [0xaa532d, 0xe28628, 0x383643, 0xc58560, 0x302527],
+];
+function dress(actor, id) {
+  const rig = importedModels.get(actor);
+  if (!rig || rig.look === id) return;
+  rig.look = id;
+  const palette = wardrobes[id];
+  actor.scale.setScalar([1, 0.96, 1.04, 0.98][id]);
+  rig.model.traverse((m) => {
+    if (!m.isMesh) return;
+    const k = ["teal", "gold", "denim", "skin", "hair"].indexOf(
+      m.material.name,
+    );
+    if (k < 0) return;
+    if (!m.userData.uniform) {
+      m.material = m.material.clone();
+      m.userData.uniform = true;
+    }
+    m.material.color.setHex(palette[k]);
+  });
+}
+function queueView(t, dt) {
+  const client = s.customer || s.departing;
+  if (client) dress(customer, client.person ?? 0);
+  for (const [i, actor] of waitingActors.entries()) {
+    const q = s.line?.[i];
+    actor.visible = !!q;
+    if (!q) {
+      actor.person = null;
+      continue;
+    }
+    dress(actor, q.person);
+    if (actor.person !== q.person) {
+      actor.position.set(q.x, 0.04, q.z);
+      actor.person = q.person;
+      actor.rotation.y = Math.PI;
+      actor.stride = 0;
+    }
+    const dx = q.x - actor.position.x,
+      dz = q.z - actor.position.z;
+    const step = Math.hypot(dx, dz);
+    const target =
+      step > 0.001 ? Math.atan2(dx, dz) : Math.atan2(-0.35 - q.x, -1.55 - q.z);
+    const delta = target - actor.rotation.y;
+    actor.rotation.y +=
+      Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-9 * dt));
+    actor.stride = T.MathUtils.damp(actor.stride, step > 0.001 ? 1 : 0, 10, dt);
+    actor.phase = ((actor.phase || 0) + 4.1 * step) % 6.283;
+    actor.position.set(q.x, 0.036, q.z);
+    const swing = 0.42 * actor.stride * Math.sin(actor.phase);
+    actor.limbs.forEach(
+      (arm, j) => (arm.rotation.x = (j === 0 || j === 3 ? 1 : -1) * swing),
+    );
+    actor.body.rotation.z = 0.018 * Math.sin(t * 1.6 + q.person);
+  }
+}
+function linePractice() {
+  start(1);
+  introUntil = 0;
+  chaseView = false;
+  s.lineLesson = { done: false };
+  s.open = true;
+  s.shelf = [6, 0, 10, 11].map((g, i) => ({
+    g,
+    bar: "240004" + i + "7",
+    price: Sim.goods[g][2],
+  }));
+  s.customer = {
+    x: -0.35,
+    z: -1.55,
+    stage: "ask",
+    basket: [],
+    want: 6,
+    count: 2,
+    scanned: 0,
+    subtotal: 0,
+    person: 0,
+    step: 3,
+  };
+  s.line = [
+    { x: 1.05, z: -1.1, entered: true, person: 1 },
+    { x: 2.27, z: -0.85, entered: true, person: 2 },
+  ];
+  Object.assign(s.ps[0], {
+    x: 0.6,
+    z: 1.35,
+    face: Math.PI,
+    msg: "W • Tokchaga boring va mixni oling",
+    until: 5,
+  });
+  yaw = 0;
+  pitch = -0.14;
 }

@@ -569,6 +569,7 @@ if (!R.isWebGLRenderer) {
   road.updateWorldMatrix(true, true);
   road.traverse((part) => {
     part.matrixAutoUpdate = false;
+    part.matrixWorldAutoUpdate = false;
   });
   road.matrixWorldAutoUpdate = false;
 }

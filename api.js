@@ -54,7 +54,7 @@ async function api(db, body) {
       }));
     if (op === "clear")
       return edit("p" + id, (o) => {
-        o.invite=null;
+        o.invite = null;
         return { ok: true };
       });
     if (op !== "invite" || !isId(target) || !isId(code) || target === id)
@@ -72,7 +72,7 @@ async function api(db, body) {
   if (typeof code !== "string" || !/^[A-Z0-9]{4,10}$/.test(code))
     return { error: "Xona kodi xato" };
   const movement = Array.isArray(u)
-    ? u.slice(0, 3).map((n) => (Number.isFinite(n) ? n : 0))
+    ? u.slice(0, 4).map((n) => (Number.isFinite(n) ? n : 0))
     : [];
   return edit("r" + code, (o, t) => {
     if (!t || now - t > 30000)

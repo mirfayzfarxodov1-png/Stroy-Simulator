@@ -600,3 +600,122 @@ if (process.argv.includes("--online"))
     "Dealer, Pro cart, hitch lock, tow distance and delivery reward passed",
   );
 }
+{
+  const s = S.init();
+  S.join(s, 0);
+  const p = s.ps[0],
+    act = (k) => S.act(s, 0, k);
+  Object.assign(p, { x: 4.05, z: 25, m: 854 });
+  act("buyExpress");
+  assert(!s.car);
+  assert.equal(p.m, 854);
+  p.m = 1200;
+  act("buyExpress");
+  assert(s.car.box);
+  assert.equal(p.m, 345);
+  act("boxPickup");
+  assert(!s.car.box);
+  act("boxPickup");
+  assert(s.car.box);
+  assert.equal(p.m, 345);
+  act("tunePickup");
+  act("tunePickup");
+  assert(s.car.tuned);
+  assert.equal(p.m, 250);
+  act("ride");
+  assert.equal(S.held(s, 0), s.car);
+  const drive = (throttle, side, brake = 0, steps = 1) => {
+    for (let i = 0; i < steps; i++) {
+      const x = Math.sin(p.face),
+        z = Math.cos(p.face);
+      S.tick(
+        s,
+        [[x * throttle + z * side, z * throttle - x * side, p.face, brake]],
+        1 / 60,
+      );
+    }
+  };
+  const face = p.face;
+  drive(0, 1, 0, 40);
+  assert.equal(p.face, face);
+  assert(s.car.steer > 0.5);
+  drive(1, 1, 0, 14);
+  assert(p.face > face);
+  assert(Math.abs(s.car.roll) > 0);
+  assert(s.car.pitch < 0);
+  drive(1, 0, 0, 77);
+  assert.equal(s.car.kph, 45);
+  drive(1, 0, 1, 6);
+  assert(s.car.braking && s.car.kph < 45);
+  assert(s.car.pitch > 0);
+  drive(1, 0, 1, 38);
+  assert.equal(s.car.kph, 0);
+  const before = s.car.z;
+  drive(-1, 0, 0, 40);
+  assert.equal(s.car.gear, "R");
+  assert(s.car.z > before);
+  drive(-1, 0, 1, 22);
+  act("drop");
+  assert.equal(s.car.heave, 0);
+  console.log(
+    "Express purchase, free swaps, Sport, steering, suspension, brake and reverse passed",
+  );
+}
+{
+  const s = S.init();
+  S.join(s, 0);
+  const p = s.ps[0],
+    act = (k) => S.act(s, 0, k);
+  s.shelf = [6, 0, 10, 11].map((g, i) => ({
+    g,
+    bar: "240004" + i + "7",
+    price: S.goods[g][2],
+  }));
+  s.open = true;
+  s.lineLesson = { done: false };
+  const step = (n) => {
+    for (let i = 0; i < n; i++) S.tick(s, [], 0.05);
+  };
+  step(410);
+  assert.deepEqual(
+    s.line.map((q) => q.person),
+    [1, 2],
+  );
+  let subtotal = 0;
+  for (let i = 0; i < 3; i++) {
+    const c = s.customer;
+    assert.equal(c.person, i);
+    assert.equal(c.count, i === 0 ? 2 : 1);
+    assert.equal(s.line.length, 2 - i);
+    while (c.stage === "ask") {
+      const l = s.shelf.find((item) => item.g === c.want);
+      Object.assign(p, { x: 2, z: -4 });
+      act("pick:" + l.bar);
+      Object.assign(p, { x: c.x, z: c.z });
+      act("give");
+    }
+    step(40);
+    assert.equal(c.stage, "scan");
+    Object.assign(p, { x: -2, z: -4 });
+    for (const l of c.basket) {
+      act("scan:" + l.bar);
+      subtotal += l.price;
+    }
+    for (const action of ["ring", "collect", "drawer", "deposit", "deposit"])
+      act(action);
+    assert.equal(s.till, subtotal);
+    assert.equal(s.sold, i + 1);
+    step(290);
+  }
+  assert.equal(s.lineLesson.done, true);
+  assert.equal(s.line.length, 0);
+  assert.equal(s.customer, null);
+  assert.equal(p.m, 500 + 40 + 70 + 60 + 80 + 90);
+  assert.equal(
+    new Set(s.receipts.flatMap((x) => x.lines.map((l) => l.bar))).size,
+    4,
+  );
+  console.log(
+    "FIFO, three receipts, four distinct line items and single 90,000 reward passed",
+  );
+}

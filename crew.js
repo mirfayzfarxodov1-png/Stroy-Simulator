@@ -117,8 +117,7 @@ function updateStation(p, a, t, dt) {
   if (!cabView.visible) return;
   car.visible = false;
   retitle(speedPanel, (a.kph || 0) + " km/h", "#101e26", "#ecf7ee");
-  const lateral = input(me),
-    steer = lateral[0] * Math.cos(yaw) - lateral[1] * Math.sin(yaw);
+  const steer = -(a.steer || 0) / 0.59;
   const turn = (cab.angle = T.MathUtils.damp(
     cab.angle || 0,
     -steer * 0.83,
@@ -126,10 +125,11 @@ function updateStation(p, a, t, dt) {
     dt,
   ));
   cab.nodes.Steer.rotation.z = turn;
-  const ratio = T.MathUtils.clamp((a.kph || 0) / 42, 0, 1);
+  const ratio = T.MathUtils.clamp((a.kph || 0) / 45, 0, 1);
   cab.nodes.Speed.rotation.z = 2.24 - ratio * 4.48;
   cab.nodes.RPM.rotation.z = 1.85 - 3.45 * ratio - 0.054 * Math.sin(26 * t);
-  cabView.position.y = -0.264 + ratio * 0.0025 * Math.sin(t * 19);
+  cabView.position.y =
+    -0.264 + (a.heave || 0) * 0.4 + ratio * 0.0025 * Math.sin(t * 19);
   for (let i = 0; i < 2; i++) {
     const arm = hand.children[i],
       sign = i ? 1 : -1;

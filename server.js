@@ -31,6 +31,7 @@ http
         "studio.js",
         "headset.js",
         ...[
+          "express",
           "arava",
           "moto",
           "pikap",

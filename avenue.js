@@ -107,9 +107,7 @@ function streetFrame(p, a, t, dt) {
   walkBlock(p, t);
   expressFrame(p, dt);
   const b = s.bike,
-    active = !!b?.team.length,
-    local = !!b && a === b,
-    level12 = active ? Math.max(0, 1 - Sim.dist(p, b) / 35) : 0;
+    active = !!b?.team.length;
   bikeLamp.intensity = active ? (s.night ? 92 : 18) : 0;
   rearLight.visible = active;
   if (active)
@@ -118,9 +116,10 @@ function streetFrame(p, a, t, dt) {
     );
   streetFrame.prev = b?.speed;
   const dash = $("dash12");
-  dash.hidden = !local;
-  if (local) {
-    const speed = b.kph || 0,
+  dash.hidden = !a?.model;
+  if (a?.model) {
+    const b = a,
+      speed = b.kph || 0,
       gear = b.gear || "N";
     const info =
       "<strong>" +
@@ -134,9 +133,15 @@ function streetFrame(p, a, t, dt) {
     dash.style.setProperty("--rpm", (100 * (b.rpm || 1200)) / 6800 + "%");
   }
   if (!mix) return;
-  const rpm = Math.max(0, Math.min(1, ((b?.rpm || 1200) - 1200) / 5300));
-  if (active && !wasRunning) foley("startBike", level12 * 0.65);
-  wasRunning = active;
+  const motor = a?.model ? a : active ? b : s.car?.team.length ? s.car : null;
+  const truck = motor?.model === "car";
+  const level12 = motor ? Math.max(0, 1 - Sim.dist(p, motor) / 35) : 0;
+  const rpm = truck
+    ? T.MathUtils.clamp(((motor.rpm || 850) - 850) / 3500, 0, 1)
+    : T.MathUtils.clamp(((motor?.rpm || 1200) - 1200) / 5300, 0, 1);
+  if (motor && !wasRunning)
+    foley("startBike", level12 * 0.65, 0, false, truck ? 0.68 : 1);
+  wasRunning = !!motor;
   level("idle", level12 * (0.76 - 0.4 * rpm), 0, 0.08);
   level("rev", level12 * rpm * 0.57, 0, 0.1);
   for (const [name, rate] of [
@@ -145,7 +150,11 @@ function streetFrame(p, a, t, dt) {
   ]) {
     const voice = channels[name];
     if (voice)
-      voice.source.playbackRate.setTargetAtTime(rate, audio.currentTime, 0.09);
+      voice.source.playbackRate.setTargetAtTime(
+        truck ? rate * 0.68 : rate,
+        audio.currentTime,
+        0.09,
+      );
   }
 }
 let atlas12;

@@ -1,6 +1,15 @@
-# Stroy Simulator 0.19
+# Stroy Simulator 0.20
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
+
+## 0.20 · Atlas Express va uch xaridor
+
+- **05 · Atlas Express** mashqida W bilan tezlaning. A va D rulni buradi. S bilan avval sekinlang, so‘ng orqaga yuring. Space yoki ekrandagi Tormoz tugmasini ushlab to‘xtang. C kabina va tashqi kamerani almashtiradi. Old g‘ildiraklarning burilish burchaklari alohida hisoblanadi. Yuk, tirkama va nam yo‘l tezlanish hamda tormozga ta’sir qiladi.
+- **04 · Avtosalon** mashqida 1 200 000 so‘m bor. Atlas 4×4 narxi 700 000 so‘m, yopiq Express 855 000 so‘m. 155 000 so‘mga kuzov yoki 95 000 so‘mga Sport to‘plami oling. Xarid qilingan kuzovlarni bepul almashtirish mumkin. Mashinadan tushib, yukxonaga yaqinlashsangiz, orqa eshik ko‘tariladi.
+- **06 · Uch xaridor** mashqida oldingi mijozning buyurtmasini tugating. Kassa yonida E bilan kompyuterni oching. Birinchi savdoda ikki mahsulot bor. Qolgan ikkita xaridor navbat bilan oldinga chiqadi. Uchinchi tushumni kassaga qo‘yganda 90 000 so‘m mukofot beriladi.
+- Canvas kamera tinch turganda o‘zgargan joylarni qayta chizadi. Kamera, ob-havo yoki ekran o‘lchami o‘zgarsa, tasvir yangilanadi. Uzoq binolar va yo‘l qismlari hududlar bo‘yicha guruhlanadi. Tanlangan tasvir masshtabi saqlanadi. N kadr tezligi va grafik rejimni ko‘rsatadi. FPS qurilma va sahnaga bog‘liq.
+- Blender 4.3 da kuzovni qayta tayyorlash uchun loyiha ildizida `blender -b --python-exit-code 1 -P tools/express_body.py` buyrug‘ini bajaring. Model Blender glTF 2.0 eksporti va Three.js GLTFLoader orqali ishlaydi.
+- Sinovlar uchun `npm test`, `node tools/frame.cjs`, `node vr-test.cjs`, `node tools/detail.cjs`, `node tools/raster.cjs` buyruqlarini ishlating.
 
 ![0.10 Blender modellari](Crew.jpg)
 

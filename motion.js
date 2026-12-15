@@ -254,32 +254,48 @@ if (!R.isWebGLRenderer) {
     img.src = "textures/" + name + "-Diffuse.webp";
   }
 }
+// Bake the tinted diffuse layer once per surface. Transform the pattern
+// directly onto the face, avoiding a full-screen clip and a second fill.
 const surfacePatterns = new WeakMap();
 function detailFace(ctx, mat, xy) {
   const img = canvasSurfaces.get(mat);
-  if (!img || xy.length !== 4) return;
+  if (
+    !img ||
+    xy.length !== 4 ||
+    typeof CanvasPattern.prototype.setTransform !== "function"
+  )
+    return false;
   const [a, b, , d] = xy;
   const u = b[0] - a[0],
     v = b[1] - a[1],
     w = d[0] - a[0],
     h = d[1] - a[1];
-  if (Math.abs(u * h - v * w) < 900) return;
-  ctx.save();
-  ctx.clip();
-  ctx.globalAlpha = mat === mats.get(wood) ? 0.38 : 0.55;
-  ctx.transform(
-    u / img.width,
-    v / img.width,
-    w / img.height,
-    h / img.height,
-    a[0],
-    a[1],
+  if (Math.abs(u * h - v * w) < 900) return false;
+  let pattern = surfacePatterns.get(mat);
+  if (!pattern) {
+    const tile = document.createElement("canvas");
+    tile.width = img.width;
+    tile.height = img.height;
+    const pen = tile.getContext("2d", { alpha: false });
+    pen.fillStyle = mat.color.getStyle();
+    pen.fillRect(0, 0, img.width, img.height);
+    pen.globalAlpha = mat === mats.get(wood) ? 0.38 : 0.55;
+    pen.drawImage(img, 0, 0);
+    pattern = ctx.createPattern(tile, "repeat");
+    surfacePatterns.set(mat, pattern);
+  }
+  pattern.setTransform(
+    new DOMMatrix([
+      u / img.width,
+      v / img.width,
+      w / img.height,
+      h / img.height,
+      a[0],
+      a[1],
+    ]),
   );
-  if (!surfacePatterns.has(img))
-    surfacePatterns.set(img, ctx.createPattern(img, "repeat"));
-  ctx.fillStyle = surfacePatterns.get(img);
-  ctx.fillRect(-img.width * 3, -img.height * 3, img.width * 7, img.height * 7);
-  ctx.restore();
+  ctx.fillStyle = pattern;
+  return true;
 }
 
 // Only the next training gate is shown. Pass through its centre with the cart.

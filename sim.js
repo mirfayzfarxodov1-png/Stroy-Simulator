@@ -106,6 +106,7 @@ const Sim = (() => {
       batch: 0,
       stolen: 0,
       next: 0,
+      line: [],
       sold: 0,
       quest: 0,
       chapter: 0,
@@ -150,6 +151,11 @@ const Sim = (() => {
     if (a) {
       a.team = a.team.filter((j) => j !== i);
       if (a === s.cart) a.steer = 0;
+      if (a.model) {
+        a.roll = a.pitch = a.heave = 0;
+        a.braking = false;
+        a.gear = 0;
+      }
       if (a.model) a.speed = a.lean = a.rpm = a.steer = a.vx = a.vz = a.kph = 0;
     }
   }
@@ -192,6 +198,7 @@ const Sim = (() => {
     if (!s.night && s.t - s.dawn >= 240) {
       s.night = true;
       s.open = false;
+      s.line = [];
       if (s.customer?.stage === "walk") s.customer = null;
     }
     if (s.departing) {
@@ -204,26 +211,57 @@ const Sim = (() => {
       ][d.step];
       if (moveTo(d, x, z, dt * 2.65) && ++d.step === 4) delete s.departing;
     }
+    const line = (s.line ??= []);
+    const current = s.customer;
+    // Only the active buyer can touch stock. Reserve enough units for
+    // their remaining requests, and leave one per customer in the line.
+    const pending =
+      current?.stage === "walk" || current?.stage === "ask"
+        ? current.count - current.basket.length
+        : 0;
+    if (!s.open || (!current && !s.shelf.length)) line.length = 0;
     if (
-      !s.customer &&
-      !s.departing &&
       s.open &&
-      s.shelf.length &&
-      s.t >= s.next
+      current &&
+      !current.stage.startsWith("steal") &&
+      current.stage !== "walk" &&
+      line.length < 2 &&
+      s.shelf.length - pending > line.length &&
+      s.t >= (s.lineAt || 0)
     ) {
-      let item = s.shelf[s.sold % s.shelf.length];
-      s.customer = {
-        x: -5,
-        z: 19,
-        stage: "walk",
-        want: item.g,
-        count: Math.min(s.shelf.length, 2 + (s.sold % 2)),
-        basket: [],
-        scanned: 0,
-        subtotal: 0,
-        person: s.sold % 4,
-        step: 0,
-      };
+      line.push({
+        person: (s.sold + 1 + line.length) % 4,
+        x: 1.15,
+        z: 8,
+        entered: false,
+      });
+      s.lineAt = s.t + 3.5;
+    }
+    for (const [i, q] of line.entries()) {
+      if (!q.entered) q.entered = moveTo(q, 1.05 + i * 1.22, 0.38, dt * 2.12);
+      else moveTo(q, 1.05 + i * 1.22, -1.1 + i * 0.25, dt * 2.12);
+    }
+    if (!current && !s.departing && s.open && s.shelf.length && s.t >= s.next) {
+      const first = line[0];
+      if (!first || first.entered) {
+        if (first) line.shift();
+        let item = s.shelf[s.sold % s.shelf.length];
+        s.customer = {
+          x: first?.x ?? -5,
+          z: first?.z ?? 19,
+          stage: "walk",
+          want: item.g,
+          count: Math.max(
+            1,
+            Math.min(s.shelf.length - line.length, 2 + (s.sold % 2)),
+          ),
+          basket: [],
+          scanned: 0,
+          subtotal: 0,
+          person: first?.person ?? s.sold % 4,
+          step: first ? 2 : 0,
+        };
+      }
     }
     let c = s.customer;
     if (!c || security(s, dt)) return;
@@ -236,7 +274,9 @@ const Sim = (() => {
       ][c.step];
       if (moveTo(c, ...coords, dt * 2.65) && ++c.step === 3) {
         c.stage =
-          s.wide && (!s.sinceTheft || s.sinceTheft >= 4 || Math.random() < 0.25)
+          !s.lineLesson &&
+          s.wide &&
+          (!s.sinceTheft || s.sinceTheft >= 4 || Math.random() < 0.25)
             ? "stealWalk"
             : "ask";
         s.sinceTheft = c.stage === "ask" ? (s.sinceTheft || 0) + 1 : 1;
@@ -251,12 +291,14 @@ const Sim = (() => {
     if (k === "toggle") {
       if (s.night) return tell("Tungi smena tugadi");
       s.open = !s.open;
+      if (!s.open) s.line = [];
       if (!s.open && c?.stage === "walk") s.customer = null;
       return tell(s.open ? "Do‘kon ochildi" : "Do‘kon yopildi");
     }
     if (k === "finish" && desk && !s.night && !c) {
       s.night = true;
       s.open = false;
+      s.line = [];
       return;
     }
     if (k === "settle" && s.night && desk && !s.report && !c) {
@@ -439,6 +481,7 @@ const Sim = (() => {
       reward(s, p, 0);
       if (c.basket.some((l) => l.g === 4)) reward(s, p, 5);
       s.departing = {
+        person: c.person,
         x: c.x,
         z: c.z,
         step: 0,
@@ -447,6 +490,11 @@ const Sim = (() => {
       };
       s.customer = null;
       s.next = s.t + 4;
+      if (s.lineLesson && s.sold === 3 && !s.lineLesson.done) {
+        s.lineLesson.done = true;
+        p.m += 90;
+        return tell("Uch xaridor • +90 000 so‘m");
+      }
       return tell("Kassaga +" + som(c.price));
     }
     return false;
@@ -527,6 +575,9 @@ const Sim = (() => {
       m = market(p),
       tell = (t) => say(s, p, t);
     if (
+      k === "tunePickup" ||
+      k === "boxPickup" ||
+      k === "buyExpress" ||
       k === "buyPickup" ||
       k === "buyMoto" ||
       k === "upgradeCart" ||
@@ -545,6 +596,25 @@ const Sim = (() => {
         Object.assign(s.cart, { x: -4, z: 25, yaw: 0 });
         return tell("Pro arava tayyor • Yurish tezligi +25%");
       }
+      if (k === "boxPickup" || k === "tunePickup") {
+        const v = s.car,
+          box = k === "boxPickup";
+        if (!v || v.team.length || s.tow || v.cargo || s.coupling)
+          return tell("Pikapni va yukxonani bo‘shating");
+        if (!box && v.tuned) return tell("Sport to‘plami o‘rnatilgan");
+        const cost = box ? (v.boxOwned ? 0 : 155) : 95;
+        if (p.m < cost) return tell(som(cost) + " kerak");
+        p.m -= cost;
+        if (box) {
+          v.boxOwned = true;
+          v.box = !v.box;
+          return tell(
+            v.box ? "Express kuzovi o‘rnatildi" : "Ochiq kuzov tayyor",
+          );
+        }
+        v.tuned = true;
+        return tell("Sport • dvigatel va tormoz yangilandi");
+      }
       if (k === "paintPickup") {
         if (!s.car || s.car.team.length || s.tow || s.coupling)
           return tell("Pikap bo‘sh bo‘lishi kerak");
@@ -553,13 +623,15 @@ const Sim = (() => {
         s.car.paint = ((s.car.paint || 0) + 1) % 3;
         return tell("Pikap rangi yangilandi");
       }
-      const model = k === "buyPickup" ? "car" : "bike",
-        price = model === "car" ? 700 : 350;
+      const model = k === "buyMoto" ? "bike" : "car",
+        price = k === "buyExpress" ? 855 : model === "car" ? 700 : 350;
       if (s[model]) return tell("Transport allaqachon bor");
       if (p.m < price) return tell(som(price) + " kerak");
       p.m -= price;
       s[model] = {
         model,
+        box: k === "buyExpress",
+        boxOwned: k === "buyExpress",
         x: 2,
         z: model === "car" ? 25 : 21.5,
         yaw: -Math.PI,
@@ -766,12 +838,22 @@ const Sim = (() => {
         return;
       }
       if (a && a.n === a.team.length && a.g != null && !v.cargo) {
+        if (v.box && v.team.length) return tell("Avval mashinadan tushing");
         v.cargo = a;
         a.team = [];
         s.loads.splice(s.loads.indexOf(a), 1);
         tell("Yuk ortildi!");
         return reward(s, p, 1);
       }
+      if (
+        !a &&
+        v.model === "car" &&
+        v.box &&
+        k === "unload" &&
+        v.cargo &&
+        v.team.length
+      )
+        return tell("Avval mashinadan tushing");
       if (!a && v.cargo && k === "unload") {
         let l = v.cargo;
         v.cargo = null;
@@ -783,7 +865,7 @@ const Sim = (() => {
       }
       if (!a && v.team.length < v.n) {
         v.team.push(i);
-        if (v.model === "bike") p.face = -(v.yaw || 0);
+        if (v.model) p.face = -(v.yaw || 0);
         return;
       }
       return tell("Avval yukni tushiring yoki sherik chaqiring");
@@ -1082,29 +1164,85 @@ const Sim = (() => {
         d = 1;
         speed = v * dt;
         if (!v) x = z = 0;
+      } else if (a?.model === "car") {
+        // Convert world-space input back to the driver's controls. Only wheel
+        // travel can change vehicle heading, even with a free camera.
+        const look = Number.isFinite(u[2]) ? u[2] : p.face;
+        const limit = (v) => Math.max(-1, Math.min(1, v));
+        const throttle = limit(x * Math.sin(look) + z * Math.cos(look));
+        const steer = limit(x * Math.cos(look) - z * Math.sin(look));
+        const tow = s.tow === "car",
+          load =
+            1 + (tow ? 0.33 : 0) + (a.cargo ? 0.16 : 0) + (a.box ? 0.07 : 0);
+        const grip = s.weather === 1 ? 0.8 : s.weather === 2 ? 0.64 : 1;
+        const old = a.speed || 0,
+          base = speed / Math.max(0.00001, dt);
+        const vmax =
+          throttle < 0 ? Math.min(4, base) : base * (a.tuned ? 1.25 : 1);
+        const braking = u[3] === 1 || old * throttle < -0.05;
+        const target = braking ? 0 : throttle * vmax;
+        const force = braking
+          ? a.tuned
+            ? 30
+            : 24
+          : Math.abs(throttle) < 0.01
+            ? 17
+            : a.tuned
+              ? 12.8
+              : 9.8;
+        const change = (dt * force * grip) / load;
+        const v = (a.speed =
+          old + Math.max(-change, Math.min(change, target - old)));
+        a.braking = braking || Math.abs(v) < Math.abs(old) - 0.05;
+        const steerLimit = (tow ? 0.49 : 0.59) / (1 + v * v * 0.021);
+        a.steer =
+          (a.steer || 0) +
+          (steer * steerLimit - (a.steer || 0)) * (1 - Math.exp(-dt * 9));
+        const turn = ((v * Math.tan(a.steer)) / 2.134) * grip;
+        const start = -(a.yaw || 0);
+        p.face = start + turn * dt;
+        const mid = start + turn * dt * 0.5;
+        x = Math.sin(mid);
+        z = Math.cos(mid);
+        speed = v * dt;
+        d = 1;
+        a.vx = x * v;
+        a.vz = z * v;
+        a.gear =
+          v < -0.05
+            ? "R"
+            : v < 0.05
+              ? 0
+              : v < 3
+                ? 1
+                : v < 6
+                  ? 2
+                  : v < 9
+                    ? 3
+                    : 4;
+        a.rpm = Math.round(
+          850 +
+            (Math.abs(v) * 3500) /
+              (a.gear === "R" ? 4 : [1, 3, 6, 9, 12.5][a.gear]),
+        );
+        const smooth = 1 - Math.exp(-dt * 8);
+        a.pitch =
+          (a.pitch || 0) +
+          (-limit((v - old) / Math.max(0.001, dt * 17)) * 0.049 -
+            (a.pitch || 0)) *
+            smooth;
+        a.roll =
+          (a.roll || 0) +
+          (limit((turn * v) / 8) * 0.061 - (a.roll || 0)) * smooth;
+        a.heave =
+          (a.heave || 0) +
+          (Math.min(Math.abs(v) / 5, 1) *
+            (0.013 * Math.sin(o.z * 3.1) +
+              0.007 * Math.cos(o.x * 5 + o.z * 7)) -
+            (a.heave || 0)) *
+            smooth;
       } else if (Number.isFinite(u[2])) p.face = u[2];
       else if (x || z) p.face = Math.atan2(x, z);
-      if (a?.model && !riding) {
-        // Limit changes in horizontal velocity. Braking is stronger than acceleration.
-        const prevX = a.vx || 0,
-          prevZ = a.vz || 0,
-          dx = x / d - prevX,
-          dz = z / d - prevZ;
-        const rate =
-          ((!x && !z) || prevX * x + prevZ * z < 0
-            ? 3.4
-            : a === s.bike
-              ? 2.8
-              : 1.75) * (s.tow === a.model ? 0.76 : 1);
-        const mix = Math.min(
-          1,
-          (dt * rate) / Math.max(0.001, Math.hypot(dx, dz)),
-        );
-        x = a.vx = prevX + dx * mix;
-        z = a.vz = prevZ + dz * mix;
-        d = 1;
-        a.kph = 0;
-      }
       const fromX = o.x,
         fromZ = o.z;
       const hauling = a === s.cart || !!(s.tow && s.tow === a?.model);
@@ -1169,28 +1307,22 @@ const Sim = (() => {
         p.warn = s.t + 1;
       }
       if (a?.model) {
-        const turn =
-          Math.sin(p.face + (a.yaw ?? -p.face)) * 3 +
-          x * Math.cos(p.face) -
-          z * Math.sin(p.face);
-        if (!riding)
-          a.steer =
-            (a.steer || 0) +
-            (Math.max(-0.53, Math.min(0.53, turn)) - (a.steer || 0)) *
-              Math.min(1, dt * 9);
         a.yaw = -p.face;
         if (o.x === fromX) a.vx = 0;
         if (o.z === fromZ) a.vz = 0;
         a.kph = Math.round(
           (3.6 * Math.hypot(o.x - fromX, o.z - fromZ)) / Math.max(dt, 0.001),
         );
-        if (riding && a.kph < 1 && a.speed > 0.55) a.speed = 0;
+        if (a.kph < 1 && Math.abs(a.speed) > 0.55) a.speed = 0;
         if (s.tow === a.model) {
           // The trailer axle follows the ball, not the vehicle centre.
           const hitch = riding ? 1.15 : 2.03;
           const xh = a.x - hitch * Math.sin(p.face),
             zh = a.z - hitch * Math.cos(p.face);
-          const theta = Math.atan2(xh - s.cart.x, zh - s.cart.z);
+          const raw = Math.atan2(xh - s.cart.x, zh - s.cart.z) - p.face;
+          const joint = Math.atan2(Math.sin(raw), Math.cos(raw));
+          const theta = p.face + Math.max(-1.12, Math.min(1.12, joint));
+          s.cart.steer = Math.max(-0.5, Math.min(0.5, -joint * 0.55));
           s.cart.x = xh - 1.94 * Math.sin(theta);
           s.cart.z = zh - 1.94 * Math.cos(theta);
           s.cart.yaw = -theta;
