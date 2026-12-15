@@ -2218,3 +2218,11 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid
 @media(max-width:600px){.steps23 span{padding:8px 4px}.steps23{gap:4px}.ledger23 input,.ledger23 button{padding:10px}#records21 article{grid-template-columns:1fr}}
 .run24{display:grid;gap:8px;text-align:left;padding:18px;border-radius:14px;background:linear-gradient(120deg,#17505d,#122330);border-left:5px solid #71f4ca;font-variant-numeric:tabular-nums}
 .run24 strong{font-size:1.3em;color:#ffd17e}
+#dash12{left:auto;right:2.2%;bottom:4%;transform:none;text-align:right;min-width:134px;pointer-events:none;font-variant-numeric:tabular-nums}
+#dash12 small:last-child{color:#7debcf;letter-spacing:.1px}
+.run24 progress{width:100%;accent-color:#73f4c4}
+@media(max-width:760px),(pointer:coarse){
+ #dash12{bottom:auto;top:25%;right:1%;font-size:10px;min-width:0;padding:4px 7px 8px}
+ #dash12 strong{font-size:19px}
+ #dash12 small{font-size:10px}
+}

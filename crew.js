@@ -137,7 +137,7 @@ function updateStation(p, a, t, dt) {
   cab.nodes.Steer.rotation.z = turn;
   const ratio = T.MathUtils.clamp((a.kph || 0) / 45, 0, 1);
   cab.nodes.Speed.rotation.z = 2.24 - ratio * 4.48;
-  cab.nodes.RPM.rotation.z = 1.85 - 3.45 * ratio - 0.054 * Math.sin(26 * t);
+  cab.nodes.RPM.rotation.z = 1.85 - 3.45 * T.MathUtils.clamp(((a.rpm||850)-850)/3500,0,1);
   cabView.position.y =
     -0.264 + (a.heave || 0) * 0.4 + ratio * 0.0025 * Math.sin(t * 19);
   for (let i = 0; i < 2; i++) {
@@ -152,4 +152,55 @@ function updateStation(p, a, t, dt) {
     const glove = importedModels.get(arm);
     if (glove) glove.mixer.setTime(0.394);
   }
+}
+
+// Keep dashboard and hands in the vehicle frame when the driver looks around.
+const cabinPivot25=group(cam), trim25=group(cabView);
+cabinPivot25.add(cabView,hand);
+const panelInk25=0x0b1920, led25=0x4df5ce;
+const status25=label(trim25,"AI-95",.375,.054,.014,.245,.048,"#11252c","#85ffe4");
+const cluster25=label(trim25,"D",0,.082,.012,.078,.033);
+for (const side of [-1,1]){
+  box(trim25,0x945935,side*.39,-.072,-.014,.435,.018,.025,soft);
+  box(trim25,led25,side*.39,-.059,-.008,.435,.004,.016);
+  const vent=group(trim25,side*.232,.008,-.006);
+  box(vent,panelInk25,0,0,0,.091,.116,.025,soft);
+  for(let i=-2;i<=2;i++)box(vent,0x627984,0,i*.017,.016,.078,.006,.012);
+  const door=group(trim25,side*.72,-.076,.51);
+  door.rotation.y=-side*Math.PI/2;
+  box(door,0x1a2932,0,-.09,0,1.5,.51,.09,soft);
+  box(door,0x83442b,0,.046,.052,1.36,.093,.048,soft);
+  box(door,led25,0,.1,.051,1.37,.007,.013);
+  box(door,0xbacbd0,.15,.021,.09,.19,.031,.024,soft);
+  box(door,panelInk25,-.46,.43,0,.1,.93,.085,soft);
+}
+box(trim25,panelInk25,0,.59,-.1,1.74,.095,.43,soft);
+box(trim25,panelInk25,0,.485,-.058,.021,.136,.03);
+box(trim25,0x172130,0,.486,-.053,.278,.085,.047,soft);
+box(trim25,0x557680,0,.486,-.027,.262,.067,.011,soft);
+box(trim25,0x111a20,-.41,.003,-.008,.233,.115,.036,soft);
+const screen25=label(trim25,"068",-.369,.003,.013,.172,.064);
+const nav25=label(trim25,"068",0,.486,-.019,.254,.061);
+const crack25=group(trim25,.288,.204,-.095);
+for(let j=0;j<8;j++){
+  const spoke=group(crack25);
+  spoke.rotation.z=j*.785;
+  const len=.034+.013*(j%4);
+  box(spoke,0xe2f8fc,0,len/2,0,.0022,len,.002);
+  const tip=group(spoke,0,len,0);
+  tip.rotation.z=.6*Math.cos(j*4);
+  box(tip,0xb3c7d1,0,.017,0,.0017,.035,.002);
+}
+function cabin25(a){
+  cabinPivot25.rotation.set(0,0,0);
+  if(!cabView.visible)return;
+  cabinPivot25.rotation.set(-pitch,-glance25,0,"XYZ");
+  const destination=a.parcel25?Sim.runs25[a.parcel25.id].z:68;
+  const range=Math.round(Math.abs(a.z-destination));
+  retitle(nav25,(a.parcel25?"YUK":"BEKAT")+"  "+range+" m","#0c222e","#81fadd");
+  retitle(status25,"AI-95   "+Math.ceil(a.fuel??100)+"%","#0b2228","#83ffda");
+  retitle(cluster25,String(a.gear||"N"),"#07181f","#ffb054");
+  retitle(screen25,a.damage?"SVC  "+a.damage+"%":"ATLAS   4×4","#081e28",a.damage?"#ffac55":"#73fce4");
+  crack25.visible=a.damage>=16;
+  crack25.scale.setScalar(.55+(a.damage||0)*.015);
 }

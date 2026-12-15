@@ -556,6 +556,58 @@ const Sim = (() => {
     }
     return true;
   }
+  const runs25=[
+    {name:"Do‘konga moy",z:14,price:85,time:50},
+    {name:"Elektr ustasiga akkumulyator",z:136,price:125,time:55}
+  ];
+  function zone25(v) {
+    if(!v?.model || Math.abs(v.z-68)>5) return "";
+    return v.x>=1 ? "fuel" : v.x<=-1 ? "repair" : "middle";
+  }
+  function stopped25(v){return (v.kph||0)<=1 && Math.abs(v.speed||0)<.3}
+  function destination25(v){
+    return v?.parcel25 && Math.abs(v.z-runs25[v.parcel25.id].z)<3.8 && Math.abs(v.x)<4;
+  }
+  function maintenance25(s,p,v,k,tell){
+    if(!v?.model || s.rally24 || !stopped25(v))return tell("Avval to‘xtang");
+    const zone=zone25(v), job=v.parcel25;
+    if(k==="deliver25"){
+      if(!job || !destination25(v) || s.t>=job.until)return;
+      const info=runs25[job.id];
+      const prize=info.price-(job.dented?25:0);
+      p.m+=prize;
+      delete v.parcel25;
+      return tell(info.name+" • +"+som(prize));
+    }
+    if(k==="oil25" || k==="cell25"){
+      if(!zone || job || v.cargo || s.tow || s.hen || s.coupling) return tell("Bo‘sh transport bilan bekatga keling");
+      const id=k==="oil25"?0:1;
+      v.parcel25={id,until:s.t+runs25[id].time};
+      // The station dispatches each parked vehicle facing its destination.
+      v.yaw=id?0:-Math.PI;
+      p.face=-v.yaw;
+      v.speed=v.steer=v.vx=v.vz=0;
+      return tell(runs25[id].name+" • Yuk ortildi");
+    }
+    const fuel=v.fuel??100, damage=v.damage||0;
+    if(k==="reserve25" && fuel<=0 && zone!=="fuel"){
+      v.fuel=15;
+      return tell("Yo‘l yordami • 15% zaxira");
+    }
+    const fill=k==="fuel25" && zone==="fuel", fix=k==="fix25" && zone==="repair";
+    if(!fill && !fix)return;
+    const cost=fill?Math.ceil((100-fuel)*.45):Math.ceil(damage*.8);
+    if(cost<=0)return tell(fill?"Bak to‘la":"Transport soz");
+    if(p.m<cost){
+      if(fill && fuel<=0){ v.fuel=15;return tell("15% bepul zaxira"); }
+      return tell(som(cost)+" kerak");
+    }
+    p.m-=cost;
+    if(fill)v.fuel=100;
+    else {v.damage=0;delete v.impact25}
+    v.service25={fill,at:s.t};
+    tell((fill?"Bak to‘ldi":"Ta’mirlandi")+" • −"+som(cost));
+  }
   function act(s, i, k) {
     let p = s.ps[i];
     if (!p || typeof k != "string") return;
@@ -564,9 +616,12 @@ const Sim = (() => {
       v = transport(s, p),
       m = market(p),
       tell = (t) => say(s, p, t);
+    if (["oil25","cell25","deliver25","fuel25","fix25","reserve25"].includes(k))
+      return maintenance25(s,p,a,k,tell);
+    if (a?.parcel25 && ["hitch","load","ride"].includes(k))return tell("Avval buyurtmani yetkazing");
     if (k === "hen23") {
       if (!atDealer(p,false) || a || s.hen || s.henDay === s.day || !s.car ||
-          s.car.team.length || s.car.cargo || s.tow || s.coupling ||
+          s.car.team.length || s.car.cargo || s.car.parcel25 || s.tow || s.coupling ||
           Math.abs(s.car.z-25) > 7.6 || s.car.x < 0)
         return tell("Bo‘sh pikapni avtosalon oldiga olib keling");
       s.hen = {id:i, route:[18,12,5.8], index:0, wait:0, until:s.t+65};
@@ -836,6 +891,7 @@ const Sim = (() => {
         return;
       }
       if (a && a.n === a.team.length && a.g != null && !v.cargo) {
+        if (v.parcel25) return tell('Avval buyurtmani yetkazing');
         if (v.box && v.team.length) return tell("Avval mashinadan tushing");
         v.cargo = a;
         a.team = [];
@@ -1025,6 +1081,11 @@ const Sim = (() => {
   function tick(s, inputs, dt) {
     if (s.rally24?.end) return;
     s.t += dt;
+    for(const v of [s.car,s.bike]) if(v?.parcel25 && s.t>=v.parcel25.until){
+      const driver=s.ps[v.team[0]];
+      if(driver)say(s,driver,"Yetkazish vaqti tugadi");
+      delete v.parcel25;
+    }
     s.reactions ??= {};
     shift(s, dt);
     if (s.coupling) {
@@ -1178,6 +1239,7 @@ const Sim = (() => {
         if (s.weather == 2) speed *= 0.6;
         if (s.weather == 3) x += 0.62 * Math.sin(s.t * 3);
       }
+      const power25 = a?.model ? (a.fuel===0 ? 0 : 1-(a.damage||0)*.006) : 1;
       const riding = a?.model === "bike";
       if (riding) {
         const look = Number.isFinite(u[2]) ? u[2] : p.face;
@@ -1191,14 +1253,15 @@ const Sim = (() => {
         );
         const wet = s.weather === 1 || s.weather === 2;
         const tow = s.tow === a.model;
-        const cap = tow ? 10 : 18;
+        const cap = (tow ? 13 : 26)*power25;
         let v = a.speed || 0;
         const traction = wet ? 0.78 : 1;
-        if (gas > 0.03) v += dt * (tow ? 2.75 : 4.95) * gas * traction;
+        if (u[3]===1) v=Math.max(0,v-dt*19*traction);
+        else if (gas > 0.03) v += dt * (tow ? 4.1 : 8.25) * gas * traction * power25;
         else
           v = Math.max(
             0,
-            v - dt * (gas < -0.04 ? 10.6 * traction : 1.17 + v * 0.08),
+            v - dt * (gas < -0.04 ? 16 * traction : (tow ? 2.3 : 1.17) + v * 0.08),
           );
         v = a.speed = Math.min(cap, v);
         a.steer =
@@ -1209,7 +1272,7 @@ const Sim = (() => {
         p.face = -(a.yaw || 0) + turn * dt;
         a.lean = -(Math.atan((turn * v) / 9.81) * 0.54);
         a.gear = v < 0.1 ? 0 : v < 5 ? 1 : v < 10 ? 2 : v < 14 ? 3 : 4;
-        a.rpm = 1200 + Math.round((5300 * v) / [1, 5, 10, 14, 18][a.gear]);
+        a.rpm = 1200 + Math.round((5300 * v) / [1, 5, 10, 14, 26][a.gear]);
         x = Math.sin(p.face);
         z = Math.cos(p.face);
         a.vx = x * v;
@@ -1233,7 +1296,7 @@ const Sim = (() => {
         const vmax =
           throttle < 0 ? Math.min(4, base) : base * (a.tuned ? 1.25 : 1);
         const braking = u[3] === 1 || old * throttle < -0.05;
-        const target = braking ? 0 : throttle * vmax;
+        const target = braking ? 0 : throttle * vmax * power25;
         const force = braking
           ? a.tuned
             ? 30
@@ -1331,6 +1394,7 @@ const Sim = (() => {
             : true);
       let valid = (X, Z) =>
         safe(X, Z) &&
+        !(a?.model && Math.abs(Z-68)<4.2 && Math.abs(X)>5.9) &&
         !(
           !hauling &&
           job?.kind === 0 &&
@@ -1363,10 +1427,24 @@ const Sim = (() => {
         a.yaw = -p.face;
         if (o.x === fromX) a.vx = 0;
         if (o.z === fromZ) a.vz = 0;
-        a.kph = Math.round(
-          (3.6 * Math.hypot(o.x - fromX, o.z - fromZ)) / Math.max(dt, 0.001),
-        );
-        if (a.kph < 1 && Math.abs(a.speed) > 0.55) a.speed = 0;
+        // Very short remainder steps occur at frame and keyboard boundaries.
+        const travel=Math.hypot(o.x-fromX,o.z-fromZ);
+        const seconds=Math.max(dt,1e-9);
+        a.kph=Math.round(3.6*travel/seconds);
+        if(!s.rally24){
+          a.fuel=Math.max(0,(a.fuel??100)-travel*(riding ? .042 : .061)*(s.tow===a.model?1.35:1));
+          const hitX=Math.abs(o.x-fromX-speed*x/d-driftX)/seconds;
+          const hitZ=Math.abs(o.z-fromZ-speed*z/d-driftZ)/seconds;
+          const impact=Math.max(hitX,hitZ);
+          if(impact>3 && s.t>(a.impact25?.at??-2)+.85){
+            a.damage=Math.min(100,(a.damage||0)+Math.round(impact*2.35));
+            a.impact25={at:s.t,side:hitX>hitZ?Math.sign(x):0,level:impact};
+            if(a.parcel25)a.parcel25.dented=true;
+            say(s,p,"Zarba! Shikast "+a.damage+"% • Servis 68 m");
+            a.speed*=.32;
+          }
+        }
+        if (travel<1e-10 && Math.abs(a.speed)>.55 && dt>.00001) a.speed=0;
         if (s.tow === a.model) {
           // The trailer axle follows the ball, not the vehicle centre.
           const hitch = riding ? 1.15 : 2.03;
@@ -1468,6 +1546,7 @@ const Sim = (() => {
     say(s, p, "Vazifa bajarildi! +" + som(prize));
   }
   return {
+    runs25,zone25,stopped25,destination25,
     som,
     course,
     transport,

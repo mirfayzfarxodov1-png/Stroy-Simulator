@@ -843,6 +843,14 @@ function start(n, c = "") {
 }
 function act(k, i = me) {
   if (!s) return;
+  if(k==="use" && Sim.held(s,i)?.model) {
+    const v=Sim.held(s,i);
+    if(Sim.stopped25(v) && Sim.zone25(v) && !s.rally24)return pitMenu25(i);
+    if(Sim.destination25(v))k="deliver25";
+    else return;
+  }
+  if(k==="pit25")return pitMenu25(i);
+  if(k==="oil25" || k==="cell25")goal=-1;
   if (
     k === "use" &&
     !Sim.held(s, i) &&
@@ -959,7 +967,9 @@ onkeydown = (e) => {
     e.preventDefault();
     return act("jump");
   }
+  if (e.code==="KeyV") {glance25=0; pitch=.015;return}
   if (e.code === "KeyC") {
+    glance25=0;pitch=.015;
     chaseView = !chaseView;
     return;
   }
@@ -989,6 +999,7 @@ onblur = () => {
   keys = {};
   joy = [0, 0];
 };
+let glance25=0, lastVehicle25=null;
 let yaw = 0,
   pitch = 0.015,
   goal = 0,
@@ -1003,7 +1014,9 @@ canvas.onpointerdown = (e) => {
 };
 canvas.onpointermove = (e) => {
   if (!drag || drag[2] !== e.pointerId || !s) return;
-  yaw -= (e.clientX - drag[0]) * 0.006;
+  const turn25=(e.clientX-drag[0])*.006;
+  if(Sim.held(s,me)?.model)glance25=T.MathUtils.clamp(glance25-turn25,-1.52,1.52);
+  else yaw-=turn25;
   pitch = Math.max(-1.1, Math.min(0.95, pitch - (e.clientY - drag[1]) * 0.005));
   drag = [e.clientX, e.clientY, e.pointerId];
 };
@@ -1016,6 +1029,8 @@ function input(i) {
     x = k(3) - k(1) + (i === me ? joy[0] : 0),
     z = k(2) - k(0) + (i === me ? joy[1] : 0),
     angle = i === me ? yaw : 0;
+  const driver=s && Sim.held(s,i);
+  if(driver?.model)angle=-(driver.yaw??-Math.PI)-Math.PI;
   if (s && i === me && s.cart.team[0] === me && !s.tow) x = 0;
   if (
     s &&
@@ -1033,9 +1048,16 @@ function input(i) {
 }
 function fp(p, a, t, dt) {
   if (a?.model && !vr.active) {
-    yaw = p.face - Math.PI;
+    if(lastVehicle25!==a.model){glance25=0;pitch=.015}
+    if(!panel.open && localCount===1){
+      const dir=(keys.ArrowLeft||0)-(keys.ArrowRight||0);
+      glance25=T.MathUtils.clamp(glance25+dt*dir*2.5,-1.52,1.52);
+      if(!dir && !drag)glance25=T.MathUtils.damp(glance25,0,5,dt);
+    }
+    yaw = p.face - Math.PI + glance25;
   } else if (!panel.open && localCount === 1)
     yaw += ((keys.ArrowLeft || 0) - (keys.ArrowRight || 0)) * dt * 2.2;
+  lastVehicle25=a?.model;
   let walk = Math.hypot(...input(me).slice(0, 2)) > 0.05;
   let bob =
     walk && !a?.model && !p.height
@@ -1155,6 +1177,12 @@ function fp(p, a, t, dt) {
   if (s.hen?.id === me) dest = a === s.car
     ? [0, s.hen.route[s.hen.index], "Jo‘ja " + (1+s.hen.index)]
     : [s.car.x,s.car.z,"Pikap"];
+  if(goal===-7)dest=[3,68,"Zapravka"];
+  if(goal===-8)dest=[-3,68,"Avtoservis"];
+  if(a?.parcel25 && goal!==-7 && goal!==-8){
+    const run=Sim.runs25[a.parcel25.id];
+    dest=[0,run.z,run.name];
+  }
   if (s.rally24) {
     const r=s.rally24;
     dest=[...r.route[r.index],r.index===3?"Parkovka":"Darvoza "+(r.index+1)];
@@ -1238,6 +1266,11 @@ function ui(p, a) {
         `<button ${buttons.length ? "" : "class=play"} ${how}>${t}</button>`,
       );
     };
+  if(a?.model && !s.rally24 && Sim.stopped25(a)){
+    if(Sim.destination25(a))add("deliver25","Yukni topshirish");
+    if(Sim.zone25(a))add("pit25","Bekat • xizmat va buyurtmalar");
+    else if(a.fuel===0)add("reserve25","Yo‘l yordami • 15%");
+  }
   let target = m < 0 ? "" : Sim.shops[m][2];
   if (!a && Sim.near(p, -6.8, 312) && !p.expressUntil && p.expressDay !== s.day)
     add("express", "07-shkaf • Olish +145 000 so‘m");
@@ -1330,6 +1363,7 @@ function ui(p, a) {
   if (intents.length > 1) {
     const first = intents.findIndex(([k]) =>
       [
+        "pit25", "deliver25", "reserve25",
         "use",
         "unload",
         "collect",
@@ -1626,8 +1660,10 @@ function draw(t, dt, elapsed = dt) {
     animateGloves(p, a, t, dt);
     if (!vr.active) vehicleCamera(a);
     updateStation(p, a, t, dt);
+    cabin25(a);
     districtFrame(p, a, t, dt);
     streetFrame(p, a, t, dt);
+    pitFrame25(p,a,t,dt);
     atmosphere(p, a, t, dt);
     storm.visible =
       s.hazard?.kind !== 3 && (s.weather == 3 || jobOf(a)?.kind === 1);
@@ -1796,10 +1832,9 @@ function frame(ms, backup = false) {
     }
     if (R.isWebGLRenderer && R.shadowMap.enabled) {
       R.shadowMap.autoUpdate = false;
-      // Cache the full-size shadow texture between driving frames. At lower
-      // frame rates keep it synchronized with each presented frame.
+      // Reuse the full-resolution shadow map between driving frames.
       const driving = s && Sim.held(s, me)?.model;
-      const shadowHz = driving && R.fps >= 45 ? 30 : 60;
+      const shadowHz = driving ? 30 : 60;
       if (t - lastShadow >= 1 / shadowHz - 0.001 || !sun.shadow.map) {
         R.shadowMap.needsUpdate = true;
         lastShadow = t;

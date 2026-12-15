@@ -798,3 +798,28 @@ for (const vehicle of ["car","bike"]) {
   assert.equal(late.rally24.end,"Vaqt tugadi");
 }
 console.log("Rally gates, parking hold, missed gate and timeout passed");
+{
+  const s=S.init(); S.join(s,0);
+  const p=s.ps[0],v=s.bike={model:"bike",x:0,z:260,n:1,yaw:-Math.PI,team:[0]};
+  for(let j=0;j<120;j++)for(const dt of [1/30,.00002])S.tick(s,[[0,-1,Math.PI]],dt);
+  assert(v.kph>=92 && v.z<205 && v.fuel<100);
+  for(let i=0;i<36;i++) S.tick(s,[[0,-1,Math.PI,1]],.05);
+  assert.equal(v.speed,0);
+  Object.assign(v,{x:0,z:-5.99,speed:16});
+  S.tick(s,[[0,-1,Math.PI]],.05);
+  assert(v.damage>20);
+  Object.assign(v,{x:3,z:68,kph:0,speed:0,fuel:20});
+  const cash=p.m;
+  S.act(s,0,"fix25");assert.equal(p.m,cash);
+  S.act(s,0,"fuel25");assert.equal(v.fuel,100);assert.equal(p.m,cash-36);
+  S.act(s,0,"fuel25");assert.equal(p.m,cash-36);
+  v.x=-3; S.act(s,0,"fix25");assert(!v.damage);
+  const before=p.m;
+  S.act(s,0,"oil25");S.act(s,0,"deliver25");assert.equal(p.m,before);
+  v.z=14;S.act(s,0,"deliver25");S.act(s,0,"deliver25");assert.equal(p.m,before+85);
+  v.z=68;S.act(s,0,"cell25");v.z=136;v.parcel25.dented=true;
+  S.act(s,0,"deliver25");assert.equal(p.m,before+185);
+  v.z=68;S.act(s,0,"oil25");s.t+=51;S.tick(s,[],.02);assert(!v.parcel25);
+  v.z=160;v.fuel=0;S.act(s,0,"reserve25");assert.equal(v.fuel,15);
+  console.log("Tiny-step motorcycle, brake, damage, fuel, repair, jobs, expiry and recovery passed");
+}

@@ -128,8 +128,10 @@ function streetFrame(p, a, t, dt) {
       gear +
       "</b><small>" +
       Math.round(b.rpm || 1200) +
-      " RPM</small>";
-    if (dash.innerHTML !== info) dash.innerHTML = info;
+      " RPM</small><small>Bak "+Math.ceil(b.fuel??100)+"%　·　Soz "+(100-(b.damage||0))+"%</small>";
+    if (dash.last25 !== info && (s.t-(dash.at25||0)>.08 || s.t<.1 || s.t<dash.at25)){
+      dash.innerHTML=info; dash.last25=info;dash.at25=s.t;
+    }
     dash.style.setProperty("--rpm", (100 * (b.rpm || 1200)) / 6800 + "%");
   }
   if (!mix) return;
@@ -161,6 +163,7 @@ let atlas12;
 function route() {
   const places = Sim.shops.map((v, i) => [...v, i]);
   places.push(
+    [3,68,"Zapravka",-7],[-3,68,"Avtoservis",-8],
     [8, 25, "Avtosalon", -5],
     [-8, 25, "Arava ustaxonasi", -6],
     [-6.8, 312, "Express 312", -4],
@@ -201,7 +204,7 @@ function route() {
     atlas12.dirty = true;
     mapActors();
   }
-  for (const id of [-1, -5, -6, -4, -2, -3]) {
+  for (const id of [-1,-7,-8,-5,-6,-4,-2,-3]) {
     const button = document.createElement("button");
     button.value = id;
     button.textContent = places.find(spot => spot[3] === id)[2];

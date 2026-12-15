@@ -245,7 +245,7 @@ function dealerMenu(auto) {
               ],
             ]),
         ...(!s.bike
-          ? [["buyMoto", "Mototsikl", 350, "64 km/h · yengil yuk"]]
+          ? [["buyMoto", "Mototsikl", 350, "94 km/h · yengil yuk"]]
           : []),
       ]
     : s.cart.pro
@@ -376,6 +376,14 @@ function garageFrame(p, a, frameDelta) {
           ? ""
           : "\nW / S · Gaz va orqaga    A / D · Rul\nSpace · Tormoz   C · Ko‘rish   Q · Tushish"),
     );
+  if(a?.model && !s.rally24 && !s.hen){
+    if(a.parcel25){
+      const job=a.parcel25,run=Sim.runs25[job.id];
+      setHudText("task",run.name+" · "+Math.ceil(job.until-s.t)+" s\n"+Math.round(Math.abs(run.z-a.z))+" m · "+Sim.som(run.price-(job.dented?25:0)));
+    }else if(Sim.zone25(a)){
+      setHudText("task",Sim.stopped25(a)?"Bekat • Xizmatni tanlang":"Bekat • Tormozlang");
+    }else if((a.fuel??100)<18 || a.damage>25)setHudText("task","M • Bekat 68　|　"+Math.round(Math.abs(a.z-68))+" m");
+  }
   const truck = importedModels.get(car);
   if (truck && s.car && truck.paint !== (s.car.paint || 0)) {
     truck.paint = s.car.paint || 0;
@@ -499,7 +507,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button>',
   );
 }
 function dealerPractice() {
@@ -803,4 +811,159 @@ function trialFrame24(){
   const hint=Math.abs(dx)<.45?"To‘g‘ri":(dx<0?"← Chapga ":"O‘ngga → ")+Math.abs(dx).toFixed(1)+" m";
   const parking=v.z<z-1.8?"Orqaga":Math.abs(v.z-z)<=1.8?"Tormoz "+Math.min(100,Math.floor(r.wait/.75*100))+"%":"Sekinlang";
   setHudText("task",r.index+"/3　·　"+(60-s.t).toFixed(1)+" s\n"+hint+(r.index===3?"　·　"+parking:""));
+}
+
+// Kilometre marker 068. Pool everything used while driving.
+const plaza25=group(game,0,0,68),pumpStand25=group(plaza25,6.76,0,0);
+pumpStand25.rotation.y=-Math.PI/2;
+const simple25=group(pumpStand25);
+box(simple25,green,0,.61,0,1,1.22,.55,soft);
+box(simple25,white,0,1.48,0,1.08,1,.61,soft);
+box(simple25,navy,0,1.49,.302,.87,.63,.05);
+box(simple25,safety,0,1.97,0,1.08,.11,.62);
+label(pumpStand25,"AI  95",0,1.61,.33,.67,.21,"#10242e","#7ffadb");
+if(R.isWebGLRenderer)glbLoader.loadAsync("models/pump25.glb").then(({scene})=>{
+  pumpStand25.add(scene);simple25.visible=false;
+}).catch(()=>{});
+for(const d of [-1,1]){
+  const bay=group(plaza25,5*d), tone=d>0?0x009981:0xed6532;
+  box(bay,0x46535c,0,.01,0,7,.044,10);
+  box(bay,0x172839,0,3.95,0,7,.4,10,soft);
+  box(bay,tone,0,3.78,0,7.04,.15,10.03);
+  for(const e of [-1,1]){
+    box(bay,white,2*d,1.88,e*3.25,.32,3.76,.32,cyl);
+    box(bay,tone,2*d,.6,e*3.25,.4,1.2,.4,cyl);
+    box(bay,0xfffce4,0,3.68,e*2.54,5.8,.06,.15);
+    box(bay,0xffcd55,-1.64*d,.05,e*4,3.35,.028,.12);
+    const board=label(bay,d>0?"68   /   AI-95":"68   /   SERVIS",0,3.99,e*5.03,5.8,.68,d>0?"#006b60":"#ac401c");
+    if(e<0)board.rotation.y=Math.PI;
+  }
+}
+for(let i=0;i<4;i++){
+  const tyre=box(plaza25,0x18222a,-7,.15+.3*i,1.62,.91,.29,.91,cyl);
+  tyre.rotation.y=i;
+}
+box(plaza25,0xc13c2b,-7,.68,-.82,1.3,1.34,2.24,soft);
+for(let i=0;i<5;i++)box(plaza25,alloy,-6.33,.26+i*.21,-.82,.05,.055,1.94);
+const unloading25=group(game);
+for(const d of [-1,1])box(unloading25,yellow,0,.04,d*3.7,7.9,.04,.17);
+label(unloading25,"YUK  /  STOP",0,2.95,0,3.8,.74,"#faaf34","#11202a");
+function pitPractice25(){
+  expressDrive();
+  Object.assign(s.car,{x:3.3,z:68,fuel:24,damage:37,box:false,yaw:-Math.PI});
+  Object.assign(s.ps[0],{x:3.3,z:68,msg:"E • Bakni to‘ldiring. Qarshi tomonda servis.",until:6});
+  goal=-7;
+}
+function pitMenu25(i){
+  const v=Sim.held(s,i),z=Sim.zone25(v);
+  if(!z || !Sim.stopped25(v) || s.rally24)return;
+  const fuel=v.fuel??100,d=v.damage||0;
+  const offer=(id,title,detail,price)=>`<button class="partRow" onclick="act('${id}',${i});panel.close()"><span>${title}<small>${detail}</small></span><b>${price}</b></button>`;
+  modal("Bekat 68 · "+(z==="fuel"?"Zapravka":z==="repair"?"Avtoservis":"Buyurtmalar"),
+   `<div class="run24"><strong>${Sim.som(s.ps[i].m)}</strong><span>Bak ${Math.ceil(fuel)}%　 ·　 Kuzov ${100-d}%</span><progress max="100" value="${fuel}"></progress></div>`+
+   (z==="fuel"?offer("fuel25","AI-95 • Bakni to‘ldirish","Qarshi tomonda servis",Sim.som(Math.ceil((100-fuel)*.45))):
+    z==="repair"?offer("fix25","To‘liq ta’mir","Kuzov va shisha",Sim.som(Math.ceil(d*.8))):"<p>Yo‘lning ikki tomonida zapravka va servis bor.</p>")+
+   (v.fuel===0 && z!=="fuel"?offer("reserve25","Zaxira","15%","Bepul"):"")+
+   (v.parcel25?"<p>Avval yukni manzilga yetkazing.</p>":Sim.runs25.map((j,n)=>offer(n?"cell25":"oil25",j.name,j.time+" s • Avtomatik burilish • "+(n?"136-metr":"14-metr")+" • zarba −25 000","+"+Sim.som(j.price))).join("")));
+}
+const wear25=[car,bike].map((root,i)=>{
+  const pack=group(root,0,i?1.36:1.45,i?-.58:-1.02);
+  pack.scale.setScalar(i ? .58 : 1);
+  box(pack,0xb96731,0,.32,0,1,.63,.73,soft);
+  for(const d of [-1,1])box(pack,0xffbd46,.29*d,.32,0,.1,.66,.76);
+  const plume=group(root,0,i ? .74 : 1.16,i ? .5 : 1.35);
+  const smoke=Array.from({length:5},()=>box(plume,0x64747b,0,0,0,.2,.2,.2,ball));
+  return {root,pack,plume,smoke};
+});
+function pitFrame25(p,a,t,dt){
+  plaza25.visible=Math.abs(p.z-68)<65;
+  unloading25.visible=!!a?.parcel25;
+  if(unloading25.visible)unloading25.position.z=Sim.runs25[a.parcel25.id].z;
+  for(const state of wear25){
+    const {root,pack,plume,smoke}=state, v=root===car?s.car:s.bike;
+    pack.visible=!!v?.parcel25 && !v.box;
+    plume.visible=(v?.damage||0)>=50;
+    if(!v)continue;
+    if(plume.visible)smoke.forEach((o,j)=>{
+      const u=(t*.68+j*.2)%1;
+      o.position.set(Math.sin(t+j)*u*.24,u*1.42,-u*(v.kph||0)*.04);
+      o.scale.setScalar(.09+.35*Math.sin(Math.PI*u));
+    });
+    const body=importedModels.get(root)?.nodes[root===car?"Pickup":"Moto"];
+    if(body){
+      const f=(v.damage||0)/100;
+      dent25(state,body,v);
+      body.rotation.z=(v.impact25?.side||0)*f*.065;
+      body.rotation.x=.048*f;
+    }
+  }
+  const svc=a?.service25;
+  if(svc && s.t-svc.at<1.45 && pitFrame25.svc!==svc.at){
+    pitFrame25.svc=svc.at;
+    beep(svc.fill?680:910);
+  }
+  const hit=a?.impact25,age=hit?s.t-hit.at:10;
+  if(age<.35){
+    if(pitFrame25.hit!==hit.at){beep(95);pitFrame25.hit=hit.at}
+    cam.position.y+=Math.sin(age*68)*.065*(1-age/.35);
+  }
+}
+
+// Clone only the position stream, so showroom copies keep their original shape.
+// The merged WebGL mesh stores the same local points in traversal order.
+function dent25(state,body,v){
+  const root=state.root, rig=importedModels.get(root);
+  const level=v.damage||0, side=v.impact25?.side||0;
+  const merged=rig.batch?.skin;
+  const signature=[level,side,merged?.id||0].join("/");
+  if(signature===state.stamp)return;
+  state.stamp=signature;
+  if(!level && !state.changed)return;
+  state.changed=true;
+  const ratio=level/100, width=root===car?1.1:.5, length=root===car?1.92:1.15;
+  const batchPos=merged?.geometry.attributes.position;
+  if(merged && !state.batchBase){
+    state.batchBase=batchPos;
+    merged.geometry.setAttribute("position",batchPos.clone());
+  }
+  const target=merged?.geometry.attributes.position;
+  const offsets=new Map();
+  let cursor=0;
+  for(const part of merged?.skeleton.bones||[]){
+    offsets.set(part,cursor);
+    cursor+=part.geometry.attributes.position.count;
+  }
+  rig.model.traverse(m=>{
+    if(!m.isMesh || !m.userData.fromBlender || m.userData.batch)return;
+    const n=m.geometry.attributes.position.count;
+    if(m.parent===body || m===body){
+      if(!m.undented25){
+        m.undented25=m.geometry.attributes.position;
+        const geom=new T.BufferGeometry();
+        geom.setIndex(m.geometry.index);
+        for(const [name,attr] of Object.entries(m.geometry.attributes))
+          geom.setAttribute(name,["position","normal"].includes(name)?attr.clone():attr);
+        m.geometry=geom;
+      }
+      const offset=offsets.get(m);
+      const src=m.undented25, dst=m.geometry.attributes.position;
+      for(let j=0;j<n;j++){
+        let x=src.getX(j),y=src.getY(j),z=src.getZ(j);
+        const dx=x/width,dz=z/length;
+        const weight=ratio*Math.exp(-((y-.86)**2)*3.3)*
+          (side?Math.max(0,dx*side)**3*Math.exp(-dz*dz*2):Math.max(0,dz)**4);
+        x-=side*width*weight*.25;
+        z-=length*weight*(side ? .03 : .2);
+        y+=weight*(.09+.063*Math.sin(22*x+17*z));
+        dst.setXYZ(j,x,y,z);
+        if(offset!==undefined)target.setXYZ(offset+j,x,y,z);
+      }
+      dst.needsUpdate=true;
+      m.geometry.computeBoundingBox();
+      m.geometry.computeBoundingSphere();
+      m.geometry.computeVertexNormals();
+    }
+
+  });
+  if(target)target.needsUpdate=true;
 }
