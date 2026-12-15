@@ -85,8 +85,8 @@ function refineAsset23(scene) {
     count += m.geometry.index.count / 3;
     meshes.push(m);
   });
-  if (count === 0 || count > 20000) return;
-  const steps = Math.ceil(Math.sqrt(20001 / count));
+  if (count === 0 || count > 50000) return;
+  const steps = Math.ceil(Math.sqrt(50001 / count));
   const shared = new Map();
   for (const m of meshes) {
     const base = m.geometry;

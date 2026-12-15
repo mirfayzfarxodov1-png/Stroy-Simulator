@@ -384,6 +384,7 @@ function garageFrame(p, a, frameDelta) {
       setHudText("task",Sim.stopped25(a)?"Bekat • Xizmatni tanlang":"Bekat • Tormozlang");
     }else if((a.fuel??100)<18 || a.damage>25)setHudText("task","M • Bekat 68　|　"+Math.round(Math.abs(a.z-68))+" m");
   }
+  dockFrame26();
   const truck = importedModels.get(car);
   if (truck && s.car && truck.paint !== (s.car.paint || 0)) {
     truck.paint = s.car.paint || 0;
@@ -507,7 +508,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button>',
   );
 }
 function dealerPractice() {
@@ -966,4 +967,37 @@ function dent25(state,body,v){
 
   });
   if(target)target.needsUpdate=true;
+}
+
+const dockBay26=group(game,0,0,91);
+dockBay26.visible=false;
+for(const sign of [-1,1]){
+  box(dockBay26,0x4be2bd,sign*1.73,.047,0,.115,.036,5.5);
+  box(dockBay26,0xffcd3c,sign*1.74,.42,2.9,.18,.84,.18,cyl);
+  box(dockBay26,navy,sign*1.74,.56,2.9,.19,.19,.19,cyl);
+}
+box(dockBay26,0x4be2bd,0,.047,2.7,3.5,.036,.12);
+label(dockBay26,"P  /  091",0,1.7,3.1,2.61,.68,"#135947").rotation.y=Math.PI;
+function dockPractice26(){
+  expressDrive();
+  Object.assign(s.car,{z:74,box:false,tuned:false});
+  s.tow="car";
+  Object.assign(s.cart,{x:0,z:77.97,yaw:-Math.PI,joint:0});
+  Object.assign(s.ps[0],{z:74,msg:"S • Orqaga yuring. Tirkamani yashil joyda to‘xtating.",until:5});
+  s.dock26={wait:0,done:false};
+}
+function dockFrame26(){
+  const job=s.dock26;
+  dockBay26.visible=!!job;
+  if(backing26){
+    const angle=s.tow==="car"?Math.round((s.cart.joint||0)*180/Math.PI):null;
+    setHudText("reverse26","R　/　ORQA KAMERA"+(angle==null?"":"　·　"+angle+"°"));
+  }
+  if(!job)return;
+  const left=91-s.cart.z,dx=s.cart.x;
+  let instruction=s.tow!=="car"?"Tirkamani ulang":Math.abs(left)>=1.25?
+    (left>0?"Orqaga":"Oldinga")+" "+Math.abs(left).toFixed(1)+" m":
+    Math.abs(dx)>=.9 || Math.abs(s.cart.joint||0)>=.3 || Math.cos(s.cart.yaw)>=-.96?
+    "Tirkamani tekislang":"Tormoz • "+Math.floor(job.wait*125)+"%";
+  setHudText("task",job.done?"Tirkama joyida • +95 000 so‘m":"P 091 · "+instruction+"\nYon siljish "+Math.abs(dx).toFixed(1)+" m");
 }

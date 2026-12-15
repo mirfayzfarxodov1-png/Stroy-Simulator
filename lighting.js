@@ -151,8 +151,8 @@ function renderClimate(dt, sunset) {
   );
   for (const { mat, outside } of surfaces)
     if (outside) {
-      mat.roughness = 0.83 - 0.61 * wetness;
-      mat.envMapIntensity = 0.17 + 0.68 * wetness;
+      mat.roughness = 0.83 - 0.38 * wetness;
+      mat.envMapIntensity = 0.17 + 0.34 * wetness;
     }
   sun.color.set(0xffeed7).lerp(new T.Color(0xff9852), sunset);
   if (reflection) {

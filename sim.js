@@ -1264,11 +1264,14 @@ const Sim = (() => {
             v - dt * (gas < -0.04 ? 16 * traction : (tow ? 2.3 : 1.17) + v * 0.08),
           );
         v = a.speed = Math.min(cap, v);
-        a.steer =
-          (a.steer || 0) +
-          ((steer * 0.57) / (1 + v * v * 0.022) - (a.steer || 0)) *
-            (1 - Math.exp(-dt * 7));
-        const turn = (v * Math.tan(a.steer)) / 1.724;
+        // Bound lateral acceleration even when an abrupt throttle change
+        // leaves the steering fork pointing into a low-speed turn.
+        const speedLimit=Math.atan(1.724*(wet?4.8:6.8)/Math.max(1,v*v));
+        const range=Math.min(tow ? .32 : .41,speedLimit);
+        const aim=range*steer*(.63+.37*steer*steer);
+        const oldSteer=a.steer||0;
+        a.steer=oldSteer+(aim-oldSteer)*(1-Math.exp(-dt*(Math.abs(aim)<Math.abs(oldSteer)?12:6)));
+        const turn = (v * Math.tan(Math.max(-range,Math.min(range,a.steer)))) / 1.724;
         p.face = -(a.yaw || 0) + turn * dt;
         a.lean = -(Math.atan((turn * v) / 9.81) * 0.54);
         a.gear = v < 0.1 ? 0 : v < 5 ? 1 : v < 10 ? 2 : v < 14 ? 3 : 4;
@@ -1452,8 +1455,12 @@ const Sim = (() => {
             zh = a.z - hitch * Math.cos(p.face);
           const raw = Math.atan2(xh - s.cart.x, zh - s.cart.z) - p.face;
           const joint = Math.atan2(Math.sin(raw), Math.cos(raw));
-          const theta = p.face + Math.max(-1.12, Math.min(1.12, joint));
-          s.cart.steer = Math.max(-0.5, Math.min(0.5, -joint * 0.55));
+          // Keep a continuous joint angle through the +/- pi crossing.
+          const limit=1.34;
+          const bend=Math.max(-limit,Math.min(limit,joint));
+          const theta=p.face+bend;
+          s.cart.joint=bend;
+          s.cart.steer=Math.atan2(-.66*Math.sin(bend),1.94);
           s.cart.x = xh - 1.94 * Math.sin(theta);
           s.cart.z = zh - 1.94 * Math.cos(theta);
           s.cart.yaw = -theta;
@@ -1528,6 +1535,19 @@ const Sim = (() => {
     }
     henTick23(s, dt);
     trial24(s, dt);
+    const lesson=s.dock26;
+    if(lesson && !lesson.done){
+      const c=s.cart, v=s.car;
+      const aligned=s.tow==="car" && !s.coupling && v.team[0]===0 &&
+        Math.abs(c.z-91)<1.25 && Math.abs(c.x)<.9 &&
+        Math.cos(c.yaw)<-.96 && Math.abs(c.joint||0)<.3;
+      lesson.wait=aligned && stopped25(v)?lesson.wait+dt:0;
+      if(lesson.wait>=.8){
+        lesson.done=true;
+        s.ps[0].m+=95;
+        say(s,s.ps[0],"Tirkama joyida! +95 000 so‘m");
+      }
+    }
   }
   const missions = [
     "Birinchi savdo +40 000 so‘m",

@@ -812,6 +812,7 @@ function home() {
   $("hud").hidden = true;
 }
 function start(n, c = "") {
+  backing26=false;rearUntil26=0;glance25=0;
   cancelAction();
   beep();
   epoch++;
@@ -1054,6 +1055,7 @@ function fp(p, a, t, dt) {
       glance25=T.MathUtils.clamp(glance25+dt*dir*2.5,-1.52,1.52);
       if(!dir && !drag)glance25=T.MathUtils.damp(glance25,0,5,dt);
     }
+    pitch=T.MathUtils.clamp(pitch,-.64,.42);
     yaw = p.face - Math.PI + glance25;
   } else if (!panel.open && localCount === 1)
     yaw += ((keys.ArrowLeft || 0) - (keys.ArrowRight || 0)) * dt * 2.2;
@@ -1183,6 +1185,7 @@ function fp(p, a, t, dt) {
     const run=Sim.runs25[a.parcel25.id];
     dest=[0,run.z,run.name];
   }
+  if(s.dock26 && !s.dock26.done)dest=[0,91,'Tirkama joyi'];
   if (s.rally24) {
     const r=s.rally24;
     dest=[...r.route[r.index],r.index===3?"Parkovka":"Darvoza "+(r.index+1)];
@@ -1659,6 +1662,7 @@ function draw(t, dt, elapsed = dt) {
     shopView(p, a, t, dt);
     animateGloves(p, a, t, dt);
     if (!vr.active) vehicleCamera(a);
+    else backing26=false;
     updateStation(p, a, t, dt);
     cabin25(a);
     districtFrame(p, a, t, dt);

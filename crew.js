@@ -123,7 +123,7 @@ function updateStation(p, a, t, dt) {
     );
     laser.position.z = -4.086 + 0.136 * Math.sin(8 * t);
   }
-  cabView.visible = !!(cab && !vr.active && !chaseView && a && a === s.car);
+  cabView.visible = !!(cab && !backing26 && !vr.active && !chaseView && a && a === s.car);
   if (!cabView.visible) return;
   car.visible = false;
   retitle(speedPanel, (a.kph || 0) + " km/h", "#101e26", "#ecf7ee");
@@ -143,12 +143,11 @@ function updateStation(p, a, t, dt) {
   for (let i = 0; i < 2; i++) {
     const arm = hand.children[i],
       sign = i ? 1 : -1;
-    arm.position.set(
-      sign * 0.217 * Math.cos(turn),
-      -0.369 + sign * 0.186 * Math.sin(turn),
-      -0.422,
-    );
-    arm.rotation.set(-0.75, sign * 0.59, turn + 0.065 * sign, "ZXY");
+    // Rotate the palm about the wheel centre, then solve for the wrist.
+    const grip=new T.Vector3(sign*.174,.021,.012).applyQuaternion(cab.nodes.Steer.quaternion)
+      .add(cab.nodes.Steer.position).add(cabView.position).sub(hand.position);
+    arm.rotation.set(-1.04,-sign*.23,turn*.58+sign*.08,"ZXY");
+    arm.position.copy(grip).sub(new T.Vector3(0,.122,-.036).applyQuaternion(arm.quaternion));
     const glove = importedModels.get(arm);
     if (glove) glove.mixer.setTime(0.394);
   }
@@ -194,6 +193,7 @@ for(let j=0;j<8;j++){
 function cabin25(a){
   cabinPivot25.rotation.set(0,0,0);
   if(!cabView.visible)return;
+  loadFootwell26();
   cabinPivot25.rotation.set(-pitch,-glance25,0,"XYZ");
   const destination=a.parcel25?Sim.runs25[a.parcel25.id].z:68;
   const range=Math.round(Math.abs(a.z-destination));
@@ -203,4 +203,28 @@ function cabin25(a){
   retitle(screen25,a.damage?"SVC  "+a.damage+"%":"ATLAS   4×4","#081e28",a.damage?"#ffac55":"#73fce4");
   crack25.visible=a.damage>=16;
   crack25.scale.setScalar(.55+(a.damage||0)*.015);
+}
+
+// A closed inner shell also covers the seam while the Blender asset loads.
+const shell26=group(cabView);
+box(shell26,0x111923,0,-.481,-.19,2.06,.68,.16);
+box(shell26,0x111923,0,-.764,.33,2.08,.126,1.92);
+for(const d of [-1,1])box(shell26,0x142027,d*.83,-.49,.39,.18,.66,1.86);
+let floorLoad26;
+function loadFootwell26(){
+  if(floorLoad26)return;
+  floorLoad26=glbLoader.loadAsync("models/footwell26.glb").then(({scene})=>{
+    scene.userData.blenderRoot=true;
+    scene.userData.floor26=true;
+    scene.traverse(o=>{
+      if(!o.isMesh)return;
+      o.userData.fromBlender=true;
+      for(const key of ["position","normal"]){
+        const attr=o.geometry.attributes[key];
+        if(attr.isInterleavedBufferAttribute)o.geometry.setAttribute(key,attr.clone());
+      }
+    });
+    cabView.add(scene);
+    if(!R.isWebGLRenderer)shell26.visible=false;
+  }).catch(()=>console.warn("Atlas footwell unavailable, using closed shell"));
 }

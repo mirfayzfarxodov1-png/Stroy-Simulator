@@ -2226,3 +2226,5 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid
  #dash12 strong{font-size:19px}
  #dash12 small{font-size:10px}
 }
+#reverse26{position:absolute;bottom:4.2%;left:50%;transform:translateX(-50%);font:800 13px system-ui;background:#0b1a25ed;color:#fff4dc;border-radius:9px;border-bottom:3px solid #ffab46;padding:9px 15px;white-space:nowrap;pointer-events:none}
+@media(max-width:760px){#reverse26{font-size:11px;bottom:8%;padding:5px 9px}}

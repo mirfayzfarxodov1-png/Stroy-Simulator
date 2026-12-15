@@ -23,6 +23,6 @@ vm.runInContext('const gait = new Map();'+fs.readFileSync('crew.js','utf8').spli
    faces+=g.index.count/3;
   });
   console.log(key,faces);
-  assert.equal(uv,0);assert(faces>20000);
+  assert.equal(uv,0);assert(faces>50000);
  }
 })().catch(e=>{console.error(e);process.exitCode=1});

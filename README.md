@@ -1,4 +1,11 @@
-# Stroy Simulator 0.25
+# Stroy Simulator 0.26
+
+## 0.26 · Tirkama bilan parkovka
+
+- Amaliy mashqlar → 10. S bilan orqaga yuring. Kamera avtomatik almashadi. Yashil joyda Space bilan to‘xtang va 95 000 so‘m oling. C kamerani almashtiradi.
+- Mototsikl burilishi tezlik va nam yo‘lga moslashadi. Tirkama g‘ildiraklari harakat yo‘nalishiga qarab aylanadi.
+- Blenderda salon polini, pedallarni va konsolni qayta yaratish uchun `blender -b --factory-startup --python-exit-code 1 -P tools/cabin26.py`.
+- WebGL uchun to‘liq GLB modeliga 50 000 dan ortiq uchburchak mo‘ljallangan. Canvas asosiy geometriyadan foydalanadi. N ko‘rsatkichlarni ochadi.
 
 ## 0.25 · Bekat 68
 
@@ -35,7 +42,7 @@ Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl 
 - Kassa kompyuteridagi **Ombor** ilovasida tovarlar, tokcha, shtrixkod va sotuv narxi ko‘rinadi. Mijoz tovarni olishi bilan ro‘yxat yangilanadi. **Cheklar** ilovasi sotilgan tovarlar, kassir, summa va kodlarni oxirgi savdodan boshlab ko‘rsatadi.
 - Haydashda 45 FPS yoki undan yuqorida to‘liq o‘lchamli soya xaritasi soniyasiga 30 martagacha yangilanadi. Asosiy tasvir tezligiga cheklov qo‘yilmaydi.
 
-- **Darhol o‘ynash** uchun Node.js bilan loyiha ichida `npm run offline` buyrug‘ini bajaring. Chiqqan `Stroy-WebGL-25.html` faylini boshqa kompyuterga ham ko‘chirish mumkin. Modellar, tovush va teksturalar ichiga joylangan. Bir kompyuterda 1–4 o‘yinchi ishlaydi. Do‘stlarni ID orqali ulash uchun serverli nusxani `npm start` bilan ishga tushiring.
+- **Darhol o‘ynash** uchun Node.js bilan loyiha ichida `npm run offline` buyrug‘ini bajaring. Chiqqan `Stroy-WebGL-26.html` faylini boshqa kompyuterga ham ko‘chirish mumkin. Modellar, tovush va teksturalar ichiga joylangan. Bir kompyuterda 1–4 o‘yinchi ishlaydi. Do‘stlarni ID orqali ulash uchun serverli nusxani `npm start` bilan ishga tushiring.
 - **E** yoningizdagi amalni bajaradi. Tovar, yuk, naqd pul yoki transportni olish uchun tugmani 2 soniya bosib turing. Masofa uzilsa yoki tugmani erta qo‘yib yuborsangiz, olish bekor bo‘ladi. **Tab** bilan keyingi amalni, **Shift + Tab** bilan oldingisini tanlang. **Q** yukni qo‘yadi yoki transportdan tushiradi. **R** ni 2 soniya ushlab transportdan foydalaning. Telefonlarda joystik va «2 s» yozilgan tugma chiqadi.
 - Do‘kon ochiq va birinchi tovar tokchada bo‘lganda xaridor 12–23 o‘yin soniyasidan keyin yo‘lga chiqadi. O‘zi tanlab savatga soladi, so‘ng kassaga boradi. Navbatdagi xaridorlarga alohida xizmat ko‘rsatiladi.
 - **Prixod** kirimni yozadi va yorliq chiqaradi. **Kassa** har bir shtrixkodni tekshiradi. Oynani kichraytirish, kattalashtirish va pastki paneldan ilovalarni almashtirish mumkin. 3D peshtaxtadagi narx displeyi va printer Spline’dagi «Stroy • 0.21 | Kassa» maketi o‘lchamlari bo‘yicha qurilgan.

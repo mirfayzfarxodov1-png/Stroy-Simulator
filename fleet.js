@@ -221,8 +221,7 @@ function animateFleet(t) {
               ? s.bike
               : null);
       for (const w of state.wheels) {
-        const axle =
-          state.key === "arava" ? w.position.z < 0 : w.position.z > 0;
+        const axle = w.position.z > 0;
         let steer = axle ? vehicle?.steer || 0 : 0;
         // Ackermann steering: the inside wheel cuts a tighter circle.
         if (parent === car && axle)
@@ -230,12 +229,16 @@ function animateFleet(t) {
             2.134 * Math.tan(steer),
             2.134 - w.position.x * Math.tan(steer),
           );
-        const roll =
-          (forward - arc * w.position.x) * Math.cos(steer) +
-          (lateral + arc * w.position.z) * Math.sin(steer);
+        const long=forward-arc*w.position.x, cross=lateral+arc*w.position.z;
+        if(parent===cart && s.tow && Math.hypot(long,cross)>.0001){
+          // Swivel each trailer wheel about its own contact patch.
+          steer=Math.atan2(cross*Math.sign(long||1),Math.abs(long));
+          w.userData.caster=steer;
+        }else if(parent===cart && s.tow)steer=w.userData.caster||0;
+        const roll=long*Math.cos(steer)+cross*Math.sin(steer);
         w.userData.spin =
           (w.userData.spin || 0) +
-          T.MathUtils.clamp(roll, -0.85, 0.85) /
+          (Math.abs(roll)>12 ? 0 : roll) /
             (state.key === "arava" ? 0.306 : 0.41);
         w.rotation.set(w.userData.spin, steer, 0, "YXZ");
       }
@@ -269,7 +272,22 @@ function animateFleet(t) {
     }
   }
 }
+let backing26=false, rearUntil26=0;
 function vehicleCamera(a) {
+  const car26=a && a===s.car;
+  if(!car26 || a.speed>.03 || vr.active || s.t<rearUntil26-1)rearUntil26=0;
+  if(car26 && a.speed<-.035)rearUntil26=s.t+.85;
+  backing26=!!car26 && s.t<rearUntil26;
+  $("reverse26").hidden=!backing26;
+  if(backing26){
+    hand.visible=false;
+    const tow=s.tow==="car", heading=-(a.yaw||0), look=heading+glance25;
+    const span=tow?1.04:1.93;
+    cam.position.set(a.x-span*Math.sin(heading),tow?3.34:1.83,a.z-span*Math.cos(heading));
+    cam.lookAt(cam.position.x-5*Math.sin(look),tow ? .13 : .42,cam.position.z-5*Math.cos(look));
+    cam.updateMatrixWorld();
+    return;
+  }
   const active = a && (a === s.cart || a.model);
   $("cameraMode").hidden = !active;
   if (!active) return;
@@ -364,7 +382,7 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
   });
   pose.length = cursor;
   if (matched && prior.pose.length === cursor) {
-    drawList.push([depth, prior.blit, prior.rect]);
+    drawList.push([depth + (root.userData.floor26 ? .14 : 0), prior.blit, prior.rect]);
     return;
   }
   x0 = Math.max(0, Math.floor(x0) - 2);
@@ -494,7 +512,7 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
     pose,
   });
   data.rect = [x0, y0, x0 + w / scale, y0 + h / scale];
-  drawList.push([depth, data.blit, data.rect]);
+  drawList.push([depth + (root.userData.floor26 ? .14 : 0), data.blit, data.rect]);
 }
 
 // Use the authored open -> closed half of the Grip clip as a continuous control.

@@ -108,7 +108,7 @@ function streetFrame(p, a, t, dt) {
   expressFrame(p, dt);
   const b = s.bike,
     active = !!b?.team.length;
-  bikeLamp.intensity = active ? (s.night ? 92 : 18) : 0;
+  bikeLamp.intensity = active ? (s.night ? 38 : 5) : 0;
   rearLight.visible = active;
   if (active)
     rearLight.material.color.setHex(
@@ -446,9 +446,9 @@ function reachBar(n, side, sign, angle, cartGrip = false) {
     .applyQuaternion(n.Torso.quaternion)
     .add(n.Torso.position)
     .add(n.Pelvis.position);
-  const target = new T.Vector3(0.372 * sign, 0, 0)
+  const target = new T.Vector3(.383*sign,.067,-.08)
     .applyAxisAngle(new T.Vector3(0, 1, 0), angle)
-    .add(new T.Vector3(0, 1.355, 0.567));
+    .add(new T.Vector3(0,1.305,.635));
   if (cartGrip) target.set(0.305 * sign, 1.12, 0.395);
   const line = target.clone().sub(shoulder);
   const d = Math.min(a + b - 0.0001, Math.max(0.05, line.length()));
@@ -473,7 +473,7 @@ function reachBar(n, side, sign, angle, cartGrip = false) {
       .applyQuaternion(inv)
       .applyQuaternion(arm.quaternion.clone().invert()),
   );
-  wrist.rotation.set(-0.24, sign * 0.18, sign * 0.12);
+  wrist.rotation.set(-.24+sign*angle*.21,sign*.18+angle*.65,sign*.12);
   for (let j = 0; j < 4; j++) n["Tip" + side + j].rotation.z = -sign * 1.13;
 }
 const walkers = [];

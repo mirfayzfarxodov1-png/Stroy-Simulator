@@ -823,3 +823,32 @@ console.log("Rally gates, parking hold, missed gate and timeout passed");
   v.z=160;v.fuel=0;S.act(s,0,"reserve25");assert.equal(v.fuel,15);
   console.log("Tiny-step motorcycle, brake, damage, fuel, repair, jobs, expiry and recovery passed");
 }
+{
+  const s=S.init();S.join(s,0);
+  const car=s.car={model:"car",team:[0],n:1,x:0,z:74,yaw:-Math.PI};
+  s.tow="car";s.dock26={wait:0,done:false};
+  Object.assign(s.cart,{x:0,z:77.97,yaw:-Math.PI});
+  const drive=(x,z,brake=0)=>S.tick(s,[[x,z,Math.PI,brake]],1/60);
+  for(let i=0;i<330 && s.cart.z<90.55;i++)drive(0,1);
+  assert.equal(car.gear,"R");
+  for(let i=0;i<150;i++)drive(0,0,1);
+  assert(s.dock26.done);assert.equal(s.ps[0].m,595);
+  for(let i=0;i<320;i++){
+    drive(i<120?-.42:.35,-1);
+    const a=-car.yaw;
+    const h=Math.hypot(car.x-2.03*Math.sin(a)-s.cart.x,car.z-2.03*Math.cos(a)-s.cart.z);
+    assert(Math.abs(h-1.94)<.0001);
+  }
+  assert(Math.abs(s.cart.x)>.25);
+  console.log("Reverse bay, single payout and turning drawbar length passed");
+}
+{
+  const s=S.init();S.join(s,0);
+  const bike=s.bike={model:"bike",n:1,x:0,z:420,team:[0],yaw:-Math.PI,speed:26};
+  for(let i=0;i<32;i++){
+    const a=-bike.yaw;
+    S.tick(s,[[Math.sin(a)+Math.cos(a),Math.cos(a)-Math.sin(a),a]],1/60);
+    assert(Math.abs(bike.yaw+a)*60*bike.speed<6.81);
+  }
+  console.log("High-speed bike steering bound passed");
+}

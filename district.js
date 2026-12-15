@@ -791,6 +791,11 @@ function districtFrame(p, a, t, dt) {
     invoice.rotateZ(-0.24 * u);
   }
   if (a && a === s.bike && !vr.active && !chaseView && !(p.pose > s.t)) {
+    const rideModel=importedModels.get(bike)?.model;
+    if(rideModel?.bar){
+      rideModel.bar.rotation.y=a.steer||0;
+      rideModel.rotation.z=a.lean||0;
+    }
     for (let i = 0; i < 2; i++) {
       const arm = hand.children[i],
         sign = i ? 1 : -1;
@@ -801,8 +806,11 @@ function districtFrame(p, a, t, dt) {
           .sub(frame.bar.position)
           .applyQuaternion(frame.bar.quaternion)
           .add(frame.bar.position);
-      arm.position.copy(hand.worldToLocal(frame.localToWorld(grip)));
-      arm.rotation.set(-1.58, (a.steer || 0) + sign * 0.07, 0.05 * sign, "YXZ");
+      arm.rotation.set(-1.43,(a.steer||0)+sign*.07,.05*sign,"YXZ");
+      arm.position.copy(hand.worldToLocal(frame.localToWorld(grip)))
+        .sub(new T.Vector3(0,.122,-.036).applyQuaternion(arm.quaternion));
+      const glove=importedModels.get(arm);
+      if(glove)glove.mixer.setTime(.44);
     }
   }
   for (const [i, f] of fragments.entries()) {
