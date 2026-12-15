@@ -503,7 +503,7 @@ const Sim = (() => {
     );
   }
   function disruption(s, o, z) {
-    if (s.hen || !z || o.z < 4 || o.z > 787) return;
+    if (s.rally24 || s.hen || !z || o.z < 4 || o.z > 787) return;
     let h = s.hazard;
     if (
       h &&
@@ -998,7 +998,32 @@ const Sim = (() => {
       delete s.hen;
     } else say(s,p,job.index === 1 ? "Birinchi jo‘ja: «Oldinda o‘tiraman!»" : "Ikkinchisi: «Tuxumni ham kamar bilan bog‘lang!»");
   }
+  function trial24(s,dt) {
+    const r=s.rally24;
+    if (!r || r.end) return;
+    const v=s[r.vehicle];
+    if (!v || v.team[0]!==0) { r.end="Tushdingiz"; return; }
+    if (s.t>=60) { r.end="Vaqt tugadi"; return; }
+    r.peak=Math.max(r.peak,v.kph||0);
+    const [x,z]=r.route[r.index];
+    if (r.index<3) {
+      if (r.lastZ>z && v.z<=z) {
+        const t=(r.lastZ-z)/(r.lastZ-v.z);
+        const crossing=r.lastX+t*(v.x-r.lastX);
+        if (Math.abs(crossing-x)>1.6) { r.end="Darvozadan chetga chiqdingiz"; return; }
+        r.index++;
+      }
+      r.lastX=v.x;
+      r.lastZ=v.z;
+    } else {
+      if(r.vehicle==="bike" && v.z<z-1.8){r.end="Parkovkadan o‘tib ketdingiz"; return;}
+      const parked=Math.abs(v.x-x)<1.15 && Math.abs(v.z-z)<1.8 && v.kph<=1 && Math.abs(v.speed||0)<.3;
+      r.wait=parked?r.wait+dt:0;
+      if (r.wait>=.75) r.end="Marra";
+    }
+  }
   function tick(s, inputs, dt) {
+    if (s.rally24?.end) return;
     s.t += dt;
     s.reactions ??= {};
     shift(s, dt);
@@ -1424,6 +1449,7 @@ const Sim = (() => {
         });
     }
     henTick23(s, dt);
+    trial24(s, dt);
   }
   const missions = [
     "Birinchi savdo +40 000 so‘m",

@@ -771,3 +771,30 @@ if (process.argv.includes("--online"))
   assert(!s.hen);
   console.log('Taxi timeout, stops, reward and daily limit passed');
 }
+for (const vehicle of ["car","bike"]) {
+  const create=()=>{
+    const s=S.init();
+    S.join(s,0);
+    s[vehicle]={x:0,z:99,team:[0],model:vehicle,yaw:-Math.PI,n:1};
+    s.rally24={vehicle,index:0,wait:0,lastX:0,lastZ:99,route:[[0,81],[-1.85,59],[1.85,37],[0,14]],peak:0};
+    return s;
+  };
+  const s=create(),r=s.rally24;
+  for(const [x,z] of r.route){
+    Object.assign(s[vehicle],{x,z,speed:0,vx:0,vz:0});
+    S.tick(s,[],.05);
+  }
+  assert.equal(r.index,3);
+  assert(!r.end);
+  for(let i=0;i<16;i++)S.tick(s,[],.05);
+  assert.equal(r.end,"Marra");
+  const miss=create();
+  Object.assign(miss[vehicle],{x:3,z:80});
+  S.tick(miss,[],.05);
+  assert.match(miss.rally24.end,/chetga/);
+  const late=create();
+  late.t=60;
+  S.tick(late,[],.05);
+  assert.equal(late.rally24.end,"Vaqt tugadi");
+}
+console.log("Rally gates, parking hold, missed gate and timeout passed");

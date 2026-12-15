@@ -786,6 +786,7 @@ function help() {
 }
 
 function exitMenu() {
+  if(s?.rally24) return trialMenu24();
   modal(
     "Menyu",
     '<button onclick="graphicsMenu()">Grafika</button><button onclick="vrHelp()">VR ko‘zoynak</button><button onclick="shiftMenu()">Smena daftari</button><button onclick="mixerPanel()">Ovoz sozlamalari</button><button onclick="storyInfo()">Kinoteatr hikoyasi</button><button onclick="help()">Boshqaruv</button><button onclick="profile()">Profil</button><p>Chiqsangiz, mahalliy o‘yin saqlanmaydi.</p><button onclick="home()">Bosh menyu</button>',
@@ -799,6 +800,7 @@ function chat() {
   $("msg").focus();
 }
 function home() {
+  trialBackup24 = null;
   if (vr.active) vr.end();
   epoch++;
   s = null;
@@ -1153,6 +1155,10 @@ function fp(p, a, t, dt) {
   if (s.hen?.id === me) dest = a === s.car
     ? [0, s.hen.route[s.hen.index], "Jo‘ja " + (1+s.hen.index)]
     : [s.car.x,s.car.z,"Pikap"];
+  if (s.rally24) {
+    const r=s.rally24;
+    dest=[...r.route[r.index],r.index===3?"Parkovka":"Darvoza "+(r.index+1)];
+  }
   let [x, z, title] = dest,
     dx = x - p.x,
     dz = z - p.z;

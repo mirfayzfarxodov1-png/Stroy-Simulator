@@ -263,6 +263,7 @@ function dealerMenu(auto) {
       "</small><strong>" +
       Sim.som(p.m) +
       "</strong></div>" +
+      (auto && !code && localCount===1 && !s.rally24 ? '<button class="play" onclick="trialMenu24()">Bepul sinov haydovi　→</button>' : "") +
       products
         .map(
           ([id, name, cost, note]) =>
@@ -349,6 +350,7 @@ function garageFrame(p, a, frameDelta) {
     beams22[1].opacity = .5;
   }
   henFrame23(p,a);
+  trialFrame24();
   motorBay.visible = repairBay.visible = Math.abs(p.z - 25) < 46;
   proKit.visible = !!s.cart.pro;
   sportTrim.visible = !!s.car?.tuned;
@@ -365,7 +367,7 @@ function garageFrame(p, a, frameDelta) {
       frameDelta,
     );
   }
-  if (a === s.car && a && !s.lessonTow && !s.coupling && !s.hen)
+  if (a === s.car && a && !s.lessonTow && !s.coupling && !s.hen && !s.rally24)
     setHudText(
       "task",
       (a.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
@@ -497,7 +499,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button>',
   );
 }
 function dealerPractice() {
@@ -711,4 +713,94 @@ function henFrame23(p,a) {
   const tip = a !== s.car ? "Pikapga mining" : Math.abs(p.x)>3.4 ? "Yo‘l o‘rtasiga qayting" :
     Math.abs(dz)<2.35 ? "Space • to‘xtang " + Math.floor(j.wait/.65*100)+"%" : (dz>0?"W ↓ ":"S ↑ ")+Math.ceil(Math.abs(dz))+" m";
   setHudText("task","Tovuq taksisi  "+j.index+"/3  ·  "+Math.ceil(j.until-s.t)+" s\n"+tip+"  ·  +110 000 so‘m");
+}
+
+// Practice runs never mutate a customer's basket or a purchased vehicle.
+let trialBackup24=null;
+const fleet24=["Atlas 4×4","Atlas Express","Mototsikl"];
+const course24=group(game), arch24=group(course24), fallback24=group(arch24), park24=group(course24);
+course24.visible=false;
+for(const side of [-1,1]){
+  box(fallback24,safety,side*2.5,1.75,0,.32,3.5,.48);
+  box(fallback24,0x75ffce,side*2.5,1.75,.26,.14,2.9,.04);
+  box(park24,0x64ffd2,side*2.15,.04,0,.13,.03,7.8);
+  box(park24,0x64ffd2,0,.04,side*3.9,4.4,.03,.13);
+}
+box(fallback24,garageInk,0,3.68,0,5.55,.62,.56);
+for(let i=0;i<18;i++)box(fallback24,white,(i-8.5)*.29,3.55+.24*(i%2),.29,.29,.24,.02);
+label(park24,"P   /   STOP",0,2.7,-3.85,3,.75,"#0e618c");
+let archLoad24;
+function loadArch24(){
+  if (!R.isWebGLRenderer || archLoad24) return;
+  archLoad24=glbLoader.loadAsync("models/gate24.glb").then(({scene})=>{
+    arch24.add(scene);
+    fallback24.visible=false;
+  }).catch(()=>{archLoad24=null});
+}
+function record24(i,value){
+  try{
+    const k="stroy.track24."+i;
+    let t=Number(localStorage.getItem(k));
+    if(value>0 && (!t || value<t)){ t=value;localStorage.setItem(k,t); }
+    if(t>0 && t<=60) return t.toFixed(2)+" s";
+  }catch{}
+  return "—";
+}
+function trialMenu24(){
+  const r=s?.rally24;
+  modal("Avtosalon · Sinov haydovi",
+    (r ? '<div class="run24"><strong>'+ (r.end||"Tanaffus")+'</strong><span>'+fleet24[r.choice]+'　·　'+s.t.toFixed(2)+' s　·　'+r.peak+' km/h</span></div>' : '')+
+    '<p>Uch darvozadan o‘ting. Yashil maydonda 0,75 soniya to‘xtang. Vaqt 60 soniya. Sinov bepul.</p>'+
+    (trialBackup24?'<button class="play" onclick="restore24()">Smenaga qaytish</button>':'')+
+    fleet24.map((name,i)=>'<button class="partRow" onclick="begin24('+i+')"><span>'+name+'<small>Rekord　'+record24(i)+'</small></span><b>'+ (r?.choice===i?"Qayta":"Sinash")+' →</b></button>').join("")+
+    (!trialBackup24 && r?'<button onclick="home()">Bosh menyu</button>':''));
+  if(r?.end){
+    const back=panel.lastElementChild;
+    back.textContent=trialBackup24?"Avtosalonga qaytish":"Mashqlarga qaytish";
+    back.onclick=()=>{if(trialBackup24)restore24();else{home();garageLessons()}};
+  }
+}
+function begin24(choice){
+  if (s && (code || localCount!==1)) return;
+  if (s && !s.rally24) trialBackup24={s,yaw,pitch,goal,chaseView,lastChapter,reportSeen};
+  start(1);
+  introUntil=0;
+  chaseView=true;
+  const vehicle=choice===2?"bike":"car";
+  s[vehicle]={model:vehicle,box:choice===1,x:0,z:99,yaw:-Math.PI,team:[0],n:1,cargo:null};
+  Object.assign(s.ps[0],{x:0,z:99,face:Math.PI,msg:"Uch darvozadan o‘ting!",until:3});
+  s.rally24={vehicle,choice,route:[[0,81],[-1.85,59],[1.85,37],[0,14]],lastX:0,lastZ:99,index:0,wait:0,peak:0};
+  loadArch24();
+}
+function restore24(){
+  if(!trialBackup24)return;
+  ({s,yaw,pitch,goal,chaseView,lastChapter,reportSeen}=trialBackup24);
+  trialBackup24=null;
+  course24.visible=false;
+  simClock=performance.now();
+  prev="";
+  keys={};joy=[0,0];
+  $("actions").innerHTML="";
+  updateIntents([]);
+  dealerMenu(true);
+}
+function trialFrame24(){
+  const r=s.rally24;
+  course24.visible=!!r;
+  if(!r)return;
+  const v=s[r.vehicle], [x,z]=r.route[r.index];
+  arch24.visible=r.index<3;
+  park24.visible=!arch24.visible;
+  (arch24.visible?arch24:park24).position.set(x,0,z);
+  if(r.seen!==r.index){r.seen=r.index;beep(520+r.index*140)}
+  if(r.end){
+    if(!r.saved && r.end==="Marra")record24(r.choice,s.t);
+    r.saved=true;
+    if(!panel.open)trialMenu24();
+    return;
+  }
+  const dx=x-v.x;
+  const hint=Math.abs(dx)<.45?"To‘g‘ri":(dx<0?"← Chapga ":"O‘ngga → ")+Math.abs(dx).toFixed(1)+" m";
+  const parking=v.z<z-1.8?"Orqaga":Math.abs(v.z-z)<=1.8?"Tormoz "+Math.min(100,Math.floor(r.wait/.75*100))+"%":"Sekinlang";
+  setHudText("task",r.index+"/3　·　"+(60-s.t).toFixed(1)+" s\n"+hint+(r.index===3?"　·　"+parking:""));
 }

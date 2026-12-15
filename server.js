@@ -34,7 +34,7 @@ http
           "express",
           "arava",
           "moto",
-          "pikap", "atlas22",
+          "pikap", "atlas22", "gate24",
           "salim",
           "glove",
           "fan",
