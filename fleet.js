@@ -242,7 +242,8 @@ function vehicleCamera(a) {
   if (!active) return;
   $("cameraMode").textContent = chaseView ? "Ichkaridan" : "Orqadan";
   if (!chaseView) return;
-  let span = s.tow && s.tow === a.model ? 7.6 : 5.2;
+  const trailer = a.model && (s.tow === a.model || Sim.dist(a, s.cart) < 5);
+  let span = trailer ? 9.2 : 5.2;
   if (a.z > 0 && Math.cos(yaw) < 0)
     span = Math.min(span, Math.max(1.6, (a.z - 0.4) / -Math.cos(yaw)));
   hand.visible = false;
@@ -254,6 +255,11 @@ function vehicleCamera(a) {
   if (a === s.cart) {
     cam.position.x += 1.25 * Math.cos(yaw);
     cam.position.z -= 1.25 * Math.sin(yaw);
+  }
+  if (trailer) {
+    cam.position.x += 3.3 * Math.cos(yaw);
+    cam.position.z -= 3.3 * Math.sin(yaw);
+    cam.position.y += 1.38;
   }
   cam.lookAt(a.x, 1.13, a.z);
   cam.updateMatrixWorld();

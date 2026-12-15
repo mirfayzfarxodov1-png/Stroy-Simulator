@@ -507,7 +507,8 @@ for (let j of [-1, 1]) {
 for (let side of [-1, 1])
   for (let z = 17; z < 790; z += 7) {
     let x = side * (10 + 2 * Math.cos(z));
-    if (side === -1 && Math.abs(z - 312) < 4) continue;
+    if (Math.abs(z - 25) < 6 || (side === -1 && Math.abs(z - 312) < 4))
+      continue;
     if (Sim.shops.some(([a, b]) => Math.abs(b - z) < 8)) continue;
     box(road, wood, x, 1.1, z, 0.46, 2.3, 0.46, cyl);
     box(road, 0x386249, x, 2.6, z, 2.6, 3.2, 2.8, leaf);
@@ -822,6 +823,23 @@ function act(k, i = me) {
       : Sim.near(s.ps[i], -6.8, 312))
   )
     k = "express";
+  if (
+    k === "use" &&
+    !Sim.held(s, i) &&
+    s.customer?.carrier !== i &&
+    (Sim.atDealer(s.ps[i], false) || Sim.atDealer(s.ps[i], true))
+  ) {
+    me = i;
+    return dealerMenu(s.ps[i].x > 0);
+  }
+  if (k === "showAuto" || k === "showCart") return dealerMenu(k === "showAuto");
+  if (
+    k === "ride" &&
+    !Sim.held(s, i) &&
+    Sim.transport(s, s.ps[i])?.model === "car" &&
+    i === me
+  )
+    yaw = -(s.car.yaw ?? -Math.PI) - Math.PI;
   if (k === "monitor") return watchStore();
   let cargo = Sim.held(s, i);
   if (
@@ -1066,6 +1084,10 @@ function fp(p, a, t, dt) {
         : goal === -2
           ? [s.cart.x, s.cart.z, "Arava"]
           : [0, -1, "Stroy Shop"];
+  if (goal === -5) dest = [8, 25, "Avtosalon"];
+  if (goal === -6) dest = [-8, 25, "Arava ustaxonasi"];
+  if (s.lessonTow && !s.lessonTow.done)
+    dest = s.tow ? [0, 13, "Marra"] : [s.car.x, s.car.z, "Pikap"];
   if (goal === -4) dest = [-6.8, 312, "Express 312"];
   if (p.expressUntil) dest = [-2, -4, "Kassa"];
   let [x, z, title] = dest,
@@ -1365,6 +1387,7 @@ function draw(t, dt) {
       let q = s.ps[i];
       o.visible =
         !!q &&
+        s.car?.team[0] !== i &&
         (i !== me || (chaseView && !vr.active && (a === s.cart || !!a?.model)));
       if (!q) return;
       let walk = Math.hypot(q.x - o.position.x, q.z - o.position.z) > 0.005,
@@ -1520,10 +1543,22 @@ function draw(t, dt) {
   }
   if (!s) cabView.visible = false;
   showCourse();
+  if (s) garageFrame(s.ps[me], Sim.held(s, me));
   animateFleet(t);
+  if (s?.lessonTow && !s.lessonTow.done && !s.coupling)
+    setHudText(
+      "task",
+      s.tow
+        ? "W • Aravani marra chizig‘iga olib boring   +65 000 so‘m"
+        : "Aravani ulash tugmasini bosing",
+    );
   if (s && !vr.active && Sim.held(s, me) === s.cart && !chaseView)
     lockCartHands(s.cart);
   streetLife(t, dt);
+  if (R.isWebGLRenderer) detailFrame();
+  else
+    for (const chunk of canvasRoad)
+      chunk.visible = Math.abs(cam.position.z - chunk.userData.center) < 85;
   if (vr.active && s) vr.render();
   else R.render(world, cam);
 }
@@ -1537,15 +1572,15 @@ onresize = () => {
   R.setSize(innerWidth, innerHeight);
 };
 onresize();
-// Adjust only render cost. Input, physics and camera retain their own time step.
+// Keep the selected resolution fixed and measure presentation cadence.
 R.detail = 1;
 let sampleStart = 0,
   sampleCount = 0,
-  fastWindows = 0,
   lastShadow = -1;
 function frame(ms) {
   const t = ms / 1000;
   if (!R.isWebGLRenderer) requestAnimationFrame(frame);
+
   if (document.hidden && !vr.active) {
     sampleStart = sampleCount = 0;
     last = t;
@@ -1561,16 +1596,6 @@ function frame(ms) {
       R.fps = Math.round(sampleCount / (t - sampleStart));
       sampleStart = t;
       sampleCount = 0;
-      const slow = R.fps < (R.isWebGLRenderer ? 40 : 28);
-      fastWindows =
-        R.fps >= (R.isWebGLRenderer ? 56 : 48) ? fastWindows + 1 : 0;
-      const previous = R.detail;
-      if (slow) R.detail = Math.max(0.7, previous - 0.15);
-      else if (fastWindows >= 3) {
-        R.detail = Math.min(1, previous + 0.15);
-        fastWindows = 0;
-      }
-      if (Math.abs(previous - R.detail) > 0.01) onresize();
       setHudText(
         "fps",
         (R.mode || "Canvas") +
@@ -1583,10 +1608,7 @@ function frame(ms) {
     }
     if (R.isWebGLRenderer && R.shadowMap.enabled) {
       R.shadowMap.autoUpdate = false;
-      if (
-        t - lastShadow >= (R.detail < 0.9 ? 0.065 : 0.03) ||
-        !sun.shadow.map
-      ) {
+      if (t - lastShadow >= 0.016 || !sun.shadow.map) {
         R.shadowMap.needsUpdate = true;
         lastShadow = t;
       }
@@ -1600,36 +1622,51 @@ function frame(ms) {
 function renderer(flat = false) {
   let domElement = document.createElement("canvas");
   if (!flat) {
-    for (const kind of ["webgl2", "webgl", "experimental-webgl"]) {
-      for (const antialias of [true, false]) {
-        try {
-          domElement = document.createElement("canvas");
-          const gl = domElement.getContext(kind, {
-            antialias,
-            alpha: false,
-            failIfMajorPerformanceCaveat: false,
-            powerPreference: antialias ? "high-performance" : "default",
-          });
-          if (!gl) continue;
-          const renderer = new T.WebGLRenderer({
-            canvas: domElement,
-            context: gl,
-            antialias,
-          });
-          renderer.mode = kind === "webgl2" ? "WebGL 2" : "WebGL 1";
-          domElement.addEventListener("webglcontextlost", (event) => {
-            event.preventDefault();
-            $("gpuNotice").hidden = false;
-          });
-          domElement.addEventListener("webglcontextrestored", () => {
-            $("gpuNotice").hidden = true;
-          });
-          return renderer;
-        } catch (err) {
-          console.warn(kind, err.message);
+    for (const detached of [false, true])
+      for (const kind of ["webgl2", "webgl", "experimental-webgl"]) {
+        for (const antialias of [true, false]) {
+          if (detached && kind === "experimental-webgl") continue;
+          try {
+            domElement = document.createElement("canvas");
+            if (detached && !domElement.transferControlToOffscreen) continue;
+            const surface = detached
+              ? domElement.transferControlToOffscreen()
+              : domElement;
+            const gl = surface.getContext(kind, {
+              antialias,
+              alpha: false,
+              failIfMajorPerformanceCaveat: false,
+              powerPreference: antialias ? "high-performance" : "default",
+            });
+            if (!gl) continue;
+            const renderer = new T.WebGLRenderer({
+              canvas: surface,
+              context: gl,
+              antialias,
+            });
+            renderer.mode = kind === "webgl2" ? "WebGL 2" : "WebGL 1";
+            if (detached) {
+              const resize = renderer.setSize.bind(renderer);
+              renderer.setSize = (w, h) => {
+                resize(w, h, false);
+                domElement.style.width = w + "px";
+                domElement.style.height = h + "px";
+              };
+              renderer.domElement = domElement;
+            }
+            surface.addEventListener("webglcontextlost", (event) => {
+              event.preventDefault();
+              $("gpuNotice").hidden = false;
+            });
+            surface.addEventListener("webglcontextrestored", () => {
+              $("gpuNotice").hidden = true;
+            });
+            return renderer;
+          } catch (err) {
+            console.warn(kind, err.message);
+          }
         }
       }
-    }
     domElement = document.createElement("canvas");
   }
   const ctx = domElement.getContext("2d", {
@@ -1687,6 +1724,43 @@ function renderer(flat = false) {
               ? o.material.map?.image
               : null;
         let floor = m.elements[13] < 0.05 && h < 0.4;
+        // Project both ends of a cylinder instead of taking its axis-aligned
+        // rectangle. Otherwise diagonal rails obscure the entire trailer.
+        if (
+          o.geometry === cyl &&
+          h > w * 1.15 &&
+          Math.abs(z - w) < w * 0.1 &&
+          d > Math.abs(e[6]) * 0.5 + 0.08
+        ) {
+          const far = d + e[6] * 0.5,
+            near = d - e[6] * 0.5;
+          const ax = W * 0.5 + (f * (e[12] - e[4] * 0.5)) / far,
+            ay = H * 0.5 - (f * (e[13] - e[5] * 0.5)) / far;
+          const bx = W * 0.5 + (f * (e[12] + e[4] * 0.5)) / near,
+            by = H * 0.5 - (f * (e[13] + e[5] * 0.5)) / near;
+          const width = Math.max(0.8, (f * w) / d);
+          drawList.push([
+            d,
+            () => {
+              ctx.lineCap = "round";
+              ctx.lineWidth = width;
+              ctx.strokeStyle = color.getStyle();
+              ctx.beginPath();
+              ctx.moveTo(ax, ay);
+              ctx.lineTo(bx, by);
+              ctx.stroke();
+              if (width > 4) {
+                ctx.lineWidth = 0.2 * width;
+                ctx.strokeStyle = "rgba(255,255,255,.3)";
+                ctx.beginPath();
+                ctx.moveTo(ax, ay - width * 0.2);
+                ctx.lineTo(bx, by - width * 0.2);
+                ctx.stroke();
+              }
+            },
+          ]);
+          return;
+        }
         if (o.geometry !== cube && o.geometry !== soft && !tex && d > 0.06) {
           let x = W / 2 + (f * e[12]) / d,
             y = H / 2 - (f * e[13]) / d,
@@ -1759,6 +1833,25 @@ function renderer(flat = false) {
             W / 2 + (x * f) / l,
             H / 2 - (y * f) / l,
           ]);
+          if (
+            xy.every((v) => v[0] < 0) ||
+            xy.every((v) => v[0] > W) ||
+            xy.every((v) => v[1] < 0) ||
+            xy.every((v) => v[1] > H)
+          )
+            return;
+          // Reject cropped or rear-facing labels before their affine map can
+          // cover the frame. Labels on two-sided signs have separate faces.
+          if (tex) {
+            if (pts.length !== 4 || pt.slice(0, 4).some((q) => q[2] <= 0.08))
+              return;
+            const [a, b, , c] = xy;
+            if (
+              (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) <=
+              0
+            )
+              return;
+          }
           // Cull back-facing box sides before sorting. Top has reversed winding.
           if (!floor && !tex) {
             const [a, b, c] = xy;

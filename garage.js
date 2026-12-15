@@ -1,0 +1,357 @@
+// Open-air dealerships. The two bays share geometry with the driveable vehicles.
+const garageInk = 0x17232d,
+  alloy = 0x9ba7ac,
+  safety = 0xff972c;
+function trimTruck(root) {
+  for (const side of [-1, 1]) {
+    const x = side * 0.82;
+    box(root, garageInk, x, 1.92, 0.43, 0.055, 0.055, 1.11, cyl).rotation.x =
+      Math.PI / 2;
+    box(root, alloy, x, 1.39, -0.51, 0.067, 0.68, 0.067, cyl).rotation.x = 0.37;
+    box(root, garageInk, x, 1.48, -0.39, 0.1, 0.1, 0.65, cyl).rotation.x = 0.35;
+    box(root, 0xff453a, x, 0.87, -1.773, 0.13, 0.31, 0.055);
+    box(root, 0xffbb4b, x, 1.07, -1.78, 0.13, 0.07, 0.045);
+    box(root, alloy, side * 0.995, 0.48, 0.06, 0.14, 0.075, 1.41);
+    box(root, 0xeaf9ff, side * 0.66, 1.0, 1.866, 0.35, 0.055, 0.04);
+    for (let i = 0; i < 5; i++)
+      box(
+        root,
+        alloy,
+        side * (0.05 + i * 0.08),
+        0.83,
+        1.885,
+        0.024,
+        0.27,
+        0.03,
+      );
+  }
+  box(root, garageInk, 0, 1.68, -0.635, 1.71, 0.083, 0.083, cyl).rotation.z =
+    Math.PI / 2;
+  box(root, garageInk, 0, 1.97, 0.91, 1.41, 0.12, 0.115);
+  for (let i = -4; i <= 4; i++)
+    box(root, 0xffeaca, i * 0.146, 1.975, 0.978, 0.12, 0.069, 0.025);
+  label(
+    root,
+    "01   S  019",
+    0,
+    0.65,
+    -1.903,
+    0.57,
+    0.143,
+    "#e4e5de",
+    "#182128",
+  ).rotation.y = Math.PI;
+  batch(root);
+}
+function proRails(root) {
+  for (const side of [-1, 1]) {
+    for (const z of [-0.97, 0, 0.97])
+      box(root, garageInk, side * 0.735, 1.22, z, 0.065, 0.58, 0.065, cyl);
+    for (const y of [1.17, 1.43]) {
+      box(root, alloy, side * 0.735, y, 0, 0.052, 2.07, 0.052, cyl).rotation.x =
+        Math.PI / 2;
+      box(root, safety, 0, y, side * 0.97, 0.052, 1.48, 0.052, cyl).rotation.z =
+        Math.PI / 2;
+    }
+    box(root, garageInk, side * 0.83, 0.65, 0, 0.265, 0.06, 1.98);
+    box(root, 0xe74332, side * 0.82, 0.59, 1, 0.2, 0.095, 0.06);
+  }
+  batch(root);
+}
+const proKit = group(cart),
+  truckKit = group(car);
+proRails(proKit);
+trimTruck(truckKit);
+function makeBay(side) {
+  const bay = group(game, side * 10.1, 0, 25),
+    auto = side > 0,
+    accent = auto ? 0x69d6c4 : safety;
+  bay.rotation.y = (-side * Math.PI) / 2;
+  const shell = group(bay);
+  box(shell, 0x424c53, 0, 0.025, 0, 9.5, 0.085, 5.5);
+  box(shell, garageInk, 0, 2, -2.72, 9.5, 4, 0.21);
+  for (let i = -18; i <= 18; i++)
+    box(shell, 0x394551, i * 0.25, 1.99, -2.59, 0.042, 3.91, 0.06);
+  for (let x of [-4.56, 4.56]) {
+    box(shell, garageInk, x, 2, 0, 0.23, 4, 5.5);
+    box(shell, accent, x, 2, 2.77, 0.13, 3.95, 0.1);
+    box(shell, 0xf8f9ff, x * 0.48, 3.83, 0.05, 0.09, 0.052, 4.8);
+  }
+  box(shell, garageInk, 0, 4, 0, 9.7, 0.29, 5.93);
+  box(shell, accent, 0, 3.82, 2.95, 9.64, 0.063, 0.065);
+  label(
+    shell,
+    auto ? "01   /   AVTOSALON" : "02   /   ARAVA PRO",
+    0,
+    4.34,
+    2.82,
+    6.7,
+    0.91,
+    "#13202b",
+    auto ? "#9cfbe3" : "#ffc078",
+  );
+  for (let x of [-2.28, 2.28]) {
+    box(shell, 0x253039, x, 0.116, 0, 3.98, 0.13, 4.28);
+    box(shell, accent, x, 0.166, 2.15, 3.96, 0.033, 0.038);
+  }
+  label(
+    shell,
+    auto ? "PIKAP   ·   700 000" : "PRO   ·   120 000",
+    -2.28,
+    0.56,
+    2.18,
+    2.15,
+    0.46,
+  );
+  label(
+    shell,
+    auto ? "MOTO   ·   350 000" : "TEZLIK   +25%",
+    2.28,
+    0.56,
+    2.18,
+    2.15,
+    0.46,
+  );
+  for (const x of [-2.28, 2.28]) {
+    box(shell, alloy, x, 0.295, 2.18, 0.053, 0.37, 0.053, cyl);
+    box(shell, garageInk, x, 0.54, 2.13, 2.23, 0.52, 0.055);
+  }
+  batch(shell);
+  return bay;
+}
+const motorBay = makeBay(1),
+  repairBay = makeBay(-1);
+for (const [key, bay, x] of [
+  ["pikap", motorBay, -2.28],
+  ["moto", motorBay, 2.28],
+  ["arava", repairBay, -2.28],
+  ["arava", repairBay, 2.28],
+]) {
+  const stand = group(bay, x, 0.19, 0);
+  stand.rotation.y = -0.53;
+  if (key === "pikap") trimTruck(group(stand));
+  if (key === "arava" && x < 0) proRails(group(stand));
+  assetTasks[modelFiles.indexOf(key)].then(() => {
+    const src = loadedModels.get(key);
+    if (!src) return;
+    const display = src.clone(true);
+    display.userData.blenderRoot = true;
+    display.traverse((m) => {
+      if (m.isMesh) {
+        m.userData.fromBlender = true;
+        m.castShadow = m.receiveShadow = true;
+        if (["coral", "red", "teal"].includes(m.material.name)) {
+          m.material = m.material.clone();
+          m.material.color.setHex(
+            key === "pikap" ? 0x21616a : x < 0 ? 0xcc7232 : 0x365f67,
+          );
+        }
+      }
+    });
+    stand.add(display);
+  });
+}
+function dealerMenu(auto) {
+  const products = auto
+    ? [
+        [
+          s.car ? "paintPickup" : "buyPickup",
+          s.car ? "Pikapni qayta bo‘yash" : "Atlas 4×4 • Pikap",
+          s.car ? 35 : 700,
+        ],
+        ...(!s.bike ? [["buyMoto", "Mototsikl", 350]] : []),
+      ]
+    : s.cart.pro
+      ? []
+      : [["upgradeCart", "Pro • Bortlar va tezlik +25%", 120]];
+  modal(
+    auto ? "01 / Avtosalon" : "02 / Arava ustaxonasi",
+    "<p>" +
+      Sim.som(s.ps[me].m) +
+      "</p><p>" +
+      (auto
+        ? "Transport salon oldiga chiqariladi. Ranglar ketma-ket almashadi."
+        : s.cart.pro
+          ? "Pro to‘plam o‘rnatilgan."
+          : "Bo‘sh aravangiz ustaxonaga keltiriladi. Yukni tushiring va tirkamani ajrating.") +
+      "</p>" +
+      products
+        .map(
+          ([id, name, cost]) =>
+            '<button class="play" onclick="act(&quot;' +
+            id +
+            '&quot;);panel.close()">' +
+            name +
+            " · " +
+            Sim.som(cost) +
+            "</button>",
+        )
+        .join(""),
+  );
+}
+// Hinged A-frame and latch, modelled separately from the pickup and cart.
+const drawbar = group(game),
+  latch = group(drawbar, 0, 0.087, 0),
+  collar = group(drawbar);
+for (const side of [-1, 1]) {
+  const arm = box(drawbar, alloy, 0.238 * side, 0, -0.458, 0.078, 0.072, 1.05);
+  arm.rotation.y = -side * 0.48;
+  box(drawbar, garageInk, 0.47 * side, 0, -0.925, 0.14, 0.12, 0.16);
+  box(drawbar, 0xe2edee, 0.47 * side, 0.083, -0.925, 0.061, 0.05, 0.061, cyl);
+}
+box(drawbar, garageInk, 0, 0, -0.37, 0.37, 0.067, 0.095);
+box(drawbar, 0x53616e, 0, 0, -0.09, 0.19, 0.12, 0.36);
+box(collar, alloy, 0, 0, 0, 0.194, 0.138, 0.22);
+oval(collar, 0xd6e2e6, 0, 0, 0.092, 0.19, 0.14, 0.18);
+box(latch, safety, 0, 0.014, -0.119, 0.082, 0.058, 0.31);
+box(latch, garageInk, 0, 0, -0.246, 0.124, 0.074, 0.113);
+box(drawbar, 0xecf1ed, 0, 0.081, 0, 0.051, 0.26, 0.051, cyl).rotation.z =
+  Math.PI / 2;
+const pin = box(drawbar, 0xcf3525, 0, 0.085, -0.088, 0.047, 0.279, 0.047, cyl);
+pin.rotation.z = Math.PI / 2;
+const socket = group(game);
+box(socket, garageInk, 0, -0.075, 0.165, 0.1, 0.113, 0.47);
+oval(socket, alloy, 0, 0.012, 0, 0.139, 0.155, 0.139);
+function garageFrame(p, a) {
+  motorBay.visible = repairBay.visible = Math.abs(p.z - 25) < 46;
+  proKit.visible = !!s.cart.pro;
+  const truck = importedModels.get(car);
+  if (truck && s.car && truck.paint !== (s.car.paint || 0)) {
+    truck.paint = s.car.paint || 0;
+    truck.model.traverse((m) => {
+      if (m.isMesh && ["coral", "red"].includes(m.material.name)) {
+        if (!m.userData.coated) {
+          m.material = m.material.clone();
+          m.userData.coated = true;
+        }
+        m.material.color.setHex([0x255965, 0xa73c28, 0x434858][truck.paint]);
+        m.material.metalness = 0.46;
+        m.material.roughness = 0.29;
+      }
+    });
+  }
+  const link = s.coupling,
+    v = s[s.tow];
+  drawbar.visible = socket.visible = !!v;
+  rails.visible = !v;
+  if (!v) {
+    if (
+      !s.lessonTow &&
+      (Sim.atDealer(p, false) || Sim.atDealer(p, true)) &&
+      !a
+    ) {
+      setHudText(
+        "task",
+        p.x > 0
+          ? "01 / AVTOSALON   ·   E\nPikap • Moto • Bo‘yoq"
+          : "02 / USTAXONA   ·   E\nArava Pro • Tezlik +25%",
+      );
+    }
+    return;
+  }
+  const u = link ? T.MathUtils.clamp((s.t - link.at) / 1.55, 0, 1) : 1;
+  const phase = link?.release ? 1 - u : u;
+  const lock = T.MathUtils.smoothstep(phase, 0.65, 0.94);
+  const angle = -(v.yaw || 0),
+    arm = v === s.car ? 2.03 : 1.15;
+  socket.position.set(
+    v.x - arm * Math.sin(angle),
+    0.55,
+    v.z - arm * Math.cos(angle),
+  );
+  socket.rotation.y = angle;
+  drawbar.rotation.y = -(s.cart.yaw || 0);
+  drawbar.position.set(
+    s.cart.x + 1.94 * Math.sin(drawbar.rotation.y),
+    0.55 + 0.14 * (1 - T.MathUtils.smoothstep(phase, 0.54, 0.73)),
+    s.cart.z + 1.94 * Math.cos(drawbar.rotation.y),
+  );
+  collar.position.z = -0.15 * (1 - lock);
+  latch.rotation.x = (1 - lock) * 1.22;
+  pin.position.x = (1 - T.MathUtils.smoothstep(phase, 0.86, 1)) * 0.24;
+  if (link && link.driver === me) {
+    setHudText(
+      "task",
+      (link.release ? "Ajratish" : "Ulash") +
+        "  ·  " +
+        Math.round(u * 100) +
+        "%\n" +
+        (phase < 0.64 ? "Moslash" : phase < 0.87 ? "Qulf" : "Shtift"),
+    );
+    if (!vr.active) {
+      hand.visible = cabView.visible = false;
+      const anchor = socket.position;
+      cam.position.set(
+        anchor.x + Math.cos(angle) * 1.45,
+        1.05,
+        anchor.z - Math.sin(angle) * 1.45,
+      );
+      cam.lookAt(anchor);
+      cam.updateMatrixWorld();
+    }
+  }
+}
+function towPractice() {
+  start(1);
+  introUntil = 0;
+  chaseView = true;
+  s.lessonTow = { done: false };
+  s.car = {
+    model: "car",
+    x: 0,
+    z: 24,
+    n: 1,
+    team: [0],
+    cargo: null,
+    yaw: -Math.PI,
+  };
+  Object.assign(s.cart, { x: 0.75, z: 28.23, yaw: -2.9, pro: true });
+  Object.assign(s.ps[0], {
+    x: 0,
+    z: 24,
+    face: Math.PI,
+    msg: "Aravani ulash tugmasini bosing",
+    until: 6,
+  });
+}
+function customerPractice() {
+  start(1);
+  introUntil = 0;
+  chaseView = false;
+  Object.assign(s.ps[0], { x: 0.45, z: 0.1, face: Math.PI });
+  s.open = true;
+  s.shelf = [{ g: 6, bar: "24000017", price: 76 }];
+  s.customer = {
+    x: -1.3,
+    z: 1.6,
+    stage: "walk",
+    step: 1,
+    basket: [],
+    want: 6,
+    count: 1,
+    scanned: 0,
+    subtotal: 0,
+    person: 0,
+  };
+}
+function garageLessons() {
+  modal(
+    "Amaliy mashqlar",
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozga mix berish</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button>',
+  );
+}
+function dealerPractice() {
+  start(1);
+  introUntil = 0;
+  chaseView = false;
+  yaw = -Math.PI / 2;
+  pitch = -0.06;
+  Object.assign(s.ps[0], {
+    x: 4.05,
+    z: 25,
+    m: 1200,
+    face: Math.PI / 2,
+    msg: "Mashq budjeti 1 200 000 so‘m • Avtosalonni oching",
+    until: 6,
+  });
+}

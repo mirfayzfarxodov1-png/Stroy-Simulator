@@ -1,4 +1,4 @@
-# Stroy Simulator 0.18
+# Stroy Simulator 0.19
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
 
@@ -159,8 +159,16 @@ Grafika oynasining sarlavhasi faol chizish rejimini ko‘rsatadi. Brauzer WebGL 
 
 «Aravani sinash» orqali uchta darvozadan navbat bilan o‘ting. W va S bilan yuring, A va D bilan buriling, C bilan kamerani almashtiring. Vaqt birinchi harakatdan hisoblanadi. Mukofot mashq davomida bir marta 30 000 so‘m.
 
-N tugmasi chizish rejimi, FPS va moslashuvchan tasvir masshtabini ko‘rsatadi. Canvas rejimida harakat hisobi ekrandagi kadrlar tezligidan ajratilgan.
+N tugmasi chizish rejimi, FPS va tasvir masshtabini ko‘rsatadi. Canvas rejimida harakat hisobi ekrandagi kadrlar tezligidan ajratilgan.
 
 Tekshiruv uchun `node test.js`, `node vr-test.cjs` va `node tools/raster.cjs` ishlating. Oxirgi sinov CPU vaqtini o‘lchaydi. Brauzer oynasini yangilash vaqti bunga kirmaydi.
 
 Qo‘lqopni qayta yaratish uchun 0.17 dagi glove.glb faylini manba sifatida oling. Blender 4.3 da `blender -b -P tools/glove.py -- original.glb models/glove.glb` ishlating. 16 ta qism, 6 880 ta uchburchak va Grip animatsiyasining 15 ta kanali saqlangan.
+
+## 0.19 — Avtosalon va arava ustaxonasi
+
+M bilan xaritani oching. Avtosalonda transport sotib oling, ustaxonada aravani Pro darajasiga ko‘taring. Amaliy mashqlarda tirkamani ulash, arava slalomi, kassada mijozni kutib olish va avtosalonda xarid qilishni sinab ko‘ring. Mijoz kassaga yetganda o‘yin to‘xtab qolishi tuzatildi.
+
+N orqali FPS va faol grafik rejimni ko‘ring. WebGL uchun grafik sozlamalarda yaqin model va har bir qo‘lqopga bir milliondan ortiq uchburchak beruvchi rejim bor. GPU yukini cheklash uchun dastlab o‘chirilgan. Canvas tezligi sahna va qurilmaga bog‘liq.
+
+Sinovlar uchun `node test.js`, `node vr-test.cjs`, `node tools/detail.cjs` va `node tools/raster.cjs` ishlating. Blender 4.3 da asl 0.18 modellarining alohida nusxasidan qayta yaratish uchun loyiha ildizida `blender -b --python-exit-code 1 -P tools/finish.py -- /path/to/original-models` buyrug‘ini bajaring.

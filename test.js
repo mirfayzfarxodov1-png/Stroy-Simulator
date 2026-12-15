@@ -201,10 +201,15 @@ if (process.argv.includes("--online"))
     S.act(s, 0, "ride");
     S.act(s, 0, "hitch");
     assert.equal(s.tow, v.model);
+    for (let j = 0; j < 33; j++) S.tick(s, [[0, 0, 0]], 0.05);
+    assert(!s.coupling);
     let z = s.cart.z;
     for (let j = 0; j < 10; j++) S.tick(s, [[0, 1, 0]], 0.05);
     assert(s.cart.z > z);
+    for (let j = 0; j < 20; j++) S.tick(s, [[0, 0, 0]], 0.05);
     S.act(s, 0, "hitch");
+    for (let j = 0; j < 33; j++) S.tick(s, [[0, 0, 0]], 0.05);
+    assert.equal(s.tow, null);
     S.act(s, 0, "drop");
   }
   Object.assign(p, { x: -8, z: 200 });
@@ -518,4 +523,80 @@ if (process.argv.includes("--online"))
   cross(S.course[2]);
   assert.equal(p.m, initial + 30);
   console.log("Cart course order, timer and single payout passed");
+}
+{
+  const s = S.init();
+  S.join(s, 0);
+  const p = s.ps[0];
+  s.open = true;
+  s.shelf = [{ g: 6, bar: "24000017", price: 76 }];
+  for (let i = 0; i < 250; i++) S.tick(s, [], 0.05);
+  assert.equal(s.customer.stage, "ask");
+  const fs = require("node:fs"),
+    vm = require("node:vm"),
+    T = require("./three.min.js");
+  const source = fs.readFileSync("shift.js", "utf8");
+  const customer = new T.Group();
+  customer.limbs = Array.from({ length: 4 }, () => new T.Group());
+  const ctx = {
+    T,
+    customer,
+    cam: new T.PerspectiveCamera(),
+    customerTalk: new T.Group(),
+  };
+  vm.runInNewContext(
+    source.slice(
+      source.indexOf("function moveShopper"),
+      source.indexOf("let previousCount"),
+    ),
+    ctx,
+  );
+  for (let i = 0; i < 60; i++) ctx.moveShopper(s.customer, 0.016, p);
+  assert(Number.isFinite(customer.rotation.y));
+  assert(
+    Math.abs(
+      customer.rotation.y - Math.atan2(p.x - s.customer.x, p.z - s.customer.z),
+    ) < 0.01,
+  );
+  console.log("Walk to ask, facing shopper, next 60 updates passed");
+}
+{
+  const s = S.init();
+  S.join(s, 0);
+  const p = s.ps[0];
+  p.m = 1200;
+  S.act(s, 0, "buyPickup");
+  assert(!s.car);
+  Object.assign(p, { x: 8, z: 25 });
+  S.act(s, 0, "buyPickup");
+  S.act(s, 0, "buyPickup");
+  assert.equal(p.m, 500);
+  S.act(s, 0, "paintPickup");
+  assert.equal(s.car.paint, 1);
+  Object.assign(p, { x: -8, z: 25 });
+  S.act(s, 0, "upgradeCart");
+  S.act(s, 0, "upgradeCart");
+  assert.equal(p.m, 345);
+  assert(s.cart.pro);
+  Object.assign(s.car, { x: 0, z: 24, yaw: -Math.PI });
+  Object.assign(s.cart, { x: 0.75, z: 28.23 });
+  Object.assign(p, { x: 0, z: 24, face: Math.PI });
+  s.lessonTow = { done: false };
+  S.act(s, 0, "ride");
+  S.act(s, 0, "hitch");
+  assert(s.coupling);
+  S.act(s, 0, "hitch");
+  for (let j = 0; j < 14; j++) S.tick(s, [[0, -1, Math.PI]], 0.05);
+  assert(s.cart.x > 0 && s.cart.x < 0.75);
+  assert.equal(s.car.z, 24);
+  for (let j = 0; j < 21; j++) S.tick(s, [[0, 0, Math.PI]], 0.05);
+  assert(!s.coupling);
+  assert.equal(s.tow, "car");
+  for (let j = 0; j < 50; j++) S.tick(s, [[0, -1, Math.PI]], 0.05);
+  assert(s.lessonTow.done);
+  assert.equal(p.m, 410);
+  assert(Math.abs(S.dist(s.car, s.cart) - 3.97) < 0.001);
+  console.log(
+    "Dealer, Pro cart, hitch lock, tow distance and delivery reward passed",
+  );
 }

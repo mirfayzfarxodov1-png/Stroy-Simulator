@@ -550,3 +550,25 @@ if (R.isWebGLRenderer) {
     road.add(strip);
   }
 }
+
+// The static road spans 790 m. On CPU, project only the nearby strips.
+// Bake matrices once, preserving world coordinates for the shop cameras.
+const canvasRoad = [];
+if (!R.isWebGLRenderer) {
+  const byStrip = new Map();
+  for (const part of road.children.slice()) {
+    const strip = Math.floor(part.position.z / 32);
+    if (!byStrip.has(strip)) {
+      const chunk = group(road);
+      chunk.userData.center = strip * 32 + 16;
+      byStrip.set(strip, chunk);
+      canvasRoad.push(chunk);
+    }
+    byStrip.get(strip).add(part);
+  }
+  road.updateWorldMatrix(true, true);
+  road.traverse((part) => {
+    part.matrixAutoUpdate = false;
+  });
+  road.matrixWorldAutoUpdate = false;
+}

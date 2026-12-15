@@ -52,7 +52,14 @@ function graphicsMenu() {
                 "</small></button>",
             )
             .join("") +
-          "</div>"
+          "</div>" +
+          '<button onclick="detailToggle()">1 mln+ • Yaqin personaj va har bir qo‘l · ' +
+          (detailEnabled
+            ? detailReady
+              ? "Yoqilgan"
+              : "Tayyorlanmoqda"
+            : "O‘chiq") +
+          "</button><small>Kuchli GPU uchun. N — FPS ko‘rsatkichi</small>"
       : "<p>Bu brauzer WebGL kontekstini bermadi. Hozir Canvas ishlayapti. WebGL uchun o‘yinni alohida Chrome yoki Edge oynasida oching.</p>",
   );
 }

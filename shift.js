@@ -102,7 +102,7 @@ box(bike, navy, 0, 0.94, -0.48, 0.57, 0.18, 0.88);
 box(bike, 0x546d7a, 0, 1.3, 0.62, 0.89, 0.063, 0.064);
 oval(bike, white, 0, 1.12, 0.95, 0.35, 0.35, 0.16);
 box(bike, red, 0, 0.9, -0.96, 0.32, 0.17, 0.12);
-const rope = box(game, 0x806246, 0, 0.51, 0, 0.065, 0.065, 2.6);
+
 const site = group(game, -8, 0, 200);
 box(site, 0xc6a379, -1.9, 0, 0, 5.6, 0.13, 7);
 label(site, "UY MAYDONI", 0.72, 2.92, 0, 3.9, 0.8, "#134138").rotation.y =
@@ -196,7 +196,13 @@ const scanName = {
 function serviceButtons(p, a, add) {
   let c = s.customer,
     desk = Sim.near(p, -2, -4);
-  if (a?.model && (s.tow === a.model || (!s.tow && Sim.dist(a, s.cart) < 4)))
+  if (!a && Sim.atDealer(p, false)) add("showAuto", "Avtosalon");
+  if (!a && Sim.atDealer(p, true)) add("showCart", "Arava ustaxonasi");
+  if (
+    a?.model &&
+    !s.coupling &&
+    (s.tow === a.model || (!s.tow && Sim.dist(a, s.cart) <= 4.5))
+  )
     add("hitch", s.tow ? "Aravani ajratish" : "Aravani ulash");
   if (a) return false;
   if (desk && c?.carrier !== me) add("pc", "Kompyuter");
@@ -278,7 +284,7 @@ function shiftMenu() {
   else rows.push("Taqsimlash uchun kassada smenani tugating.");
   $("ledger").textContent = rows.join("\n");
 }
-function moveShopper(c, dt) {
+function moveShopper(c, dt, p) {
   customer.position.set(c.x, 0.04, c.z);
   const moving = ["leave", "walk", "toTill", "stealWalk", "stealRun"].includes(
     c.stage,
@@ -341,13 +347,7 @@ function shiftView(p, a, t, dt) {
   );
   house.visible = !!s.house;
   bed.visible = !!s.bed;
-  let tow = s[s.tow];
-  rope.visible = !!tow;
-  if (tow) {
-    rope.position.set((tow.x + s.cart.x) / 2, 0.5, (tow.z + s.cart.z) / 2);
-    rope.rotation.y = Math.atan2(tow.x - s.cart.x, tow.z - s.cart.z);
-    rope.scale.z = Sim.dist(tow, s.cart);
-  }
+
   tags.forEach((o, i) => {
     let l = s.shelf[i];
     o.visible = !!l && !(c?.carrier != null && c.pick === l.bar);
@@ -355,7 +355,7 @@ function shiftView(p, a, t, dt) {
   });
   let info = "";
   customer.visible = !!(c || s.departing);
-  if (customer.visible) moveShopper(c || s.departing, dt);
+  if (customer.visible) moveShopper(c || s.departing, dt, p);
   itemBox.visible = !!item;
   laser.visible = false;
   laser.position.z = -3.94 + 0.24 * Math.sin(5 * t);

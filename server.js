@@ -61,6 +61,8 @@ http
         "lighting.js",
         "heightmap.js",
         "motion.js",
+        "garage.js",
+        "detail.js",
         "models/ash.glb",
         "textures/ash.webp",
         "textures/height.webp",

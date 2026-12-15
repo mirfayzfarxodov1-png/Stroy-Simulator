@@ -309,6 +309,12 @@ const gateLabels = Sim.course.map((point, i) =>
   ),
 );
 function showCourse() {
+  if (s?.lessonTow && !s.lessonTow.done) {
+    trainingGate.visible = true;
+    trainingGate.position.set(0, 0, 13);
+    gateLabels.forEach((l) => (l.visible = false));
+    return;
+  }
   const index = s?.trial?.index,
     mark = Sim.course[index];
   trainingGate.visible = !!mark;

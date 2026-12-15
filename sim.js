@@ -153,6 +153,10 @@ const Sim = (() => {
       if (a.model) a.speed = a.lean = a.rpm = a.steer = a.vx = a.vz = a.kph = 0;
     }
   }
+  function atDealer(p, workshop) {
+    const x = workshop ? -p.x : p.x;
+    return x >= 4 && x <= 9 && Math.abs(p.z - 25) <= 4;
+  }
   function market(p) {
     return shops.findIndex(([x, z]) => near(p, x, z));
   }
@@ -315,14 +319,26 @@ const Sim = (() => {
       return tell("Mototsikl tashqarida");
     }
     if (k === "hitch" && a && (a === s.car || a === s.bike)) {
-      if (s.tow === a.model) {
-        s.tow = null;
-        return tell("Arava ajratildi");
-      }
-      if (s.tow || s.cart.team.length || dist(a, s.cart) > 4)
+      if (s.coupling) return tell("Qulf harakatda");
+      if (a.kph > 1) return tell("Avval to‘xtang");
+      const release = s.tow === a.model;
+      if (!release && (s.tow || s.cart.team.length || dist(a, s.cart) > 4.5))
         return tell("Bo‘sh aravaga yaqinlashing");
-      s.tow = a.model;
-      return tell("Arava ulandi");
+      const angle = -(a.yaw ?? -p.face);
+      s.coupling = {
+        at: s.t,
+        model: a.model,
+        release,
+        x: s.cart.x,
+        z: s.cart.z,
+        yaw: s.cart.yaw || 0,
+        angle,
+        driver: i,
+      };
+      if (!release) s.tow = a.model;
+      a.yaw = -angle;
+      a.speed = a.vx = a.vz = 0;
+      return tell(release ? "Qulf ochilyapti" : "Tirkama ulanyapti");
     }
     if (!c) return false;
     if (
@@ -510,6 +526,49 @@ const Sim = (() => {
       v = transport(s, p),
       m = market(p),
       tell = (t) => say(s, p, t);
+    if (
+      k === "buyPickup" ||
+      k === "buyMoto" ||
+      k === "upgradeCart" ||
+      k === "paintPickup"
+    ) {
+      const workshop = k === "upgradeCart";
+      if (a || !atDealer(p, workshop))
+        return tell("Savdo nuqtasiga piyoda boring");
+      if (workshop) {
+        if (s.cart.pro) return tell("Pro to‘plam o‘rnatilgan");
+        if (s.tow || s.cart.team.length || s.cart.cargo || s.coupling)
+          return tell("Aravani bo‘shating");
+        if (p.m < 120) return tell("120 000 so‘m kerak");
+        p.m -= 120;
+        s.cart.pro = true;
+        Object.assign(s.cart, { x: -4, z: 25, yaw: 0 });
+        return tell("Pro arava tayyor • Yurish tezligi +25%");
+      }
+      if (k === "paintPickup") {
+        if (!s.car || s.car.team.length || s.tow || s.coupling)
+          return tell("Pikap bo‘sh bo‘lishi kerak");
+        if (p.m < 35) return tell("35 000 so‘m kerak");
+        p.m -= 35;
+        s.car.paint = ((s.car.paint || 0) + 1) % 3;
+        return tell("Pikap rangi yangilandi");
+      }
+      const model = k === "buyPickup" ? "car" : "bike",
+        price = model === "car" ? 700 : 350;
+      if (s[model]) return tell("Transport allaqachon bor");
+      if (p.m < price) return tell(som(price) + " kerak");
+      p.m -= price;
+      s[model] = {
+        model,
+        x: 2,
+        z: model === "car" ? 25 : 21.5,
+        yaw: -Math.PI,
+        n: 1,
+        team: [],
+        cargo: null,
+      };
+      return tell("Transport salon oldida tayyor");
+    }
     if (k === "jump") {
       if (!a && !p.seated && !p.height && !p.vy && s.customer?.carrier !== i)
         p.vy = 4.8;
@@ -690,6 +749,12 @@ const Sim = (() => {
       p.dance = s.t + 2;
       return;
     }
+    if (
+      a?.model &&
+      s.coupling?.model === a.model &&
+      ["drop", "ride", "use"].includes(k)
+    )
+      return tell("Qulfni kuting");
     if (k == "drop") {
       drop(s, i);
       return;
@@ -827,6 +892,31 @@ const Sim = (() => {
     s.t += dt;
     s.reactions ??= {};
     shift(s, dt);
+    if (s.coupling) {
+      const link = s.coupling,
+        v = s[link.model],
+        c = s.cart;
+      const u = Math.min(1, (s.t - link.at) / 1.55),
+        k = Math.min(1, u / 0.67);
+      const ease = k * k * (3 - 2 * k),
+        length = v === s.car ? 3.97 : 3.09;
+      if (!link.release) {
+        c.x = link.x + (v.x - length * Math.sin(link.angle) - link.x) * ease;
+        c.z = link.z + (v.z - length * Math.cos(link.angle) - link.z) * ease;
+        const delta = -link.angle - link.yaw;
+        c.yaw = link.yaw + Math.atan2(Math.sin(delta), Math.cos(delta)) * ease;
+      }
+      if (u >= 1) {
+        if (link.release) s.tow = null;
+        if (s.ps[link.driver])
+          say(
+            s,
+            s.ps[link.driver],
+            link.release ? "Arava ajratildi" : "Qulf yopildi • Arava ulandi",
+          );
+        s.coupling = null;
+      }
+    }
     if (s.hazard && s.t - s.hazard.at > (s.hazard.kind === 3 ? 13 : 65)) {
       s.hazard = null;
       s.retryAt = s.t + 38 + Math.random() * 35;
@@ -913,6 +1003,10 @@ const Sim = (() => {
       if (s.car) reward(s, p, 4);
       if (a && (a.team[0] != i || (a !== s.cart && a.team.length < a.n)))
         continue;
+      if (a?.model && s.coupling?.model === a.model) {
+        p.face = s.coupling.angle;
+        continue;
+      }
       let o = a || p,
         d = Math.max(1, Math.hypot(x, z)),
         speed =
@@ -927,6 +1021,7 @@ const Sim = (() => {
               : a
                 ? 3
                 : 5.5) * dt;
+      if (a === s.cart && s.cart.pro) speed *= 1.25;
       let job =
         a?.job ||
         a?.cargo?.job ||
@@ -1091,13 +1186,24 @@ const Sim = (() => {
         );
         if (riding && a.kph < 1 && a.speed > 0.55) a.speed = 0;
         if (s.tow === a.model) {
-          const r = dist(a, s.cart);
-          if (r > (riding ? 2.23 : 2.65) || r < 1.9) {
-            let theta =
-              r > 1 ? Math.atan2(a.x - s.cart.x, a.z - s.cart.z) : p.face;
-            s.cart.x = a.x - (riding ? 2.2 : 2.6) * Math.sin(theta);
-            s.cart.z = a.z - (riding ? 2.2 : 2.6) * Math.cos(theta);
-            s.cart.yaw = -theta;
+          // The trailer axle follows the ball, not the vehicle centre.
+          const hitch = riding ? 1.15 : 2.03;
+          const xh = a.x - hitch * Math.sin(p.face),
+            zh = a.z - hitch * Math.cos(p.face);
+          const theta = Math.atan2(xh - s.cart.x, zh - s.cart.z);
+          s.cart.x = xh - 1.94 * Math.sin(theta);
+          s.cart.z = zh - 1.94 * Math.cos(theta);
+          s.cart.yaw = -theta;
+          if (
+            s.lessonTow &&
+            !s.lessonTow.done &&
+            a === s.car &&
+            dist(s.cart, { x: 0, z: 13 }) < 2.25
+          ) {
+            s.lessonTow.done = true;
+            p.m += 65;
+            say(s, p, "Tirkama yetkazildi  +65 000 so‘m");
+            p.until = s.t + 6;
           }
         }
       }
@@ -1188,6 +1294,7 @@ const Sim = (() => {
     tick,
     act,
     market,
+    atDealer,
     held,
     available,
     near,

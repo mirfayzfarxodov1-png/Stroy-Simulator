@@ -152,6 +152,8 @@ let atlas12;
 function route() {
   const places = Sim.shops.map((v, i) => [...v, i]);
   places.push(
+    [8, 25, "Avtosalon", -5],
+    [-8, 25, "Arava ustaxonasi", -6],
     [-6.8, 312, "Express 312", -4],
     [0, -3, "Stroy Shop", -1],
     [s.cart.x, s.cart.z, "Arava", -2],
