@@ -170,7 +170,7 @@ function route() {
   );
   modal(
     "Ustalar ko‘chasi",
-    '<div id="geo"><canvas id="streetPlan"></canvas><div class="zoom"><button id="zin">+</button><button id="zout">−</button><button id="locate">◎</button></div><div id="ruler"></div></div><div id="trip"><select id="poi" aria-label="Manzil"></select><button class="play" id="go"></button></div><div id="wares"></div>',
+    '<nav id="quick22" aria-label="Tezkor manzillar"></nav><div id="geo"><span class="north22"><b id="northPin22">➤</b>　<span id="distance22"></span></span><canvas id="streetPlan"></canvas><div class="zoom"><button id="zin">+</button><button id="zout">−</button><button id="locate">◎</button></div><div id="ruler"></div></div><div id="trip"><select id="poi" aria-label="Manzil"></select><button class="play" id="go"></button></div><div id="wares"></div>',
   );
   const p = s.ps[me],
     el = $("streetPlan");
@@ -187,6 +187,9 @@ function route() {
     const spot = places.find((v) => v[3] === id) || places[0];
     atlas12.chosen = spot[3];
     $("poi").value = spot[3];
+    for (const button of $("quick22").children)
+      button.classList.toggle("play", +button.value === spot[3]);
+    $("distance22").textContent = spot[2] + "　·　" + Math.round(Math.hypot(spot[0]-p.x,spot[1]-p.z)) + " m";
     if (move) atlas12.z = spot[1];
     $("go").textContent =
       Math.round(Math.hypot(spot[0] - p.x, spot[1] - p.z)) + " m　→";
@@ -197,6 +200,13 @@ function route() {
           "Manzilga yo‘l";
     atlas12.dirty = true;
     mapActors();
+  }
+  for (const id of [-1, -5, -6, -4, -2, -3]) {
+    const button = document.createElement("button");
+    button.value = id;
+    button.textContent = places.find(spot => spot[3] === id)[2];
+    button.onclick = () => choose(id);
+    $("quick22").append(button);
   }
   $("poi").onchange = (e) => choose(+e.target.value);
   $("go").onclick = () => {
@@ -291,19 +301,23 @@ function mapActors() {
     g.fillStyle = color;
     g.fill();
   }
-  g.fillStyle = "#213a36";
+  g.fillStyle = "#112537";
   g.fillRect(0, 0, w, h);
+  g.fillStyle = "#5b93ac22";
+  const pitch22 = k * (k > 3 ? 10 : 50);
+  for (let x = c % pitch22; x < w; x += pitch22) g.fillRect(x, 0, 1, h);
+  for (let y = originY % pitch22; y < h; y += pitch22) g.fillRect(0, y, w, 1);
   for (let j = -2; j < 72; j++) {
     const z = j * 11;
     if (Y(z) < -140 || Y(z) > h + 140) continue;
     for (const sign of [-1, 1]) {
-      rect(sign * 15, z, 14, 10.5, j % 2 ? "#314b41" : "#36534a");
+      rect(sign * 15, z, 14, 10.5, j % 2 ? "#1b3546" : "#1b3c4f");
       for (let i = 0; i < 5; i++) {
         const x = sign * (24 + i * 8),
           d = z + Math.sin(x + j);
-        rect(x, d, 7, 8, "#28463d");
-        rect(x, d, 5, 6, "#465856");
-        rect(x, d + 0.8, 4.3, 4.4, "#526762");
+        rect(x, d, 7, 8, "#122c3a");
+        rect(x, d, 5, 6, "#284152");
+        rect(x, d + 0.8, 4.3, 4.4, "#35566b");
       }
     }
   }
@@ -350,7 +364,7 @@ function mapActors() {
     g.lineTo(X(dest[0]), Y(dest[1]));
     for (const [color, size] of [
       ["#14384a", 7],
-      ["#4be1eb", 3.5],
+      ["#ffc142", 3.5],
     ]) {
       g.lineWidth = size;
       g.strokeStyle = color;
@@ -374,7 +388,14 @@ function mapActors() {
     )
       continue;
     a.marks.push([px, y, half, id]);
-    g.fillStyle = id === a.chosen ? "#ffae66" : "#122531ed";
+    g.strokeStyle = id === a.chosen ? "#ffc352" : "#8db7c8";
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(X(x), y);
+    g.lineTo(px, y);
+    g.stroke();
+    dot(X(x), y, id === a.chosen ? 5 : 3, g.strokeStyle);
+    g.fillStyle = id === a.chosen ? "#ffc352" : "#122531ed";
     g.beginPath();
     g.roundRect(px - half, y - 13, half * 2, 26, 7);
     g.fill();

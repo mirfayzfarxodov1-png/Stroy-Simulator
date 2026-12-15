@@ -22,7 +22,7 @@ http
     const path = req.url.split("?")[0].slice(1) || "index.html";
     if (
       [
-        "index.html",
+        "index.html", "bay22.jpg", "cart22.jpg", "desk22.jpg", "Crew.jpg",
         "sim.js",
         "view.js",
         "loader.js",
@@ -34,7 +34,7 @@ http
           "express",
           "arava",
           "moto",
-          "pikap",
+          "pikap", "atlas22",
           "salim",
           "glove",
           "fan",
@@ -89,13 +89,14 @@ http
       res.setHeader(
         "Content-Type",
         {
+          jpg: "image/jpeg",
           webp: "image/webp",
           glb: "model/gltf-binary",
           html: "text/html",
           js: "text/javascript",
           css: "text/css",
         }[path.split(".").pop()] +
-          (/\.(glb|webp)$/.test(path) ? "" : "; charset=utf-8"),
+          (/\.(glb|webp|jpg)$/.test(path) ? "" : "; charset=utf-8"),
       );
       return fs.createReadStream(__dirname + "/" + path).pipe(res);
     }

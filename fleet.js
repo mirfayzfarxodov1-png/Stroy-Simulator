@@ -67,9 +67,10 @@ const glbLoader = new GLTFLibrary();
 const loadedModels = new Map();
 const assetTasks = modelFiles.map(async (key) => {
   try {
-    const { scene, animations } = await glbLoader.loadAsync(
-      "models/" + key + ".glb",
-    );
+    const standard = () => glbLoader.loadAsync("models/" + key + ".glb");
+    const { scene, animations } = await (key === "pikap" && R.isWebGLRenderer
+      ? glbLoader.loadAsync("models/atlas22.glb").catch(standard)
+      : standard());
     if (key === "foreman") prepareRig(scene, animations);
     if (key === "glove") {
       const cloth = {

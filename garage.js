@@ -311,7 +311,41 @@ pin.rotation.z = Math.PI / 2;
 const socket = group(game);
 box(socket, garageInk, 0, -0.075, 0.165, 0.1, 0.113, 0.47);
 oval(socket, alloy, 0, 0.012, 0, 0.139, 0.155, 0.139);
+// Shared soft light footprint. Additive road spill adds no new shadow passes.
+const beams22 = [];
+if (R.isWebGLRenderer) {
+  const tex = document.createElement("canvas");
+  tex.width = tex.height = 128;
+  const pen = tex.getContext("2d"), ramp = pen.createRadialGradient(64,64,0,64,64,64);
+  ramp.addColorStop(0,"#ffffff");
+  ramp.addColorStop(.48,"#ffffff60");
+  ramp.addColorStop(1,"#ffffff00");
+  pen.fillStyle = ramp;
+  pen.fillRect(0,0,128,128);
+  const map = new T.CanvasTexture(tex);
+  const plane = new T.PlaneGeometry(1,1);
+  plane.rotateX(-Math.PI / 2);
+  for (const front of [true,false]) {
+    const mat = new T.MeshBasicMaterial({
+      map, color: front ? 0xd3edff : 0xff311b, transparent:true,
+      depthWrite:false, blending:T.AdditiveBlending, toneMapped:false
+    });
+    beams22.push(mat);
+    for (const sign of [-1,1]) {
+      const glow = new T.Mesh(plane, mat);
+      glow.scale.set(front ? 2.5 : 1.22,1,front ? 7.8 : 2.32);
+      glow.position.set(sign*.81,.046,front ? 4.62 : -2.31);
+      truckKit.add(glow);
+    }
+  }
+}
 function garageFrame(p, a, frameDelta) {
+  if (beams22.length) {
+    beams22[0].visible = !!s.car?.team.length;
+    beams22[0].opacity = s.night ? .67 : .09 + .27 * climate.cloud;
+    beams22[1].visible = !!s.car?.braking;
+    beams22[1].opacity = .5;
+  }
   motorBay.visible = repairBay.visible = Math.abs(p.z - 25) < 46;
   proKit.visible = !!s.cart.pro;
   sportTrim.visible = !!s.car?.tuned;

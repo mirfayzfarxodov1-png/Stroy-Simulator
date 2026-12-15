@@ -29,9 +29,10 @@ const install = `
     THREE.DefaultLoadingManager.setURLModifier(window.stroyAsset);
   })();`;
 const scripts = read("index.html")
+  .replace('id="onlineStart"', 'id="onlineStart" hidden')
   .replace(
     '<link rel="stylesheet" href="style.css" />',
-    () => "<style>" + read("style.css") + "</style>",
+    () => "<style>" + read("style.css").replace(/url\("([a-zA-Z0-9]+\.jpg)"\)/g, (_, image) => 'url("data:image/jpeg;base64,' + bin(image) + '")') + "</style>",
   )
   .replace(/<script src="([\w.-]+\.js)"><\/script>/g, (_, file) => {
     let code = read(file);
@@ -61,6 +62,6 @@ const html = scripts.replace(
   () =>
     '<script type="text/plain" id="credits">' + licenses + "</script></body>",
 );
-const output = process.argv[2] || "Stroy-WebGL-21.html";
+const output = process.argv[2] || "Stroy-WebGL-22.html";
 fs.writeFileSync(output, html);
 console.log(output, Buffer.byteLength(html), "bytes");

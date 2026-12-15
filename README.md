@@ -1,4 +1,12 @@
-# Stroy Simulator 0.21
+# Stroy Simulator 0.22
+
+## 0.22 · Atlas va yangi menyular
+
+- WebGL rejimida Atlas pikapi 20 136 uchburchakdan iborat. Atlas Express shu asosga 2 424 uchburchakli yukxonani qo‘shadi. Canvas eski 7 400 uchburchakli asosdan foydalanadi. 3D fayl yuklanmasa, odatiy model ishlatiladi.
+- M xaritani ochadi. Oltita tezkor manzil yoki ro‘yxatdan birini tanlang, so‘ng masofa ko‘rsatilgan tugmani bosing.
+- Kassa kompyuterida ilovani sarlavhasidan siljiting yoki ikki marta bosib kattalashtiring. Pastdagi ◩ tugmasi fonni almashtiradi.
+- Modelni qayta qurish uchun Blender 4.3 da `blender -b --python-exit-code 1 -P tools/atlas22.py`, menyu rasmlari uchun `blender -b --python-exit-code 1 -P tools/poster22.py` buyrug‘ini ishlating. `node tools/atlas22.cjs` geometriya va g‘ildirak o‘qlarini tekshiradi.
+- Menyu ochiq turganda uning ostidagi 3D sahna chizilmaydi. Menyudagi rasm Blender Cycles yordamida tayyorlangan.
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
 
@@ -7,7 +15,7 @@ Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl 
 - Kassa kompyuteridagi **Ombor** ilovasida tovarlar, tokcha, shtrixkod va sotuv narxi ko‘rinadi. Mijoz tovarni olishi bilan ro‘yxat yangilanadi. **Cheklar** ilovasi sotilgan tovarlar, kassir, summa va kodlarni oxirgi savdodan boshlab ko‘rsatadi.
 - Haydashda 45 FPS yoki undan yuqorida to‘liq o‘lchamli soya xaritasi soniyasiga 30 martagacha yangilanadi. Asosiy tasvir tezligiga cheklov qo‘yilmaydi.
 
-- **Darhol o‘ynash** uchun Node.js bilan loyiha ichida `npm run offline` buyrug‘ini bajaring. Chiqqan `Stroy-WebGL-21.html` faylini boshqa kompyuterga ham ko‘chirish mumkin. Modellar, tovush va teksturalar ichiga joylangan. Bir kompyuterda 1–4 o‘yinchi ishlaydi. Do‘stlarni ID orqali ulash uchun serverli nusxani `npm start` bilan ishga tushiring.
+- **Darhol o‘ynash** uchun Node.js bilan loyiha ichida `npm run offline` buyrug‘ini bajaring. Chiqqan `Stroy-WebGL-22.html` faylini boshqa kompyuterga ham ko‘chirish mumkin. Modellar, tovush va teksturalar ichiga joylangan. Bir kompyuterda 1–4 o‘yinchi ishlaydi. Do‘stlarni ID orqali ulash uchun serverli nusxani `npm start` bilan ishga tushiring.
 - **E** yoningizdagi amalni bajaradi. Tovar, yuk, naqd pul yoki transportni olish uchun tugmani 2 soniya bosib turing. Masofa uzilsa yoki tugmani erta qo‘yib yuborsangiz, olish bekor bo‘ladi. **Tab** bilan keyingi amalni, **Shift + Tab** bilan oldingisini tanlang. **Q** yukni qo‘yadi yoki transportdan tushiradi. **R** ni 2 soniya ushlab transportdan foydalaning. Telefonlarda joystik va «2 s» yozilgan tugma chiqadi.
 - Do‘kon ochiq va birinchi tovar tokchada bo‘lganda xaridor 12–23 o‘yin soniyasidan keyin yo‘lga chiqadi. O‘zi tanlab savatga soladi, so‘ng kassaga boradi. Navbatdagi xaridorlarga alohida xizmat ko‘rsatiladi.
 - **Prixod** kirimni yozadi va yorliq chiqaradi. **Kassa** har bir shtrixkodni tekshiradi. Oynani kichraytirish, kattalashtirish va pastki paneldan ilovalarni almashtirish mumkin. 3D peshtaxtadagi narx displeyi va printer Spline’dagi «Stroy • 0.21 | Kassa» maketi o‘lchamlari bo‘yicha qurilgan.

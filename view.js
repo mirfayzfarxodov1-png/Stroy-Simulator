@@ -661,7 +661,11 @@ function modal(title, html) {
     "</h2>" +
     html +
     '<button onclick="panel.close()">Orqaga</button>';
+  panel.dataset.cover = /Avtosalon|Grafika|mashqlar|Menyu/.test(title) ? "drive"
+    : /Arava|Xarid|ko‘chasi/.test(title) ? "cart"
+    : /Profil|jamoa|Jamoa|klaviatura|Imolar|Xona/.test(title) ? "team" : "desk";
   if (!panel.open) panel.showModal();
+  panel.scrollTop = 0;
 }
 function localMenu() {
   modal(
@@ -1691,7 +1695,8 @@ function frame(ms) {
   const t = ms / 1000;
   if (!R.isWebGLRenderer) requestAnimationFrame(frame);
 
-  if (document.hidden && !vr.active) {
+  // The title is a Blender still. No need to render the hidden 3D world.
+  if ((!s || document.hidden) && !vr.active) {
     sampleStart = sampleCount = 0;
     last = t;
     return;

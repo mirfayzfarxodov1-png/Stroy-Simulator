@@ -270,6 +270,8 @@ function osTime() {
     String(mins % 60).padStart(2, "0")
   );
 }
+let garageWall22 = true;
+try { garageWall22 = localStorage.getItem("stroy-wall") !== "blue"; } catch {}
 function pcPage(title, html, detail) {
   paintScreen(title, detail);
   const desk = title === "Ish stoli",
@@ -293,15 +295,49 @@ function pcPage(title, html, detail) {
     <button class="osStart" onclick="computer()" title="Ish stoli">${glyph("home")}<span>Ish stoli</span></button>
     <button class="osStock" title="Prixod" aria-label="Prixod" onclick="receiveStock()">${glyph("stock")}</button>
     <button class="osSale" title="Kassa" aria-label="Kassa" onclick="checkout()">${glyph("sale")}</button>
+    <button id="theme22" title="Fon rasmini almashtirish" aria-label="Fon rasmini almashtirish">◩</button>
     <time id="osClock"></time></footer></section>`,
   );
   $("pcShell").style.setProperty("--os-bg", 'url("' + osBackdrop() + '")');
+  const shell = $("pcShell");
+  shell.classList.toggle("garage22", garageWall22);
+  $("theme22").onclick = () => {
+    garageWall22 = shell.classList.toggle("garage22");
+    try { localStorage.setItem("stroy-wall", garageWall22 ? "garage" : "blue"); } catch {}
+  };
   panel.querySelector(".osUser").textContent = s.ps[me].name;
   panel.lastElementChild.innerHTML = glyph("off") + "<span>Turish</span>";
   panel.lastElementChild.setAttribute("aria-label", "Kompyuterdan turish");
-  if ($("maximize"))
-    $("maximize").onclick = () =>
-      panel.querySelector(".osWindow").classList.toggle("zoomed");
+  if ($("maximize")) {
+    const win = shell.querySelector(".osWindow");
+    const handle = win.querySelector(".titleBar");
+    let offsetX = 0, offsetY = 0, dragWindow;
+    function relocate(x, y) {
+      const area = win.parentElement;
+      const dx = Math.max(0, (area.clientWidth - win.offsetWidth) / 2 - 4);
+      const dy = Math.max(0, (area.clientHeight - win.offsetHeight) / 2 - 4);
+      offsetX = Math.max(-dx, Math.min(dx, x));
+      offsetY = Math.max(-dy, Math.min(dy, y));
+      win.style.translate = offsetX + "px " + offsetY + "px";
+    }
+    handle.onpointerdown = e => {
+      if (e.target.closest("button") || win.classList.contains("zoomed") || e.button !== 0) return;
+      handle.setPointerCapture(e.pointerId);
+      dragWindow = [e.clientX - offsetX, e.clientY - offsetY];
+    };
+    handle.onpointermove = e => {
+      if (dragWindow && handle.hasPointerCapture(e.pointerId))
+        relocate(e.clientX - dragWindow[0], e.clientY - dragWindow[1]);
+    };
+    handle.onlostpointercapture = () => { dragWindow = null; };
+    $("maximize").onclick = () => {
+      relocate(0, 0);
+      win.classList.toggle("zoomed");
+    };
+    handle.ondblclick = e => {
+      if (!e.target.closest("button")) $("maximize").click();
+    };
+  }
   osUpdate();
 }
 function osUpdate() {
