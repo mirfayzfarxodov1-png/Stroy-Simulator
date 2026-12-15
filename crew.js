@@ -78,9 +78,19 @@ function articulate(o, n, t) {
     n.KneeR.rotation.x = 0.65 * tuck;
     n.ArmL.rotation.x = n.ArmR.rotation.x = -0.8 * tuck;
   }
-  if (c?.basket?.length && ["ask", "toTill", "leave"].includes(c.stage)) {
+  if (c && ["browse", "reach", "toTill", "leave"].includes(c.stage)) {
     n.ArmL.rotation.x = n.ArmR.rotation.x = -1.19;
     n.ElbowL.rotation.x = n.ElbowR.rotation.x = -0.36;
+  }
+  if (c?.stage === "reach") {
+    const u = T.MathUtils.clamp((s.t - c.at) / 1.25, 0, 1);
+    const reach = Math.sin(Math.PI * u) ** 2;
+    const low = c.slot % 4 < 2;
+    n.Torso.rotation.x += reach * (low ? 0.46 : 0.105);
+    n.Pelvis.position.y -= reach * (low ? 0.17 : 0.02);
+    n.ArmR.rotation.x -= reach * (low ? 0.23 : 0.87);
+    n.ArmR.rotation.z = -0.29 * reach;
+    n.ElbowR.rotation.x += reach * 0.24;
   }
   if (o === customer && c?.stage === "pay") {
     n.ArmL.rotation.x = -1.16;

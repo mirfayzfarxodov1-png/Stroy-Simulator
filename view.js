@@ -36,7 +36,7 @@ if (R.isWebGLRenderer) {
       "gl_FragColor = vec4( retColor, 1.0 );",
       "retColor=mix(retColor,vec3(.072,.105,.154)+.12*max(direction.y,0.),overcast);retColor=mix(retColor,vec3(.006,.012,.048),dusk);gl_FragColor=vec4(retColor,1.);",
     );
-  sky.renderOrder = -5;
+  sky.renderOrder = 1000;
   world.add(sky);
   world.userData.sky = sky;
 }
@@ -218,6 +218,7 @@ function vehicle(p, car = false) {
   }
   return a;
 }
+const treeSites = [];
 const town = group(world),
   intro = group(world),
   game = group(world);
@@ -240,6 +241,10 @@ for (let j = -9; j < 14; j++) {
     for (let f of [-1, 1])
       box(town, 0x458dbb, x + f, k, -15.48, 0.82, 0.8, 0.1);
   for (let z of [-12, 797]) {
+    if (R.isWebGLRenderer) {
+      treeSites.push([x, z]);
+      continue;
+    }
     box(town, 0x9b593b, x, 1, z, 0.42, 2.6, 0.45);
     box(town, 0x3d6944, x, 3, z, 3.6, 3.9, 3.4, leaf);
     box(town, 0x789343, x + 0.75, 3.65, z, 2.9, 2.6, 3, leaf);
@@ -444,6 +449,10 @@ for (let x = -36; x <= 36; x += 4) {
     for (let j of [-1, 1]) box(block, 0x386a86, x + j, y, 798.96, 1, 1, 0.1);
   for (let z of [10, 38, 75, 110, 160, 195])
     if (Math.abs(x) > 13 && Math.abs(x) < 35) {
+      if (R.isWebGLRenderer) {
+        treeSites.push([x, z]);
+        continue;
+      }
       box(block, wood, x, 1.16, z, 0.45, 2.5, 0.45, cyl);
       box(block, green, x, 2.73, z, 2.8, 3.25, 2.7, leaf);
       box(block, 0x80c933, x + 0.35, 3.35, z, 2.4, 2.4, 2.5, leaf);
@@ -510,10 +519,11 @@ for (let side of [-1, 1])
     if (Math.abs(z - 25) < 6 || (side === -1 && Math.abs(z - 312) < 4))
       continue;
     if (Sim.shops.some(([a, b]) => Math.abs(b - z) < 8)) continue;
-    box(road, wood, x, 1.1, z, 0.46, 2.3, 0.46, cyl);
+    if (!R.isWebGLRenderer) box(road, wood, x, 1.1, z, 0.46, 2.3, 0.46, cyl);
     box(road, 0x386249, x, 2.6, z, 2.6, 3.2, 2.8, leaf);
     box(road, 0x819056, x + 0.3, 3.7, z, 2, 2.2, 2, leaf);
-    box(road, 0x608b8b, side * 23, 1, z, 17, 7 + Math.sin(z) * 4, 13, leaf);
+    if (!R.isWebGLRenderer)
+      box(road, 0x608b8b, side * 23, 1, z, 17, 7 + Math.sin(z) * 4, 13, leaf);
     box(road, white, side * 3.73, 0.48, z, 0.16, 0.96, 0.16);
     box(road, red, side * 3.73, 0.83, z, 0.18, 0.15, 0.18);
   }
@@ -642,6 +652,7 @@ function sound(b) {
   beep();
 }
 function modal(title, html) {
+  cancelAction();
   keys = {};
   joy = [0, 0];
   panel.innerHTML =
@@ -765,7 +776,7 @@ async function answer(yes) {
 function help() {
   modal(
     "Birinchi savdo",
-    "<p>L — smena hisoboti. Do‘konni oching. Xaridor aytgan tovarni tokchadan oling va unga bering. Kassada skanerni oling, har bir mahsulotning shtrix-kodini bosing va naqd pulni tortmaga joylang.</p><p>G — imolar, B — o‘rta barmoq, H — urish, V — so‘kish. WASD bilan yuring. Space bilan sakrang. Sichqoncha yoki barmoq bilan ekranni surib atrofga qarang. Aylanish uchun ← → ham ishlaydi.</p><p>Xaritadan bozorni tanlang. Sotuvchiga yaqinlashib savdolashing. Kassada E ni bosing. Prixod → Tovar yaratish orqali nomni yozing. Barkod bo‘lsa skanerlang, saqlang, chekni chiqaring va yorliqni yopishtiring. Tokchada E ni bosing.</p><p>R — arava yoki yukni ortish. Q — qo‘yib yuborish. Tushirish uchun «Yukni olish» tugmasi. F — raqs. M — xarita. Onlayn rejimda har kim o‘z qahramonini boshqaradi.</p>",
+    "<p>E — yoningizdagi amal. Yuk yoki transportni olish uchun 2 soniya ushlang. Tab — boshqa amal, Q — qo‘yish, R — transport. Space — sakrash yoki tormoz. C — kamera. N — FPS.</p><p>L — smena hisoboti. Do‘konni oching. Xaridor tovarlarni o‘zi savatga oladi. Kassada skanerni oling, har bir mahsulotning shtrix-kodini bosing va naqd pulni tortmaga joylang.</p><p>G — imolar, B — o‘rta barmoq, H — urish, V — so‘kish. WASD bilan yuring. Space bilan sakrang. Sichqoncha yoki barmoq bilan ekranni surib atrofga qarang. Aylanish uchun ← → ham ishlaydi.</p><p>Xaritadan bozorni tanlang. Sotuvchiga yaqinlashib savdolashing. Kassada E ni bosing. Prixod → Tovar yaratish orqali nomni yozing. Barkod bo‘lsa skanerlang, saqlang, chekni chiqaring va yorliqni yopishtiring. Tokchada E ni bosing.</p><p>R — arava yoki yukni ortish. Q — qo‘yib yuborish. Tushirish uchun «Yukni olish» tugmasi. F — raqs. M — xarita. Onlayn rejimda har kim o‘z qahramonini boshqaradi.</p>",
   );
 }
 
@@ -794,6 +805,7 @@ function home() {
   $("hud").hidden = true;
 }
 function start(n, c = "") {
+  cancelAction();
   beep();
   epoch++;
   panel.close();
@@ -806,6 +818,7 @@ function start(n, c = "") {
   reportSeen = 0;
   introUntil = performance.now() + 8500;
   $("actions").innerHTML = "";
+  updateIntents([]);
   $("teamBtn").hidden = !c;
   cam.position.set(-0.35, 1.73, 4.8);
   me = 0;
@@ -834,7 +847,7 @@ function act(k, i = me) {
   if (
     k === "use" &&
     !Sim.held(s, i) &&
-    s.customer?.carrier !== i &&
+    Sim.available(s, s.ps[i])?.g == null &&
     (Sim.atDealer(s.ps[i], false) || Sim.atDealer(s.ps[i], true))
   ) {
     me = i;
@@ -848,13 +861,16 @@ function act(k, i = me) {
     i === me
   )
     yaw = -(s.car.yaw ?? -Math.PI) - Math.PI;
+  if (k === "garage") return garage();
   if (k === "monitor") return watchStore();
   let cargo = Sim.held(s, i);
   if (
     !cargo &&
     Sim.near(s.ps[i], -2, -4) &&
-    s.customer?.carrier !== i &&
-    (k === "pc" || k === "use" || k === "ring" || k.startsWith("scan:"))
+    (k === "pc" ||
+      (k === "use" && Sim.available(s, s.ps[i])?.g == null) ||
+      k === "ring" ||
+      k.startsWith("scan:"))
   ) {
     me = i;
     act("seat", i);
@@ -925,6 +941,7 @@ onkeydown = (e) => {
     if (e.code == "Enter") start(1);
     return;
   }
+  if (keyAction(e)) return;
   if (e.code === "Space" && Sim.held(s, me)?.model) {
     if (!R.isWebGLRenderer) advanceCanvasClock();
     e.preventDefault();
@@ -956,10 +973,12 @@ onkeydown = (e) => {
   });
 };
 onkeyup = (e) => {
+  checkHold(e.code, true);
   if (!R.isWebGLRenderer) advanceCanvasClock();
   delete keys[e.code];
 };
 onblur = () => {
+  cancelAction();
   keys = {};
   joy = [0, 0];
 };
@@ -1043,10 +1062,9 @@ function fp(p, a, t, dt) {
   );
   cam.updateMatrixWorld();
   hand.visible = true;
-  hand.position.y =
-    (a?.g != null || s.customer?.carrier === me ? -0.38 : -0.01) + bob * 0.55;
+  hand.position.y = (a?.g != null ? -0.38 : -0.01) + bob * 0.55;
   hand.rotation.z = dance ? 0.36 * Math.cos(t * 8) : bob * 0.52;
-  pack.visible = a?.g != null || s.customer?.carrier === me;
+  pack.visible = a?.g != null;
   for (let j = 0; j < 2; j++) {
     let arm = hand.children[j];
     arm.position.z = -0.52;
@@ -1103,13 +1121,18 @@ function fp(p, a, t, dt) {
             : [s.cart.x, s.cart.z, "Arava"]);
   let c = s.customer;
   if (!a && c && goal !== -3) {
-    if (c.stage === "ask")
-      dest = c.carrier === me ? [c.x, c.z, "Mijoz"] : [2, -4, "Tokcha"];
+    if (c.stage === "browse" || c.stage === "reach") dest = [-2, -4, "Kassa"];
     if (c.item) dest = [-2, -4, "Kassa"];
   }
   if (a?.model && s.tow === a.model && s.cart.cargo)
     dest = [0, 0, "Stroy Shop"];
-  if (goal < 0 && !a && s.customer?.carrier !== me)
+  if (
+    goal < 0 &&
+    !a &&
+    !c?.item &&
+    c?.stage !== "browse" &&
+    c?.stage !== "reach"
+  )
     dest =
       goal === -3
         ? [-8, 200, "Uy"]
@@ -1190,16 +1213,17 @@ function ui(p, a) {
   brakeKey.hidden = !a?.model;
   let m = Sim.market(p),
     buttons = [],
-    add = (k, t) =>
+    intents = [],
+    add = (k, t) => {
+      intents.push([k, t]);
+      if (!document.body.classList.contains("touch-player")) return;
+      const how = pickupTarget(k, me)
+        ? `data-hold="${k}"`
+        : `onclick="act('${k}')"`;
       buttons.push(
-        "<button " +
-          (buttons.length ? "" : "class=play") +
-          " onclick=\"act('" +
-          k +
-          "')\">" +
-          t +
-          "</button>",
+        `<button ${buttons.length ? "" : "class=play"} ${how}>${t}</button>`,
       );
+    };
   let target = m < 0 ? "" : Sim.shops[m][2];
   if (!a && Sim.near(p, -6.8, 312) && !p.expressUntil && p.expressDay !== s.day)
     add("express", "07-shkaf • Olish +145 000 so‘m");
@@ -1252,10 +1276,10 @@ function ui(p, a) {
     }
     if (Sim.near(p, -2, -4)) {
       if (!s.wide || !s.car || !s.bike || !s.tv || !s.cameras)
-        buttons.push('<button onclick="garage()">Xaridlar</button>');
+        add("garage", "Xaridlar");
     }
     let b = Sim.available(s, p);
-    if (b && b.g != null) add("use", "Yukni ushlash");
+    if (b && b.g != null) add("use", Sim.goods[b.g][0] + " · Olish");
   }
   let v = reserved ? null : Sim.transport(s, p);
   if (v && a !== v && !a?.model) {
@@ -1280,7 +1304,8 @@ function ui(p, a) {
     buttons.push(
       '<button onclick="me=(me+1)%localCount">P' + (me + 1) + " ⇄</button>",
     );
-  if (Sim.near(p, -1.55, 1.13)) add("talk", "Salimdan so‘rash");
+  if (!a && p.z > -0.45 && Sim.near(p, -1.55, 1.13))
+    add("talk", "Salimdan so‘rash");
   if (
     !a &&
     (p.police?.started ||
@@ -1288,6 +1313,21 @@ function ui(p, a) {
     m < 0
   )
     add("hit", "Turtish");
+  if (intents.length > 1) {
+    const first = intents.findIndex(([k]) =>
+      [
+        "use",
+        "unload",
+        "collect",
+        "drawer",
+        "deposit",
+        "stopThief",
+        "hitch",
+      ].includes(k),
+    );
+    if (first > 0) intents.unshift(intents.splice(first, 1)[0]);
+  }
+  updateIntents(intents);
   let str = buttons.join("");
   if (str != prev) {
     $("actions").innerHTML = str;
@@ -1373,7 +1413,7 @@ function advanceGame(dt) {
       (keys[keysForCart[1]] || 0) - (keys[keysForCart[3]] || 0) - joy[0];
     yaw += T.MathUtils.clamp(turn, -1, 1) * 1.58 * dt;
   }
-  if (!code && (!panel.open || $("liveCam")))
+  if (!code && (!panel.open || $("liveCam") || $("pcShell")))
     Sim.tick(
       s,
       binds.map((_, i) => input(i)),
@@ -1400,7 +1440,7 @@ if (!R.isWebGLRenderer) {
     simClock = performance.now();
   });
 }
-function draw(t, dt) {
+function draw(t, dt, elapsed = dt) {
   let mobile = cam.aspect < 0.8;
   intro.visible = !s;
   game.visible = !!s;
@@ -1420,8 +1460,16 @@ function draw(t, dt) {
     friend.limbs[3].rotation.z = 1.05 + 0.23 * Math.sin(t * 4);
     friend.body.position.y = Math.abs(Math.sin(t * 3)) * 0.11;
   } else {
-    if (R.isWebGLRenderer) advanceGame(dt);
-    else advanceCanvasClock();
+    if (R.isWebGLRenderer) {
+      // Keep braking, collision and customer clocks in small steps when a GPU
+      // frame stalls. A hidden tab never replays the time it spent away.
+      let remaining = Math.min(0.4, elapsed);
+      while (remaining > 1e-6) {
+        const delta = Math.min(1 / 30, remaining);
+        advanceGame(delta);
+        remaining -= delta;
+      }
+    } else advanceCanvasClock();
     let p = s.ps[me],
       a = Sim.held(s, me);
     ui(p, a);
@@ -1541,17 +1589,21 @@ function draw(t, dt) {
           l.n == 1 ? 1 : 1.65,
           l,
         );
-    s.shelf.forEach((l, i) =>
-      s.customer?.pick === l.bar && s.customer.carrier != null
-        ? null
-        : place(
-            (i < 4 ? 2 : 6) + (i % 2 ? 0.55 : -0.55),
-            0.74 + (i % 4 > 1 ? 0.9 : 0),
-            -4.34,
-            1,
-            l,
-          ),
-    );
+    s.shelf.forEach((l, i) => {
+      const c = s.customer;
+      const x = (i < 4 ? 2 : 6) + (i % 2 ? 0.55 : -0.55);
+      const y = 0.74 + (i % 4 > 1 ? 0.9 : 0);
+      if (c?.stage !== "reach" || c.pick !== l.bar)
+        return place(x, y, -4.34, 1, l);
+      const f = T.MathUtils.smoothstep(s.t - c.at, 0.45, 1.25);
+      place(
+        x + (0.232 - 0.232 * c.basket.length) * f,
+        y + (1.12 - y) * f + 0.31 * Math.sin(f * Math.PI),
+        -4.34 + 0.5 * f,
+        1 - f * 0.65,
+        l,
+      );
+    });
     for (; n < loads.length; n++) loads[n].visible = false;
     shiftView(p, a, t, dt);
     queueView(t, dt);
@@ -1604,8 +1656,10 @@ function draw(t, dt) {
   if (s && !vr.active && Sim.held(s, me) === s.cart && !chaseView)
     lockCartHands(s.cart);
   streetLife(t, dt);
-  if (R.isWebGLRenderer) detailFrame();
-  else
+  if (R.isWebGLRenderer) {
+    detailFrame();
+    streetRenderer();
+  } else
     for (const chunk of canvasRoad)
       chunk.visible =
         Math.abs(cam.position.z - chunk.userData.center) <
@@ -1670,13 +1724,13 @@ function frame(ms) {
       sampleStart = t;
       sampleCount = 0;
     } else if (t - sampleStart >= 1.5) {
-      R.fps = Math.round(sampleCount / (t - sampleStart));
+      R.fps = Math.round((10 * sampleCount) / (t - sampleStart)) / 10;
       sampleStart = t;
       sampleCount = 0;
       setHudText(
         "fps",
         (R.mode || "Canvas") +
-          "  ·  " +
+          (R.software ? "  ·  CPU  ·  " : "  ·  ") +
           R.fps +
           " FPS  ·  " +
           Math.round(R.detail * 100) +
@@ -1694,7 +1748,8 @@ function frame(ms) {
     }
   }
   if (vr.active && R.isWebGLRenderer) R.shadowMap.autoUpdate = true;
-  draw(t, Math.min(0.1, Math.max(0, t - last)));
+  const elapsed = Math.max(0, t - last);
+  draw(t, Math.min(0.1, elapsed), elapsed > 1 ? 0.05 : elapsed);
   last = t;
 }
 
@@ -1724,6 +1779,13 @@ function renderer(flat = false) {
               antialias,
             });
             renderer.mode = kind === "webgl2" ? "WebGL 2" : "WebGL 1";
+            // Report a known software rasterizer locally, without collecting device IDs.
+            const info = gl.getExtension("WEBGL_debug_renderer_info");
+            renderer.software =
+              !!info &&
+              /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
+                gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
+              );
             if (detached) {
               const resize = renderer.setSize.bind(renderer);
               renderer.setSize = (w, h) => {

@@ -92,7 +92,8 @@ function detailToggle() {
       for (const { model, key } of importedModels.values()) {
         if (key !== "foreman" && key !== "glove") continue;
         model.traverse((o) => {
-          if (o.isMesh) todo.set(o.geometry, key === "glove" ? 13 : 10);
+          if (o.isMesh && !o.userData.batch)
+            todo.set(o.geometry, key === "glove" ? 13 : 10);
         });
       }
       const queue = Array.from(todo).filter(([g]) => !detailSet.has(g));
@@ -141,12 +142,14 @@ function detailFrame() {
         cam.position.distanceTo(parent.getWorldPosition(detailOrigin)) < 5.5);
     if (high === state.high) continue;
     state.high = high;
+    state.batch?.use(!high);
     state.model.traverse((m) => {
-      if (!m.isMesh) return;
+      if (!m.isMesh || m.userData.batch) return;
       m.baseGeometry ??= m.geometry;
       m.geometry = high
         ? detailSet.get(m.baseGeometry) || m.baseGeometry
         : m.baseGeometry;
     });
+    if (!high) state.batch?.repaint();
   }
 }

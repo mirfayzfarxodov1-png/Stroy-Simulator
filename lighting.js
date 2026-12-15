@@ -33,7 +33,10 @@ function graphicsMenu() {
   modal(
     "Grafika · " + (R.mode || "Canvas") + (R.fps ? " · " + R.fps + " FPS" : ""),
     R.isWebGLRenderer
-      ? '<div class="presets">' +
+      ? (R.software
+          ? "<p>WebGL protsessorda ishlayapti. Brauzer sozlamalarida grafik tezlashtirishni tekshiring. N bilan haqiqiy FPSni ko‘ring.</p>"
+          : "") +
+          '<div class="presets">' +
           looks
             .map(
               (name, i) =>

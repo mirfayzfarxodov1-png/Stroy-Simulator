@@ -185,7 +185,8 @@ let depositAt = -10,
   priorStage = "";
 const scanName = {
   walk: "Yo‘lakdan mijoz kelyapti",
-  ask: "Tokchadan oling",
+  browse: "Mijoz tovar tanlayapti",
+  reach: "Savatga olyapti",
   toTill: "Mijoz kassaga boryapti",
   scan: "Shtrix-kodni skanerlang",
   ring: "Kassaga kiriting",
@@ -205,7 +206,7 @@ function serviceButtons(p, a, add) {
   )
     add("hitch", s.tow ? "Aravani ajratish" : "Aravani ulash");
   if (a) return false;
-  if (desk && c?.carrier !== me) add("pc", "Kompyuter");
+  if (desk) add("pc", "Kompyuter");
   if (s.tv && s.cameras && desk) add("monitor", "Kameralarni ko‘rish");
   if (
     c?.stage.startsWith("steal") &&
@@ -213,20 +214,6 @@ function serviceButtons(p, a, add) {
   )
     add("stopThief", "O‘g‘rini to‘xtatish");
 
-  if (c?.carrier === me) {
-    if (Sim.near(p, c.x, c.z)) add("give", "Mijozga berish");
-    add("drop", "Tokchaga qaytarish");
-    return true;
-  }
-  if (c?.stage === "ask" && c.carrier == null) {
-    s.shelf.forEach((item, i) => {
-      if (Sim.near(p, i < 4 ? 2 : 6, -4))
-        add(
-          "pick:" + item.bar,
-          Sim.goods[item.g][0] + " · " + item.bar.slice(-3),
-        );
-    });
-  }
   if (desk && c?.item && c.stage !== "toTill") {
     if (["scan", "ring"].includes(c.stage)) return true;
     add(
@@ -286,20 +273,21 @@ function shiftMenu() {
 }
 function moveShopper(c, dt, p) {
   customer.position.set(c.x, 0.04, c.z);
-  const moving = ["leave", "walk", "toTill", "stealWalk", "stealRun"].includes(
-    c.stage,
-  );
+  const moving = [
+    "leave",
+    "walk",
+    "browse",
+    "toTill",
+    "stealWalk",
+    "stealRun",
+  ].includes(c.stage);
   const dx = c.x - (customer.lastX ?? c.x),
     dz = c.z - (customer.lastZ ?? c.z);
   customer.lastX = c.x;
   customer.lastZ = c.z;
   const distance = Math.min(0.45, Math.hypot(dx, dz));
   if (moving && distance > 0.0001) customer.heading = Math.atan2(dx, dz);
-  const angle = moving
-    ? (customer.heading ?? Math.PI)
-    : c.stage === "ask"
-      ? Math.atan2(p.x - c.x, p.z - c.z)
-      : Math.PI;
+  const angle = moving ? (customer.heading ?? Math.PI) : Math.PI;
   const delta = angle - customer.rotation.y;
   customer.rotation.y +=
     Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-14 * dt));
@@ -350,7 +338,7 @@ function shiftView(p, a, t, dt) {
 
   tags.forEach((o, i) => {
     let l = s.shelf[i];
-    o.visible = !!l && !(c?.carrier != null && c.pick === l.bar);
+    o.visible = !!l;
     if (o.visible) retitle(o, Sim.goods[l.g][0] + " " + l.bar.slice(-3));
   });
   let info = "";
@@ -368,20 +356,13 @@ function shiftView(p, a, t, dt) {
     let title = Sim.goods[c.want][0];
     retitle(
       customerTalk,
-      c.stage === "ask"
-        ? c.basket.length + 1 + "/" + c.count + "  " + title + " kerak!"
-        : c.stage === "pay"
-          ? "Mana, " + Sim.som(c.price)
+      c.stage === "pay"
+        ? "Mana, " + Sim.som(c.price)
+        : c.stage === "scan"
+          ? "Hisoblab bering"
           : "Rahmat!",
     );
-    info =
-      title +
-      "   /   " +
-      (c.carrier != null
-        ? c.carrier === me
-          ? "Mijozga olib boring"
-          : s.ps[c.carrier]?.name + " olib kelyapti"
-        : scanName[c.stage]);
+    info = title + "   /   " + (scanName[c.stage] || "Kuzatuv");
     if (item) {
       info += "  ·  " + Sim.som(c.price);
       itemBox.position.set(

@@ -30,15 +30,14 @@ for (let g = 0; g < 4; g++) {
   assert.equal(s.sold, 0);
   assert(!s.customer);
   S.act(s, 0, "toggle");
-  for (let k = 0; k < 210; k++) S.tick(s, [], 0.05);
+  for (let k = 0; k < 220; k++) S.tick(s, [], 0.05);
+  assert(!s.customer);
+  assert(s.next > s.t && s.next <= s.t + 12.01);
+  for (let k = 0; k < 730 && s.customer?.stage !== "scan"; k++)
+    S.tick(s, [], 0.05);
   let c = s.customer;
-  assert.equal(c.stage, "ask");
-  let p = s.ps[g];
-  Object.assign(p, { x: 2, z: -4 });
-  S.act(s, g, "pick:" + l.bar);
-  Object.assign(p, { x: c.x, z: c.z });
-  S.act(s, g, "give");
-  S.tick(s, [], 2);
+  assert.equal(s.shelf.length, 0);
+  assert.equal(c.basket[0].bar, l.bar);
   assert.equal(c.stage, "scan");
   Object.assign(s.ps[0], { x: -2, z: -4 });
   S.act(s, 0, "scan:000000");
@@ -437,15 +436,14 @@ if (process.argv.includes("--online"))
   s.sold = 1;
   s.shelf = [1, 10, 1].map((g, i) => ({ g, bar: "2400001" + i }));
   act("toggle");
-  for (let i = 0; i < 225; i++) S.tick(s, [], 0.05);
-  const c = s.customer;
-  for (let i = 0; i < 3; i++) {
-    assert.equal(c.stage, "ask");
-    Object.assign(p, { x: 2, z: -4 });
-    act("pick:" + s.shelf.find((l) => l.g === c.want).bar);
-    Object.assign(p, { x: c.x, z: c.z });
-    act("give");
+  const seen = new Set();
+  for (let i = 0; i < 950 && s.customer?.stage !== "scan"; i++) {
+    S.tick(s, [], 0.05);
+    if (s.customer) seen.add(s.customer.stage);
   }
+  assert.deepEqual([...seen], ["walk", "browse", "reach", "toTill", "scan"]);
+  const c = s.customer;
+  assert.equal(new Set(c.basket.map((item) => item.bar)).size, 3);
   assert.equal(s.shelf.length, 0);
   S.tick(s, [], 2);
   Object.assign(p, { x: -2, z: -4 });
@@ -530,8 +528,9 @@ if (process.argv.includes("--online"))
   const p = s.ps[0];
   s.open = true;
   s.shelf = [{ g: 6, bar: "24000017", price: 76 }];
-  for (let i = 0; i < 250; i++) S.tick(s, [], 0.05);
-  assert.equal(s.customer.stage, "ask");
+  for (let i = 0; i < 400 && s.customer?.stage !== "reach"; i++)
+    S.tick(s, [], 0.05);
+  assert.equal(s.customer.stage, "reach");
   const fs = require("node:fs"),
     vm = require("node:vm"),
     T = require("./three.min.js");
@@ -553,12 +552,8 @@ if (process.argv.includes("--online"))
   );
   for (let i = 0; i < 60; i++) ctx.moveShopper(s.customer, 0.016, p);
   assert(Number.isFinite(customer.rotation.y));
-  assert(
-    Math.abs(
-      customer.rotation.y - Math.atan2(p.x - s.customer.x, p.z - s.customer.z),
-    ) < 0.01,
-  );
-  console.log("Walk to ask, facing shopper, next 60 updates passed");
+  assert(Math.abs(Math.abs(customer.rotation.y) - Math.PI) < 0.01);
+  console.log("Walk to shelf, facing stock, next 60 updates passed");
 }
 {
   const s = S.init();
@@ -687,14 +682,7 @@ if (process.argv.includes("--online"))
     assert.equal(c.person, i);
     assert.equal(c.count, i === 0 ? 2 : 1);
     assert.equal(s.line.length, 2 - i);
-    while (c.stage === "ask") {
-      const l = s.shelf.find((item) => item.g === c.want);
-      Object.assign(p, { x: 2, z: -4 });
-      act("pick:" + l.bar);
-      Object.assign(p, { x: c.x, z: c.z });
-      act("give");
-    }
-    step(40);
+    for (let j = 0; j < 400 && c.stage !== "scan"; j++) step(1);
     assert.equal(c.stage, "scan");
     Object.assign(p, { x: -2, z: -4 });
     for (const l of c.basket) {
@@ -717,5 +705,44 @@ if (process.argv.includes("--online"))
   );
   console.log(
     "FIFO, three receipts, four distinct line items and single 90,000 reward passed",
+  );
+}
+{
+  // Opening an empty store must not use up the customer's wait time.
+  const s = S.init();
+  S.join(s, 0);
+  const p = s.ps[0],
+    act = (k) => S.act(s, 0, k);
+  act("toggle");
+  for (let j = 0; j < 550; j++) S.tick(s, [], 0.05);
+  assert(!s.customer);
+  Object.assign(p, { x: 2, z: -4 });
+  s.loads.push({
+    g: 0,
+    team: [0],
+    n: 1,
+    id: 1,
+    bar: "47000018",
+    owner: 0,
+    x: 2,
+    z: -4,
+    check: true,
+  });
+  act("use");
+  assert(s.next - s.t >= 12 && s.next - s.t <= 23);
+  for (let j = 0; j < 220; j++) S.tick(s, [], 0.05);
+  assert(!s.customer);
+  act("toggle");
+  for (let j = 0; j < 320; j++) S.tick(s, [], 0.05);
+  assert(!s.customer);
+  act("toggle");
+  assert(s.next - s.t >= 12 && s.next - s.t <= 23);
+  for (let j = 0; j < 950 && s.customer?.stage !== "scan"; j++)
+    S.tick(s, [], 0.05);
+  assert.equal(s.customer?.stage, "scan");
+  assert.equal(s.customer.basket[0].bar, "47000018");
+  assert.equal(s.shelf.length, 0);
+  console.log(
+    "Open, shelve, wait, close, reopen and independent checkout passed",
   );
 }

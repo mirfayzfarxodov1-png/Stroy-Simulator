@@ -1,6 +1,17 @@
-# Stroy Simulator 0.20
+# Stroy Simulator 0.21
 
 Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl va pikap Blenderda tayyorlangan GLB modellari. Transportda C tugmasi kamerani almashtiradi. WebGL bo‘lmasa, Canvas rejimi ishga tushadi.
+
+## 0.21 · Mustaqil xarid va yangi ish stoli
+
+- **Darhol o‘ynash** uchun Node.js bilan loyiha ichida `npm run offline` buyrug‘ini bajaring. Chiqqan `Stroy-WebGL-21.html` faylini boshqa kompyuterga ham ko‘chirish mumkin. Modellar, tovush va teksturalar ichiga joylangan. Bir kompyuterda 1–4 o‘yinchi ishlaydi. Do‘stlarni ID orqali ulash uchun serverli nusxani `npm start` bilan ishga tushiring.
+- **E** yoningizdagi amalni bajaradi. Tovar, yuk, naqd pul yoki transportni olish uchun tugmani 2 soniya bosib turing. Masofa uzilsa yoki tugmani erta qo‘yib yuborsangiz, olish bekor bo‘ladi. **Tab** bilan keyingi amalni, **Shift + Tab** bilan oldingisini tanlang. **Q** yukni qo‘yadi yoki transportdan tushiradi. **R** ni 2 soniya ushlab transportdan foydalaning. Telefonlarda joystik va «2 s» yozilgan tugma chiqadi.
+- Do‘kon ochiq va birinchi tovar tokchada bo‘lganda xaridor 12–23 o‘yin soniyasidan keyin yo‘lga chiqadi. O‘zi tanlab savatga soladi, so‘ng kassaga boradi. Navbatdagi xaridorlarga alohida xizmat ko‘rsatiladi.
+- **Prixod** kirimni yozadi va yorliq chiqaradi. **Kassa** har bir shtrixkodni tekshiradi. Oynani kichraytirish, kattalashtirish va pastki paneldan ilovalarni almashtirish mumkin. 3D peshtaxtadagi narx displeyi va printer Spline’dagi «Stroy • 0.21 | Kassa» maketi o‘lchamlari bo‘yicha qurilgan.
+- **Amaliy mashqlar → 05** orqali Atlas Expressni haydang. **N** haqiqiy FPS va grafik rejimini ko‘rsatadi. «CPU» belgisi dasturiy grafikani bildiradi. 60 FPS uchun har bir kadrga taxminan 16,7 ms vaqt bor. Natija videokarta, drayver va brauzerga bog‘liq.
+- Three.js WebGL rejimida harakatlanuvchi GLB qismlari bitta model sifatida chiziladi. Kamera va soyadan tashqaridagi nusxalar o‘tkazib yuboriladi. Piksel masshtabi, soya aniqligi va HD rejimi saqlangan. Daraxtlar shoxli va bargli. Terrain3D relyefi yo‘lni to‘liq qamraydi.
+
+![Stroy OS ish stoli](Stroy-Desk-21.jpg)
 
 ## 0.20 · Atlas Express va uch xaridor
 
@@ -15,7 +26,7 @@ Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl 
 
 ## Ishga tushirish
 
-- Yangi modellarni yuklash uchun yakka o‘yinda ham npm start orqali kiring. index.html bevosita ochilsa, brauzer GLB fayllarini bloklashi mumkin.
+- Loyihaning ko‘p faylli nusxasini npm start orqali oching. index.html bevosita ochilsa, brauzer GLB fayllarini bloklashi mumkin.
 - Onlayn jamoa uchun Node.js 24 bilan npm start buyrug‘ini bajaring. Qo‘shimcha paketlar kerak emas. Kompyuterda http://localhost:3000, bir xil Wi-Fi tarmog‘idagi boshqa qurilmada kompyuterning mahalliy IP manzili va 3000-port orqali kiring.
 - Har kim alohida brauzerda Jamoa oynasini ochadi. Do‘stingizning sakkiz belgili ID sini kiriting va Taklif qilish tugmasini bosing. Siz Xonaga kirish, do‘stingiz Qabul qilish tugmasini bosadi. Boshqa o‘yinchi chaqirish uchun o‘yin ichida + ID ni tanlang. Taklif 60 soniya amal qiladi. ID brauzer seansiga tegishli. O‘yin ID si saytga kirish ruxsatini bermaydi.
 - Seanslar vaqtinchalik. 20 soniya aloqasiz qolgan o‘yinchi chiqariladi. Mahalliy server qayta boshlansa xonalar yopiladi.
@@ -24,7 +35,7 @@ Birinchi shaxs ko‘rinishidagi 1–4 kishilik o‘yin. Salim, arava, mototsikl 
 
 - Piyoda bo‘sh qo‘l bilan Space yoki ↑ Sakrash tugmasini bosing. Mototsiklda Space avvalgidek ishlaydi.
 - Prixodda tovarni saqlang va chop eting. «Yorliqni qo‘lga olish»ni bosing. E yoki «Yorliqni yopishtirish» bilan qutiga yopishtiring.
-- Tokchada yetarli zaxira bo‘lsa, xaridor 2 yoki 3 ta mahsulot so‘raydi. Har birini tokchadan olib bering. Xaridor kassaga kelgach E → Kassa → Skanerni qo‘lga olish tugmasini tanlang. Har bir kodning o‘zini bosing. Jami summani tekshiring va chekni bering. Pulni oling, tortmani oching va joylang.
+- Zaxiraga qarab xaridor 1–3 ta mahsulotni o‘zi tanlaydi. Xaridor kassaga kelgach E → Kassa → Skanerni qo‘lga olish tugmasini tanlang. Har bir kodning o‘zini bosing. Jami summani tekshiring va chekni bering. Pulni oling, tortmani oching va joylang.
 - Narxlar, tushum va mukofotlar so‘mda. Hisoblashda bir birlik 1 000 so‘mga teng. Bu o‘yin iqtisodiyoti uchun belgilangan qiymat.
 - Relyef uchun Godot 4.7.2 va Terrain3D 1.1.0 ishlatilgan. tools/bake.gd ni Terrain3D o‘rnatilgan Godot loyihasida godot --headless -s bake.gd bilan ishga tushiring. ridge.bin faylining base64 ko‘rinishi atmosphere.js ichidagi heights o‘zgaruvchisiga yozilgan. Brauzerda Godot talab qilinmaydi.
 
@@ -53,11 +64,11 @@ Ismni profil orqali kiriting. Musiqa birinchi bosishdan keyin boshlanadi. Three.
 
 1. Tovarni kassada nomi bilan ro‘yxatdan o‘tkazing. Har bir qutiga EAN-8 shtrixkodi beriladi. Uni tokchaga joylang.
 2. Ekran tepasidagi «Yopiq»ni bosing. Yakka rejimda O ham ishlaydi. Do‘kon yopilganda yangi xaridor kelmaydi. Ichkarida kutayotgan xaridorning savdosini yakunlang.
-3. Tokchada so‘ralgan tovarni tanlang. Mijozga topshiring va kassaga boring. Shtrixkodni skanerlang, savdoni kassaga uring, pulni oling, tortmani oching va pulni joylang.
-4. Soatni bosib cheklarni ko‘ring. Soat 20:00 da yoki kassada smenani tugatgach, «Hisobot va taqsimot»ni bosing. Tushum hozirgi o‘yinchilar o‘rtasida teng bo‘linadi. Qoldiq bir dollardan o‘rin tartibida beriladi. Topshiriq bonuslari alohida hisoblanadi.
+3. Xaridor savatini to‘ldirguncha kassaga boring. Shtrixkodni skanerlang, savdoni kassaga uring, pulni oling, tortmani oching va pulni joylang.
+4. Soatni bosib cheklarni ko‘ring. Soat 20:00 da yoki kassada smenani tugatgach, «Hisobot va taqsimot»ni bosing. Tushum hozirgi o‘yinchilar o‘rtasida teng bo‘linadi. Qoldiq ming so‘mdan o‘rin tartibida beriladi. Topshiriq bonuslari alohida hisoblanadi.
 5. M orqali uy maydonini belgilang. Jamoa uyi 240 000 so‘m, karavot 80 000 so‘m turadi. Karavot bo‘lmasa kassada tunash mumkin. Hamma uxlashni tanlaganda yangi kun boshlanadi.
 
-Kassa yonidagi xaridlar orqali mototsikl (350 000 so‘m) yoki pikap (700 000 so‘m) oling. R bilan minib, aravaga yaqinlashing va «Aravani ulash»ni bosing. Yukni tushirish uchun avval aravani ajrating.
+Kassa yonidagi xaridlar orqali mototsikl (350 000 so‘m) yoki pikap (700 000 so‘m) oling. R ni 2 soniya ushlab minib, aravaga yaqinlashing va «Aravani ulash»ni bosing. Yukni tushirish uchun avval aravani ajrating.
 
 ## Uzoq qatnov va kuzatuv
 

@@ -57,6 +57,8 @@ http
         "express.js",
         "store14.js",
         "road-sounds.js",
+        "controls.js",
+        "render-pass.js",
         "shop.js",
         "reflector.js",
         "lighting.js",

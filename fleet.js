@@ -319,7 +319,7 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
     y1 = 0;
   const bounds = new T.Box3();
   root.traverseVisible((mesh) => {
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh || mesh.userData.batch) return;
     const g = mesh.geometry;
     if (!g.boundingBox) g.computeBoundingBox();
     m.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld);
@@ -390,7 +390,7 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
   z.fill(0, 0, h * size);
   const sunDir = new T.Vector3(-0.5, 0.8, 0.45).normalize();
   root.traverseVisible((mesh) => {
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh || mesh.userData.batch) return;
     const g = mesh.geometry,
       idx = g.index.array,
       P = g.attributes.position.array,
@@ -640,7 +640,7 @@ function animateFace(parent, n, t) {
     (parent === guide &&
       s &&
       (s.ps[me]?.lessonEnd > s.t || !$("dialogue").hidden)) ||
-    (parent === customer && s?.customer?.stage === "ask");
+    (parent === customer && s?.customer?.stage === "reach");
   const clock = t + (id + slot + 2) * 0.73 + parent.position.x * 0.19;
 
   n.Mouth.scale.y = speech ? 1 + 0.52 * Math.sin(t * 21) : 1;

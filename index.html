@@ -12,7 +12,7 @@
   <body>
     <output id="fps" hidden>FPS…</output>
     <div id="menu">
-      <div class="chapter">20 &nbsp; / &nbsp; SAVDO SIMULYATORI</div>
+      <div class="chapter">21 &nbsp; / &nbsp; SAVDO SIMULYATORI</div>
       <div class="logo"><strong>STROY</strong><b>SIMULATOR</b></div>
       <div class="season">USTALAR KO‘CHASI</div>
       <div class="buttons">
@@ -38,7 +38,7 @@
       ><button onclick="sound(this)" aria-label="Musiqa">♫</button
       ><button onclick="help()">?</button>
     </div>
-    <div id="version">STROY &nbsp; / &nbsp; 0.20</div>
+    <div id="version">STROY &nbsp; / &nbsp; 0.21</div>
     <section id="hud" hidden>
       <div id="dash12" hidden></div>
       <div id="timebar">
@@ -79,6 +79,11 @@
       </div>
       <div id="pad"><i></i></div>
       <div id="actions"></div>
+      <div id="keyHint" role="status" hidden>
+        <kbd></kbd>
+        <div><strong></strong><small></small></div>
+        <span></span>
+      </div>
       <div id="toast"></div>
     </section>
     <button id="gpuNotice" hidden onclick="location.reload()">
@@ -112,6 +117,8 @@
     <script src="heightmap.js"></script>
     <script src="motion.js"></script>
     <script src="detail.js"></script>
+    <script src="controls.js"></script>
+    <script src="render-pass.js"></script>
     <script src="garage.js"></script>
     <script src="shop.js"></script>
   </body>

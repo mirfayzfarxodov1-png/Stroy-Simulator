@@ -32,9 +32,9 @@ function mountDesktop(base) {
     const hit = ray.intersectObject(screenMesh)[0];
     if (hit) {
       act(Sim.held(s, me) ? "use" : "pc");
-      if (panel.open && $("pcShell") && hit.uv.y > 0.35 && hit.uv.y < 0.82) {
-        if (hit.uv.x < 0.44) receiveStock();
-        if (hit.uv.x > 0.56) checkout();
+      if (panel.open && $("pcShell") && hit.uv.x < 0.21) {
+        if (hit.uv.y > 0.59 && hit.uv.y < 0.94) receiveStock();
+        else if (hit.uv.y > 0.21 && hit.uv.y < 0.56) checkout();
       }
     }
   });
@@ -75,64 +75,254 @@ function mountDesktop(base) {
     box(game, 0xffebca, j * 1.86, 3.1, -4.95, 2.34, 0.05, 0.13);
   }
 }
+// Render the same dusk skyline on both the world monitor and the full desktop.
+let wallpaper;
+function osBackdrop() {
+  if (wallpaper) return wallpaper;
+  const c = document.createElement("canvas");
+  c.width = 1600;
+  c.height = 900;
+  const g = c.getContext("2d");
+  const gradient = g.createLinearGradient(0, 0, 0, 810);
+  for (const [p, v] of [
+    [0, "#163655"],
+    [0.32, "#5d88ad"],
+    [0.6, "#f8ab79"],
+    [0.76, "#ffd082"],
+    [1, "#284862"],
+  ])
+    gradient.addColorStop(p, v);
+  g.fillStyle = gradient;
+  g.fillRect(0, 0, 1600, 900);
+  const rectangle = (color, ...bounds) => {
+    g.fillStyle = color;
+    g.fillRect(...bounds);
+  };
+  function line(color, w, x, y, u, v) {
+    g.lineWidth = w;
+    g.strokeStyle = color;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(u, v);
+    g.stroke();
+  }
+  let seed = 2026;
+  const r = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  for (let i = 0; i < 139; i++)
+    rectangle("#ffeece7f", r() * 1600, r() * 270, 2, 2);
+  const glow = g.createRadialGradient(1058, 491, 85, 1058, 491, 550);
+  glow.addColorStop(0, "#ffb573bd");
+  glow.addColorStop(1, "#ffa76c00");
+  g.fillStyle = glow;
+  g.fillRect(0, 0, 1600, 900);
+  g.fillStyle = "#fff0bd";
+  g.beginPath();
+  g.arc(1058, 491, 91, 0, Math.PI * 2);
+  g.fill();
+  for (let j = 0; j < 3; j++) {
+    g.fillStyle = ["#ac797c", "#806879", "#494f6b"][j];
+    g.beginPath();
+    g.moveTo(0, 900);
+    for (let x = 0; x < 1640; x += 22)
+      g.lineTo(
+        x,
+        497 +
+          j * 55 +
+          65 * Math.sin(x * 0.005 + 3.2 + j * 0.3) +
+          Math.cos(x * 0.021 + j) * 22 -
+          r() * 27,
+      );
+    g.lineTo(1600, 900);
+    g.fill();
+  }
+  for (let i = 0; i < 10; i++) {
+    const x = 670 + r() * 270,
+      y = 270 + r() * 133,
+      w = 3 + r() * 8;
+    line("#243d57", 2, x - w, y, x, y + w * 0.34);
+    line("#243d57", 2, x, y + w * 0.34, x + w, y - w * 0.39);
+  }
+  function crane(x, y, w, d) {
+    g.save();
+    g.translate(x, y);
+    g.scale(d, d);
+    const metal = "#233852";
+    rectangle(metal, -12, 0, 5, 650);
+    rectangle(metal, 7, 0, 5, 650);
+    for (let i = 0; i < 19; i++) {
+      line(metal, 3, -9, 30 * i, 9, 30 * i + 15);
+      line(metal, 3, 9, 30 * i + 15, -9, 30 * i + 30);
+    }
+    line(metal, 3, -105, 0, 0, -78);
+    line(metal, 3, 0, -78, w - 18, 0);
+    line(metal, 6, 0, -78, 0, 0);
+    rectangle("#ffa855", -3, -84, 6, 6);
+    rectangle(metal, -111, 0, w + 111, 5);
+    rectangle(metal, -111, 16, w + 111, 4);
+    for (let j = -110; j < w - 10; j += 26) {
+      line(metal, 3, j, 0, j + 13, 18);
+      line(metal, 3, j + 13, 18, j + 26, 0);
+    }
+    rectangle(metal, -112, 15, 52, 26);
+    rectangle(metal, 9, 15, 31, 31);
+    rectangle("#feb77e", 17, 22, 17, 13);
+    line(metal, 2, w - 61, 18, w - 61, 178);
+    line(metal, 2, w - 53, 18, w - 53, 178);
+    rectangle(metal, w - 65, 175, 16, 12);
+    rectangle(metal, w - 60, 180, 6, 18);
+    g.restore();
+  }
+  crane(1330, 333, 309, -1);
+  crane(559, 460, 280, 0.69);
+  for (let j = 0; j < 3; j++) {
+    const color = ["#414964", "#253b54", "#102338"][j];
+    for (let x = -30; x < 1600;) {
+      const w = 29 + Math.floor(r() * 83),
+        y =
+          708 +
+          j * 68 -
+          Math.floor(r() * 129) -
+          (Math.abs(x - 930) > 490 ? r() * 90 : 0);
+      rectangle(color, x, y, w, 900 - y);
+      rectangle(color, x + 9, y - 12, w * 0.45, 14);
+      if (r() > 0.54) rectangle(color, x + w * 0.65, y - 48, 3, 50);
+      for (let u = x + 9; u < x + w - 9; u += 12)
+        for (let v = y + 10; v < 900; v += 15)
+          if (r() > 0.73)
+            rectangle(r() > 0.5 ? "#fbc189" : "#ffda9d7f", u, v, 6, 5);
+      x += w + 1;
+    }
+  }
+  const wash = g.createLinearGradient(0, 0, 1130, 0);
+  wash.addColorStop(0, "#0618288f");
+  wash.addColorStop(0.75, "#06182800");
+  g.fillStyle = wash;
+  g.fillRect(0, 0, 1600, 900);
+  wallpaper = c.toDataURL("image/jpeg", 0.95);
+  osBackdrop.canvas = c;
+  return wallpaper;
+}
 function paintScreen(title, detail = "") {
   if (displayState === title + detail) return;
   displayState = title + detail;
   const tex = screenMesh.material.map,
     g = tex.image.getContext("2d");
-  const bg = g.createLinearGradient(0, 0, 512, 284);
-  bg.addColorStop(0, "#112435");
-  bg.addColorStop(1, "#137c77");
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 512, 284);
-  g.fillStyle = "#112334";
-  g.fillRect(0, 238, 512, 46);
-  g.font = "bold 20px Arial";
-  g.fillStyle = "white";
-  g.fillText("STROY    /    " + title, 24, 268);
+  osBackdrop();
+  g.drawImage(osBackdrop.canvas, 0, 0, 512, 284);
+  g.fillStyle = "#071627ef";
+  g.fillRect(0, 253, 512, 31);
+  g.font = "bold 16px Arial";
+  g.fillStyle = "#e1f2f6";
+  g.fillText("STROY   /   " + title, 17, 274);
   if (title === "Ish stoli") {
-    ["Prixod", "Kassa"].forEach((word, i) => {
-      let x = 94 + i * 210;
-      g.fillStyle = i ? "#ff965d" : "#65e5c2";
-      g.fillRect(x, 57, 109, 95);
-      g.font = "bold 55px Arial";
-      g.fillStyle = "#082c36";
-      g.fillText(i ? "≡" : "+ ", x + 37, 123);
-      g.font = "bold 25px Arial";
-      g.fillStyle = "white";
-      g.fillText(word, x + 16, 194);
+    ["Prixod", "Kassa"].forEach((name, i) => {
+      const y = 29 + i * 107;
+      g.fillStyle = i ? "#ff9a52" : "#64edc5";
+      g.beginPath();
+      g.roundRect(34, y, 57, 55, 12);
+      g.fill();
+      g.fillStyle = "#132935";
+      g.font = "bold 43px Arial";
+      g.fillText(i ? "≡" : "+", 50, y + 42);
+      g.fillStyle = "#fff";
+      g.font = "bold 17px Arial";
+      g.fillText(name, 36, y + 78);
     });
+    g.font = "bold 23px Arial";
+    g.fillText("STROY", 393, 40);
   } else {
-    g.fillStyle = "#99ffe2";
-    g.font = "bold 41px Arial";
-    g.fillText(title, 32, 91);
-    g.fillStyle = "white";
+    g.fillStyle = "#102337ee";
+    g.beginPath();
+    g.roundRect(28, 27, 456, 194, 13);
+    g.fill();
+    g.fillStyle = "#94f2cf";
+    g.font = "bold 40px Arial";
+    g.fillText(title, 56, 90);
+    g.fillStyle = "#fff";
     g.font = "bold 29px Arial";
-    g.fillText(detail, 32, 165, 450);
+    g.fillText(detail || "Ombor kirimi", 56, 163, 395);
   }
   tex.needsUpdate = true;
 }
+const osIcons = {
+  home: '<path d="M4 18v-5h3v5zm6 0V9h3v9zm6 0V5h3v13z" fill="currentColor"/>',
+  stock:
+    '<path d="M3 7 12 2l9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5V13"/>',
+  sale: '<path d="M6 4h12v6H6zM7 10l-4 6v4h18v-4l-4-6M4 16h16M9 13h.1m2.9 0h.1m2.9 0h.1"/>',
+  off: '<path d="M12 3v9M7 6a8 8 0 1 0 10 0"/>',
+  grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>',
+  exit: '<path d="m6 6 12 12M6 18 18 6"/>',
+};
+function glyph(id) {
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-width="1.65">' +
+    osIcons[id] +
+    "</svg>"
+  );
+}
+function osTime() {
+  const mins = s.night ? 1200 : 480 + Math.floor((s.t - s.dawn) * 3);
+  return (
+    String(Math.floor(mins / 60)).padStart(2, "0") +
+    ":" +
+    String(mins % 60).padStart(2, "0")
+  );
+}
 function pcPage(title, html, detail) {
   paintScreen(title, detail);
+  const desk = title === "Ish stoli",
+    receiving = title === "Prixod";
+  const page = desk
+    ? html
+    : `<section class="osWindow">
+    <div class="titleBar"><b>${glyph(receiving ? "stock" : "sale")} ${title}</b>
+    <span>${receiving ? "Ombor kirimi" : "Savdo nuqtasi 01"}</span>
+    <button aria-label="Yig‘ish" onclick="computer()">─</button>
+    <button id="maximize" aria-label="O‘lchamni almashtirish">${glyph("grid")}</button>
+    <button aria-label="Ilovani yopish" onclick="computer()">${glyph("exit")}</button></div>
+    <div class="osContent">${html}</div></section>`;
   modal(
     "STROY",
-    '<section id="pcShell"><header><b>STROY OS</b>　' +
-      title +
-      "<span>" +
-      s.day +
-      "-kun</span></header>" +
-      html +
-      (title === "Ish stoli"
-        ? ""
-        : '<button class="pcHome" onclick="computer()">← Ish stoli</button>') +
-      "</section>",
+    `<section id="pcShell" class="${desk ? "isDesk" : ""}">
+    <div class="osTop"><strong>${glyph("home")}STROY <em>OS</em></strong>
+    <span id="osDoor"></span><span class="osUser"></span></div>
+    <div class="osSpace">${page}</div>
+    <footer class="osBar">
+    <button class="osStart" onclick="computer()" title="Ish stoli">${glyph("home")}<span>Ish stoli</span></button>
+    <button class="osStock" title="Prixod" aria-label="Prixod" onclick="receiveStock()">${glyph("stock")}</button>
+    <button class="osSale" title="Kassa" aria-label="Kassa" onclick="checkout()">${glyph("sale")}</button>
+    <time id="osClock"></time></footer></section>`,
   );
-  panel.lastElementChild.textContent = "Kompyuterdan turish";
+  $("pcShell").style.setProperty("--os-bg", 'url("' + osBackdrop() + '")');
+  panel.querySelector(".osUser").textContent = s.ps[me].name;
+  panel.lastElementChild.innerHTML = glyph("off") + "<span>Turish</span>";
+  panel.lastElementChild.setAttribute("aria-label", "Kompyuterdan turish");
+  if ($("maximize"))
+    $("maximize").onclick = () =>
+      panel.querySelector(".osWindow").classList.toggle("zoomed");
+  osUpdate();
+}
+function osUpdate() {
+  const time = osTime();
+  setHudText("osClock", s.day + "-kun  ·  " + time);
+  setHudText("osDoor", s.open ? "●  Ochiq" : "●  Yopiq");
+  if ($("wallClock")) {
+    setHudText("wallClock", time);
+    setHudText(
+      "deskStats",
+      s.day +
+        "-kun    /    " +
+        (s.customer?.stage === "scan" ? "Mijoz kassada" : s.sold + " ta savdo"),
+    );
+  }
 }
 function computer() {
   pcPage(
     "Ish stoli",
-    '<div class="apps"><button onclick="receiveStock()"><i>＋</i>Prixod</button><button onclick="checkout()"><i>≡</i>Kassa</button></div>',
+    `<div class="apps">
+    <button onclick="receiveStock()"><i>${glyph("stock")}</i>Prixod</button>
+    <button onclick="checkout()"><i>${glyph("sale")}</i>Kassa</button></div>
+    <div class="clockWidget"><time id="wallClock"></time><span id="deskStats"></span></div>`,
   );
 }
 function receiveStock() {
@@ -145,12 +335,17 @@ function checkout() {
   const c = s.customer,
     stage = c?.stage || "empty";
   let detail = "Mijoz kutilmoqda",
-    html = "<p>Mijoz kassaga kelishini kuting.</p>";
+    html =
+      "<p>" +
+      (s.open
+        ? scanName[stage] || "Mijoz kassaga kelishini kuting."
+        : "Do‘kon yopiq. Savdoni boshlash uchun do‘konni oching.") +
+      "</p>";
   if (Sim.held(s, me)) html = "<p>Avval yukni tokchaga qo‘ying.</p>";
   else if (c?.item && stage !== "toTill") {
     detail = c.scanned + " / " + c.count + "   •   " + Sim.som(c.subtotal);
     html =
-      '<div class="basket">' +
+      `<div class="orderHead"><span>Chek № ${String(s.receipts.length + 1).padStart(3, "0")}</span><strong>${c.scanned} / ${c.count} ta</strong></div><div class="basket">` +
       c.basket
         .map(
           (l, i) =>
@@ -159,7 +354,9 @@ function checkout() {
             '"><span>' +
             (i < c.scanned ? "✓ " : i + 1 + "　") +
             Sim.goods[l.g][0] +
-            "</span><strong>" +
+            "<small>" +
+            l.bar +
+            "</small></span><strong>" +
             (i < c.scanned ? Sim.som(l.price) : "—") +
             "</strong></div>",
         )
@@ -179,6 +376,7 @@ function checkout() {
   }
   pcPage("Kassa", '<div id="posWindow">' + html + "</div>", detail);
   $("posWindow").dataset.stage = stage;
+  $("posWindow").dataset.count = String(c?.scanned || 0);
   if ($("readCode")) $("readCode").onclick = () => aimScanner(c);
   if ($("issue"))
     $("issue").onclick = () => {
@@ -426,10 +624,13 @@ function districtFrame(p, a, t, dt) {
   const c = s.customer,
     pc = panel.open && $("pcShell");
   if (pc) {
+    osUpdate();
     if (!Sim.near(a || p, -2, -4)) panel.close();
     else if (
       $("posWindow") &&
-      $("posWindow").dataset.stage !== (c?.stage || "empty")
+      ($("posWindow").dataset.stage !== (c?.stage || "empty") ||
+        (!$("posWindow").classList.contains("aim") &&
+          $("posWindow").dataset.count !== String(c?.scanned || 0)))
     )
       checkout();
   } else paintScreen("Ish stoli");

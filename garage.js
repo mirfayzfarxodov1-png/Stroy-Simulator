@@ -333,7 +333,9 @@ function garageFrame(p, a, frameDelta) {
       "task",
       (a.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
         (a.tuned ? "  /  SPORT" : "") +
-        "\nW / S · Oldinga / Orqaga\nA / D · Rul     Space · Tormoz",
+        (document.body.classList.contains("touch-player")
+          ? ""
+          : "\nW / S · Gaz va orqaga    A / D · Rul\nSpace · Tormoz   C · Ko‘rish   Q · Tushish"),
     );
   const truck = importedModels.get(car);
   if (truck && s.car && truck.paint !== (s.car.paint || 0)) {
@@ -349,6 +351,7 @@ function garageFrame(p, a, frameDelta) {
         m.material.roughness = 0.29;
       }
     });
+    truck.batch?.repaint();
   }
   const link = s.coupling,
     v = s[s.tow];
@@ -457,7 +460,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozga mix berish</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button>',
   );
 }
 function dealerPractice() {
@@ -496,8 +499,8 @@ function expressDrive() {
     x: 0,
     z: 54,
     face: Math.PI,
-    msg: "C • Kabinadan ko‘rish",
-    until: 4,
+    msg: "",
+    until: 0,
   });
 }
 
@@ -536,6 +539,7 @@ function dress(actor, id) {
     }
     m.material.color.setHex(palette[k]);
   });
+  if (!rig.high) rig.batch?.repaint();
 }
 function queueView(t, dt) {
   const client = s.customer || s.departing;
@@ -586,7 +590,7 @@ function linePractice() {
   s.customer = {
     x: -0.35,
     z: -1.55,
-    stage: "ask",
+    stage: "browse",
     basket: [],
     want: 6,
     count: 2,
@@ -603,7 +607,7 @@ function linePractice() {
     x: 0.6,
     z: 1.35,
     face: Math.PI,
-    msg: "W • Tokchaga boring va mixni oling",
+    msg: "Mijoz o‘zi tanlaydi • Kassaga boring",
     until: 5,
   });
   yaw = 0;

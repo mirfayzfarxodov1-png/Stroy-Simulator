@@ -62,10 +62,10 @@ function gestures() {
 const lessons = [
   "",
   "Bosh ko‘cha orqangda. M ni bosib manzil tanla. Kompas yo‘lni ko‘rsatadi.",
-  "R bilan aravani ushla. Savdogar oldida Q bilan qo‘y. Savdolashsang, 15% tejaysan.",
-  "Yukni qo‘lga olgach, arava yonida R ni bos. Yana R bilan aravani sur.",
+  "R ni 2 soniya ushlab aravani ol. Savdogar oldida Q bilan qo‘y. Savdolashsang, 15% tejaysan.",
+  "Tab bilan tovarni tanla. E ni 2 soniya ushla. Aravaga ortish uchun R ni 2 soniya ushla.",
   "Yo‘l buzilsa ochiq chetdan o‘t. 50 soniyada kassaga yetsang, 25 000 so‘m ustama bor.",
-  "Aravani qo‘y, «Yukni olish»ni bos. Kassada E, keyin tokchada yana E.",
+  "Aravani qo‘y. Yuk uchun E ni 2 soniya ushla. Kassada Prixodni och, yorliqni yopishtir va tovarni tokchaga qo‘y.",
 ];
 const cops = avatars.map(() => {
   let c = builder(game, 0, 0, 0x284279, navy);

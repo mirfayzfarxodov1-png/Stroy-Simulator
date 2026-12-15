@@ -194,6 +194,42 @@ const Sim = (() => {
     o.z += ((z - o.z) * d) / r;
     return false;
   }
+  function scheduleVisit(s) {
+    s.next = s.t + 12 + Math.random() * 11;
+  }
+  // Only this simulation mutates stock, including when a room is online.
+  function shopForGoods(s, c, dt) {
+    if (c.stage === "browse") {
+      if (c.slot == null) {
+        c.slot = s.sold % s.shelf.length;
+        const item = s.shelf[c.slot];
+        c.want = item.g;
+        c.pick = item.bar;
+      }
+      const x = (c.slot < 4 ? 2 : 6) + (c.slot % 2 ? 0.55 : -0.55);
+      if (moveTo(c, x, -3.36, dt * 1.75)) {
+        c.stage = "reach";
+        c.at = s.t;
+      }
+      return;
+    }
+    if (s.t - c.at < 1.25) return;
+    const item = s.shelf.splice(c.slot, 1)[0];
+    delete c.slot;
+    delete c.pick;
+    item.given = s.t;
+    item.price = goods[item.g][2] + (s.wide ? 30 : 0);
+    c.basket.push(item);
+    if (c.basket.length < c.count && s.shelf.length) {
+      c.stage = "browse";
+      return;
+    }
+    c.item = c.basket[0];
+    c.want = c.item.g;
+    c.stage = "toTill";
+    c.handover = s.t;
+    c.price = c.basket.reduce((sum, line) => sum + line.price, 0);
+  }
   function shift(s, dt) {
     if (!s.night && s.t - s.dawn >= 240) {
       s.night = true;
@@ -215,10 +251,9 @@ const Sim = (() => {
     const current = s.customer;
     // Only the active buyer can touch stock. Reserve enough units for
     // their remaining requests, and leave one per customer in the line.
-    const pending =
-      current?.stage === "walk" || current?.stage === "ask"
-        ? current.count - current.basket.length
-        : 0;
+    const pending = ["walk", "browse", "reach"].includes(current?.stage)
+      ? current.count - current.basket.length
+      : 0;
     if (!s.open || (!current && !s.shelf.length)) line.length = 0;
     if (
       s.open &&
@@ -265,7 +300,8 @@ const Sim = (() => {
     }
     let c = s.customer;
     if (!c || security(s, dt)) return;
-    if (c.carrier != null && !s.ps[c.carrier]) delete c.carrier;
+    if (c.stage === "browse" || c.stage === "reach")
+      return shopForGoods(s, c, dt);
     if (c.stage === "walk") {
       let coords = [
         [-5, 1.6],
@@ -278,19 +314,19 @@ const Sim = (() => {
           s.wide &&
           (!s.sinceTheft || s.sinceTheft >= 4 || Math.random() < 0.25)
             ? "stealWalk"
-            : "ask";
-        s.sinceTheft = c.stage === "ask" ? (s.sinceTheft || 0) + 1 : 1;
+            : "browse";
+        s.sinceTheft = c.stage === "browse" ? (s.sinceTheft || 0) + 1 : 1;
       }
     } else if (c.stage === "toTill" && moveTo(c, -2, -2.55, dt * 1.5))
       c.stage = "scan";
   }
   function business(s, i, k, p, a, tell) {
     let c = s.customer,
-      desk = near(p, -2, -4),
-      rack = near(p, 2, -4) || (s.wide && near(p, 6, -4));
+      desk = near(p, -2, -4);
     if (k === "toggle") {
       if (s.night) return tell("Tungi smena tugadi");
       s.open = !s.open;
+      if (s.open && !c) scheduleVisit(s);
       if (!s.open) s.line = [];
       if (!s.open && c?.stage === "walk") s.customer = null;
       return tell(s.open ? "Do‘kon ochildi" : "Do‘kon yopildi");
@@ -383,53 +419,6 @@ const Sim = (() => {
       return tell(release ? "Qulf ochilyapti" : "Tirkama ulanyapti");
     }
     if (!c) return false;
-    if (
-      k.startsWith("pick:") &&
-      rack &&
-      !a &&
-      c.stage === "ask" &&
-      c.carrier == null
-    ) {
-      let item = s.shelf.find((v) => v.bar === k.slice(5));
-      if (!item) return tell("Tovar topilmadi");
-      c.pick = item.bar;
-      c.carrier = i;
-      return tell(goods[item.g][0] + " • Mijozga bering");
-    }
-    if (c.carrier === i) {
-      if (k === "drop") {
-        delete c.carrier;
-        return tell("Tokchaga qaytarildi");
-      }
-      if (k === "give" || k === "use") {
-        if (!near(p, c.x, c.z)) return tell("Mijozga yaqinlashing");
-        let index = s.shelf.findIndex((l) => l.bar === c.pick);
-        delete c.carrier;
-        if (index < 0 || s.shelf[index].g !== c.want)
-          return tell(
-            "Menga " + goods[c.want][0] + " kerak. Bu boshqa mahsulot!",
-          );
-        const line = s.shelf.splice(index, 1)[0];
-        line.given = s.t;
-        line.price = goods[line.g][2] + (s.wide ? 30 : 0);
-        c.basket.push(line);
-        delete c.pick;
-        p.started = s.t;
-        p.motion = "give";
-        if (c.basket.length < c.count && s.shelf.length) {
-          c.want = s.shelf[s.sold % s.shelf.length].g;
-          return tell("Yana " + goods[c.want][0] + " kerak");
-        }
-        c.item = c.basket[0];
-        c.want = c.item.g;
-        c.stage = "toTill";
-        c.handover = s.t;
-        c.price = c.basket.reduce((sum, l) => sum + l.price, 0);
-        return tell("Yoqdi! Kassada to‘layman.");
-      }
-      if (!k.startsWith("chat:") && !k.startsWith("name:"))
-        return tell("Avval tovarni topshiring");
-    }
     if (!desk || a) return false;
     if (c.item?.bar && k === "scan:" + c.item.bar && c.stage === "scan") {
       const line = c.item;
@@ -489,7 +478,8 @@ const Sim = (() => {
         basket: c.basket,
       };
       s.customer = null;
-      s.next = s.t + 4;
+      if (s.line?.length) s.next = s.t + 4;
+      else scheduleVisit(s);
       if (s.lineLesson && s.sold === 3 && !s.lineLesson.done) {
         s.lineLesson.done = true;
         p.m += 90;
@@ -642,8 +632,7 @@ const Sim = (() => {
       return tell("Transport salon oldida tayyor");
     }
     if (k === "jump") {
-      if (!a && !p.seated && !p.height && !p.vy && s.customer?.carrier !== i)
-        p.vy = 4.8;
+      if (!a && !p.seated && !p.height && !p.vy) p.vy = 4.8;
       return;
     }
     if (k === "express") {
@@ -695,6 +684,7 @@ const Sim = (() => {
       if (k === "print") {
         if (!a.bar) return;
         a.printed = true;
+        a.printedAt = s.t;
         return tell("Chek tayyor • Yorliqni yopishtiring");
       }
       let [, id, name, bar] = k.split(":");
@@ -914,7 +904,9 @@ const Sim = (() => {
         team: [i],
         owner: i,
       });
-      return tell(n > 1 ? "Sheriklar E ni bossin" : "Kassaga olib boring");
+      return tell(
+        n > 1 ? "Sheriklar E ni 2 soniya ushlasin" : "Kassaga olib boring",
+      );
     }
     if (k == "expand" && near(p, -2, -4) && !s.wide) {
       if (p.m < 550) return tell("550 000 so‘m kerak");
@@ -958,6 +950,7 @@ const Sim = (() => {
       if (a.check && (near(a, 2, -4) || (s.wide && near(a, 6, -4)))) {
         if (s.shelf.length + (s.customer?.loot ? 1 : 0) >= (s.wide ? 8 : 4))
           return tell("Tokcha to‘la");
+        if (s.open && !s.shelf.length && !s.customer) scheduleVisit(s);
         s.shelf.push({ g: a.g, owner: a.owner, bar: a.bar });
         s.loads.splice(s.loads.indexOf(a), 1);
         return tell("Tokchaga qo‘yildi!");

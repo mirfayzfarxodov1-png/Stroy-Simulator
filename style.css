@@ -897,80 +897,11 @@ dialog:has(#office) {
   width: 100%;
   font-size: 16px;
 }
-#panel:has(#pcShell) {
-  width: min(94vw, 690px);
-  padding: 0;
-  background: #172128;
-  border: 9px solid #263540;
-  border-radius: 18px;
-  box-shadow: 0 24px 60px #0009;
-}
 #panel:has(#pcShell) > h2 {
   display: none;
 }
-#pcShell {
-  background: radial-gradient(
-    ellipse at 96% 130%,
-    #14897a 0 37%,
-    #176264 37% 52%,
-    #133b4a 52% 69%,
-    #102737 69%
-  );
-  min-height: min(345px, 65vh);
-  padding: 0 5% 14px;
-  color: white;
-}
-#pcShell header {
-  background: #071c2a96;
-  margin: 0 -5.55% 18px;
-  padding: 13px 5%;
-  font-size: 14px;
-  text-align: left;
-}
-#pcShell header span {
-  float: right;
-  color: #96ffe2;
-}
-#pcShell .apps {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: min(236px, 40vh);
-  gap: 9%;
-}
-#pcShell .apps button {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  background: transparent;
-  width: 120px;
-  font-size: 17px;
-  color: white;
-  border: 0;
-  box-shadow: none;
-}
-#pcShell i {
-  font: bold 46px/82px Arial;
-  border-radius: 20px;
-  width: 82px;
-  color: #0a2a32;
-  background: linear-gradient(140deg, #abffe1, #32bdad);
-  box-shadow: 0 9px 20px #00182470;
-  transition: 0.18s;
-}
-#pcShell button:hover i {
-  transform: translateY(-5px);
-}
-#pcShell button + button i {
-  background: linear-gradient(135deg, #ffd097, #ff774d);
-}
-#pcShell .pcHome,
-#panel:has(#pcShell) > button {
-  color: #d8f6ef;
-  background: #13242e;
-  font-size: 14px;
-  margin: 4px auto;
-  padding: 11px;
+#pcShell .apps button:hover i {
+  transform: translateY(-3px);
 }
 #legend,
 #place {
@@ -1175,39 +1106,6 @@ dialog:has(#office) {
 }
 
 /* Counter and shift console */
-#panel:has(#pcShell) {
-  border: 1px solid #627681;
-  border-radius: 22px;
-  background: #10212c;
-}
-#pcShell {
-  background: linear-gradient(125deg, #173949, #0c202c 70%);
-  padding-bottom: 18px;
-}
-#pcShell header {
-  background: #071923;
-  padding: 19px 5%;
-  letter-spacing: 1px;
-  color: #a8c8d6;
-}
-#pcShell header b {
-  color: #75ffdc;
-}
-#pcShell .apps button {
-  background: linear-gradient(155deg, #2a5664, #163542);
-  border: 1px solid #77ddcb4a;
-  box-shadow: 0 10px 25px #07192375;
-  border-radius: 20px;
-}
-#pcShell .apps button:hover {
-  background: #285565;
-  transform: translateY(-3px);
-}
-#pcShell .play {
-  background: #85f3d1;
-  color: #092331;
-  border-radius: 12px;
-}
 .basket {
   background: #09202c;
   border: 1px solid #95c1cf38;
@@ -1509,4 +1407,616 @@ dialog button.partRow:focus-visible {
 }
 #brakeKey:active {
   background: #ef633e;
+}
+
+/* Contextual keyboard prompts never take pointer focus. */
+body:not(.touch-player)
+  #hud
+  :is(#jumpKey, #cameraMode, #brakeKey, #actions, #pad) {
+  display: none !important;
+}
+#keyHint:not([hidden]) {
+  position: fixed;
+  left: 50%;
+  top: 62%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  box-shadow:
+    0 8px 20px #08141e42,
+    inset 0 0 0 1px #fff2;
+  background: #102333f2;
+  pointer-events: none;
+  overflow: hidden;
+  padding: 9px 15px 10px 10px;
+  border-radius: 13px;
+  font:
+    600 14px/1.35 "Segoe UI",
+    sans-serif;
+  color: #fff;
+  width: max-content;
+  max-width: min(95vw, 520px);
+  text-align: left;
+  z-index: 3;
+}
+#keyHint kbd {
+  display: block;
+  padding: 6px;
+  min-width: 32px;
+  text-align: center;
+  background: #f3f6f4;
+  color: #172732;
+  box-shadow: 0 3px #a8b4b6;
+  border-radius: 7px;
+  font: bold 16px/1.1 monospace;
+}
+#keyHint small {
+  display: block;
+  font-size: 12px;
+  color: #91ebce;
+}
+#keyHint span:not(:empty) {
+  padding: 3px 0 3px 10px;
+  border-left: 1px solid #ffffff42;
+  font-size: 12px;
+  color: #ffca90;
+  white-space: nowrap;
+}
+#keyHint.filling:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: #6affcb;
+  transform-origin: left;
+  animation: pickup 2s linear both;
+}
+@keyframes pickup {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+#hud:has(#keyHint:not([hidden])) #toast {
+  top: auto;
+  bottom: 9%;
+  padding: 9px 14px;
+  font-size: 13px;
+}
+/* Stroy OS. The barcode aiming surface stays transparent, outside these rules. */
+#panel[open]:has(#pcShell):not(:has(.aim)) {
+  display: block;
+  width: min(96vw, 1220px);
+  height: min(92dvh, 825px);
+  margin: auto;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border: 7px solid #101b23;
+  border-radius: 19px;
+  box-shadow:
+    0 30px 85px #040f19aa,
+    0 0 0 1px #92a4aa;
+  padding: 0;
+  background: #0d2130;
+}
+#pcShell:not(:has(.aim)) {
+  color: white;
+  display: grid;
+  grid-template-rows: 44px 1fr 60px;
+  height: 100%;
+  min-height: 0;
+  background: #153550 var(--os-bg) center/cover no-repeat;
+  padding: 0;
+  isolation: isolate;
+  font:
+    500 clamp(17px, 1.6vw, 22px)/1.35 "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+#pcShell svg,
+#panel:has(#pcShell) > button svg {
+  width: 1.55em;
+  height: 1.55em;
+  display: block;
+  flex-shrink: 0;
+}
+.osTop,
+.osTop strong,
+.osBar,
+.osBar button,
+.titleBar,
+.titleBar b,
+.orderHead,
+#panel:has(#pcShell) > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.osTop {
+  padding: 0 20px;
+  color: #ecf6ff;
+  background: #0a19296e;
+  font-size: 14px;
+}
+.osTop strong {
+  letter-spacing: 1.2px;
+  font-size: 15px;
+  font-weight: 850;
+  gap: 5px;
+}
+.osTop strong svg,
+.osStart svg {
+  color: #ff9956;
+}
+.osTop em {
+  font-style: normal;
+  color: #abc0d1;
+  font-weight: 500;
+}
+.osUser {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-left: 1px solid #bbd9ee66;
+  padding-left: 14px;
+}
+#osDoor {
+  margin-left: auto;
+  white-space: nowrap;
+  padding-right: 6px;
+  color: #ffdbb9;
+}
+.osSpace {
+  display: flex;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  padding: clamp(8px, 2.4vmin, 22px);
+}
+#pcShell .apps {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 4px 12px 12px;
+  min-height: 0;
+  overflow-y: auto;
+  z-index: 1;
+}
+#pcShell .apps button {
+  border: 1px solid transparent;
+  display: grid;
+  justify-items: center;
+  font-size: clamp(16px, 2.5vmin, 22px);
+  padding: 10px 16px;
+  width: 126px;
+  color: #fff;
+  text-shadow: 0 2px 7px #091221dd;
+  gap: 9px;
+  background: none;
+  box-shadow: none;
+  border-radius: 13px;
+  letter-spacing: 0;
+  font-weight: 650;
+}
+#pcShell .apps button:hover,
+#pcShell .apps button:focus-visible {
+  background: #d5f1ff22;
+  border-color: #e3f9ff91;
+  transform: none;
+}
+#pcShell .apps i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 24%;
+  transition: transform 0.15s;
+  color: #0c4640;
+  box-shadow:
+    inset 0 1px 2px #ffffffbd,
+    0 4px 2px #157968,
+    0 9px 16px #0614245c;
+  width: clamp(58px, 10.5vmin, 94px);
+  aspect-ratio: 1;
+  background: linear-gradient(150deg, #a4ffdc, #3ed9aa);
+}
+#pcShell .apps i svg {
+  width: 61%;
+  height: 61%;
+}
+#pcShell .apps button + button i {
+  background: linear-gradient(140deg, #ffd597, #ff8e51);
+  box-shadow:
+    inset 0 1px 2px #fff9,
+    0 4px 2px #ac5226,
+    0 9px 16px #0614245c;
+  color: #74341b;
+}
+.clockWidget {
+  position: absolute;
+  right: 6%;
+  top: 8%;
+  text-align: right;
+  font-size: clamp(16px, 1.9vw, 23px);
+  color: #fff;
+  text-shadow: 0 3px 16px #17344e99;
+}
+.clockWidget time {
+  display: block;
+  line-height: 1;
+  letter-spacing: -0.068em;
+  font-weight: 350;
+  font-size: clamp(54px, 8vw, 110px);
+  margin-bottom: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.osBar {
+  padding: 0 126px 0 13px;
+  gap: 5px;
+  background: #0d1d2df7;
+  border-top: 1px solid #fcffff2b;
+}
+#pcShell .osBar button,
+#panel:has(#pcShell) > button {
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  font: 650 15px system-ui;
+  background: none;
+  padding: 9px 12px;
+  min-width: 40px;
+  box-shadow: none;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  color: #e2edf3;
+  margin: 0;
+}
+#pcShell .osBar button:is(:hover, :focus-visible),
+#panel:has(#pcShell) > button:hover {
+  background: #294459;
+}
+#pcShell .osStock svg {
+  color: #71f1c6;
+}
+#pcShell .osSale svg {
+  color: #ffab77;
+}
+#pcShell:has(#office) .osStock,
+#pcShell:has(#posWindow) .osSale,
+#pcShell.isDesk .osStart {
+  background: #375069bb;
+  box-shadow: inset 0 -2px #83edcf;
+}
+#osClock {
+  margin-left: auto;
+  white-space: nowrap;
+  font: 600 15px system-ui;
+  font-variant-numeric: tabular-nums;
+}
+#panel:has(#pcShell) > button {
+  position: absolute;
+  bottom: 8px;
+  right: 12px;
+  color: #ffbc9d;
+  background: #63372c55;
+}
+.osWindow {
+  width: min(98%, 880px);
+  margin: auto;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #bdd6e360;
+  background: #102332;
+  box-shadow: 0 17px 45px #02122375;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.osWindow.zoomed {
+  width: 100%;
+  height: 100%;
+}
+.titleBar {
+  background: #213949;
+  color: #fcfdfd;
+  font-size: 0.86em;
+  padding: 8px 10px 8px 20px;
+  gap: 6px;
+}
+.titleBar b {
+  margin-right: auto;
+  font-weight: 700;
+}
+.titleBar b svg {
+  color: #7af7d1;
+}
+.titleBar span {
+  color: #bad1de;
+  margin-right: 16px;
+  font-size: 0.88em;
+}
+#pcShell .titleBar button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 33px;
+  min-width: 0;
+  font-size: 12px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
+  color: #dfebf2;
+  border-radius: 7px;
+}
+#pcShell .titleBar button:hover {
+  background: #436477;
+}
+#pcShell .titleBar button:last-child:hover {
+  background: #bf4932;
+}
+.osContent {
+  overflow-y: auto;
+  padding: clamp(14px, 3vmin, 38px);
+  overscroll-behavior: contain;
+  scrollbar-color: #437587 #132733;
+}
+.osContent p,
+.osContent input,
+.osContent label,
+.osContent button,
+.osContent small {
+  font-size: inherit;
+  line-height: 1.35;
+}
+.osContent p {
+  color: #d5e6ef;
+  text-align: center;
+  margin: 1.5em auto;
+  max-width: 32em;
+}
+.osContent button,
+.osContent input {
+  padding: 14px 20px;
+  border-radius: 11px;
+  font-weight: 650;
+}
+#pcShell .play {
+  background: #79f4c7;
+  color: #0e2c33;
+  border: none;
+  font-weight: 750;
+  box-shadow: inset 0 -3px #12775d4f;
+  margin: 8px 0 0;
+}
+#pcShell .play:hover {
+  background: #a3ffda;
+}
+.orderHead {
+  justify-content: space-between;
+  font-size: 0.89em;
+  margin-bottom: 14px;
+  letter-spacing: 0.02em;
+  color: #c7dfec;
+}
+.orderHead strong {
+  color: #83f4cd;
+}
+#pcShell .basket {
+  background: #172f41;
+  border-radius: 12px;
+  border-color: #395064;
+}
+#pcShell .basket div {
+  padding: clamp(9px, 1.8vh, 19px) clamp(10px, 2vw, 21px);
+  font-weight: 640;
+}
+#pcShell .basket small {
+  font: 500 0.77em monospace;
+  color: #a6becd;
+  letter-spacing: 0.06em;
+  margin-left: 15px;
+}
+#pcShell .basket strong {
+  white-space: nowrap;
+}
+#pcShell .sum {
+  font-size: 1em;
+  padding: 18px 4px;
+}
+#pcShell .sum b {
+  font-size: 1.45em;
+  color: #ffbf84;
+  letter-spacing: -0.04em;
+}
+#pcShell #office {
+  background: none;
+  border: none;
+  color: white;
+  padding: 0;
+  gap: 14px;
+  font-size: inherit;
+}
+#pcShell #office header {
+  padding: 0;
+  background: none;
+  margin: 0;
+  color: #abc6d7;
+  font-size: 0.82em;
+}
+#pcShell .paper {
+  background: #fff8e6;
+  padding: 13px;
+  color: #192c34;
+  border-radius: 9px;
+  font: 500 1em/1.4 monospace;
+}
+#pcShell .paper canvas {
+  width: min(284px, 80%);
+  height: auto;
+  image-rendering: pixelated;
+}
+#pcShell #office label {
+  display: block;
+  text-align: left;
+  color: #d8e9ef;
+}
+#pcShell #office input {
+  margin: 8px 0;
+  font-size: 1em;
+  color: #fff;
+}
+#pcShell #stockError {
+  margin: 6px 0;
+  text-align: left;
+  color: #ffbd86;
+  font-size: 0.9em;
+}
+#pcShell #stockError:empty {
+  display: none;
+}
+#pcShell:has(.aim) :is(.osTop, .osBar, .titleBar),
+#panel:has(.aim) > button {
+  display: none !important;
+}
+#pcShell:has(.aim) :is(.osSpace, .osWindow, .osContent) {
+  display: contents;
+}
+@media (max-width: 640px), (max-height: 570px) {
+  #panel[open]:has(#pcShell):not(:has(.aim)) {
+    width: 99vw;
+    height: 98dvh;
+    border-width: 4px;
+    border-radius: 13px;
+  }
+  #pcShell:not(:has(.aim)) {
+    grid-template-rows: 33px 1fr 46px;
+    font-size: 17px;
+  }
+  .osSpace {
+    padding: 7px;
+  }
+  .osTop {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .osTop strong {
+    font-size: 12px;
+  }
+  .osBar {
+    padding: 0 57px 0 5px;
+    gap: 3px;
+  }
+  #panel:has(#pcShell) > button {
+    bottom: 3px;
+    right: 5px;
+  }
+  #pcShell .osBar button,
+  #panel:has(#pcShell) > button {
+    padding: 7px;
+    font-size: 14px;
+  }
+  #panel:has(#pcShell) > button span,
+  .titleBar span,
+  .osStart span {
+    display: none;
+  }
+  #osClock {
+    font-size: 13px;
+  }
+  .titleBar {
+    padding: 4px 8px 4px 12px;
+  }
+  .osWindow {
+    width: 100%;
+  }
+  #pcShell .apps {
+    padding: 10px 0;
+    gap: 6px;
+  }
+  #pcShell .apps button {
+    width: 97px;
+    padding: 9px;
+  }
+  #pcShell .basket small {
+    display: block;
+    margin: 4px 0 0;
+  }
+  #pcShell .sum b {
+    font-size: 1.24em;
+  }
+  #pcShell .sum {
+    padding: 10px 4px;
+  }
+  .osContent {
+    padding: 14px;
+  }
+  .osContent button,
+  .osContent input {
+    padding: 11px;
+  }
+}
+@media (max-height: 450px) {
+  .isDesk .apps {
+    flex-direction: row !important;
+  }
+  #pcShell:not(.isDesk):not(:has(.aim)) {
+    grid-template-rows: 0 1fr 44px;
+  }
+  #pcShell:not(.isDesk) .osTop {
+    display: none;
+  }
+  #pcShell .basket small {
+    display: inline;
+    margin-left: 8px;
+  }
+}
+#actions button[data-hold] {
+  position: relative;
+  touch-action: none;
+  overflow: hidden;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#actions button[data-hold]:after {
+  content: " · 2 s";
+  opacity: 0.8;
+}
+#actions .touch-hold:before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background: #ffa65e;
+  transform-origin: left;
+  animation: pickup 2s linear both;
+}
+body:has(#dash12:not([hidden])) #fps {
+  left: auto;
+  right: 12px;
+  bottom: 12px;
+  transform: none;
+}
+@media (max-width: 945px) {
+  #hud:has(#dash12:not([hidden])) #task {
+    max-width: 225px;
+    line-height: 1.18;
+    font-size: 10px;
+  }
+}
+@media (max-width: 600px) {
+  #hud:has(#dash12:not([hidden])) #task {
+    max-width: 185px;
+    font-size: 9px;
+  }
 }

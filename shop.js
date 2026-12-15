@@ -7,6 +7,53 @@ box(workstation, 0x314354, 0, 0, 0.26, 0.72, 0.06, 0.24);
 for (let i = -3; i <= 3; i++)
   box(workstation, white, i * 0.09, 0.037, 0.24, 0.065, 0.014, 0.09);
 mountDesktop(workstation);
+// Spline • 0.21 Kassa. Dimensions and positions in cm, relative to the GLB monitor.
+const tillKit = [
+  ["Display stand", "263d4b", 65, 1.4, 2, 23, 2.5, 16, 0.9],
+  ["Post", "435e69", 65, 17, 0, 4, 32, 4, 0.9],
+  ["Display case", "122835", 65, 34, 1, 27, 12, 4, 1.2],
+  ["LED glass", "0b2928", 65, 34, 3.1, 25, 10, 0.4, 0.2],
+  ["Ready", "40d7a4", 55, 30, 3.4, 3, 0.5, 0.25, 0.1],
+  ["Mouse mat", "213547", 47, 1, 27, 18, 1.2, 24, 0.6],
+  ["Trim", "ee8945", 47, 1.25, 38.9, 18, 0.6, 0.6, 0.14],
+  ["Printer", "204051", 67, 7.5, 26, 17, 15, 20, 1.5],
+  ["Lid", "3b5763", 67, 14.9, 26, 16.8, 3, 19.7, 1],
+  ["Paper slot", "0e2027", 67, 16.4, 30, 14, 0.7, 2, 0.3],
+  ["Form", "f4f4df", 67, 19, 30, 12, 5, 0.4, 0.14],
+  ["Status LED", "6ff6bf", 61.5, 11, 36.1, 2.3, 0.8, 0.45, 0.2],
+  ["Button", "ed8b48", 72, 11, 36.1, 3, 1.3, 0.5, 0.25],
+];
+const printerTray = group(workstation);
+for (const [name, color, x, y, z, w, h, d, r] of tillKit) {
+  const geo = R.isWebGLRenderer
+    ? new RoundedBoxGeometry(w / 100, h / 100, d / 100, 2, r / 100)
+    : cube;
+  const m = box(
+    printerTray,
+    parseInt(color, 16),
+    x / 100,
+    y / 100,
+    z / 100,
+    1,
+    1,
+    1,
+    geo,
+  );
+  if (!R.isWebGLRenderer) m.scale.set(w / 100, h / 100, d / 100);
+  m.name = name;
+}
+const priceGlass = label(
+  printerTray,
+  "0",
+  0.65,
+  0.341,
+  0.035,
+  0.238,
+  0.073,
+  "#0b2928",
+  "#89ffe2",
+);
+const ticket = printerTray.getObjectByName("Form");
 box(game, wood, -1.03, 0.48, -5.08, 0.68, 0.14, 0.62);
 box(game, navy, -1.03, 0.78, -5.41, 0.68, 0.65, 0.11);
 box(game, navy, -1.03, 0.24, -5.08, 0.18, 0.48, 0.18, cyl);
@@ -373,6 +420,14 @@ const sticker = label(
 );
 function shopView(p, a, t, dt) {
   carryFrame(s.customer || s.departing, t);
+  const printStamp = s.customer?.issued ?? a?.printedAt;
+  ticket.position.y =
+    0.19 +
+    (printStamp == null
+      ? 0
+      : 0.043 *
+        Math.sin(Math.PI * T.MathUtils.clamp((s.t - printStamp) / 1.25, 0, 1)));
+  retitle(priceGlass, Sim.som(s.customer?.subtotal || 0), "#0b2928", "#89ffe2");
   const c = s.customer,
     office = panel.open && $("office");
   if (office) {
@@ -398,10 +453,7 @@ function shopView(p, a, t, dt) {
     );
     cam.updateMatrixWorld();
   }
-  let heldItem =
-    a?.g != null
-      ? a
-      : s.shelf.find((q) => q.bar === c?.pick && c.carrier === me);
+  let heldItem = a?.g != null ? a : null;
   if (heldItem) {
     pack.scale.setScalar(0.71);
     styleParcel(pack, heldItem);
@@ -499,7 +551,9 @@ function shopView(p, a, t, dt) {
     customer.limbs[1].rotation.x = -1.35;
     customer.limbs[3].rotation.x = -1.35;
   } else customer.limbs[3].rotation.x = customer.limbs[0].rotation.x;
-  customerTalk.visible = !!c && !c.stage.startsWith("steal");
+  customerTalk.visible = ["scan", "pay", "drawer", "deposit"].includes(
+    c?.stage,
+  );
   if (c?.stage.startsWith("steal")) {
     const grab = c.stage === "stealGrab",
       run = c.stage === "stealRun",
@@ -536,7 +590,7 @@ const basketGoods = [-0.232, 0, 0.232].map((x) =>
 );
 function carryFrame(c, t) {
   carryBasket.visible =
-    !!c?.basket?.length && ["ask", "toTill", "leave"].includes(c.stage);
+    !!c && ["browse", "reach", "toTill", "leave"].includes(c.stage);
   if (!carryBasket.visible) return;
   carryBasket.position.y =
     0.94 +
