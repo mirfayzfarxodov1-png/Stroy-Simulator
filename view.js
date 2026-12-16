@@ -960,6 +960,7 @@ onkeydown = (e) => {
     return;
   }
   if (s.car && Sim.held(s,me)===s.car && !e.altKey && !e.metaKey && !e.ctrlKey) {
+    if(e.code==="KeyY" && localCount<3 && Sim.washZone32(s.car))return act("wash32");
     const light={BracketLeft:"left31",KeyX:"hazard31",BracketRight:"right31"}[e.code];
     if(light)return act(light);
   }
@@ -1188,12 +1189,14 @@ function fp(p, a, t, dt) {
     ? [0, s.hen.route[s.hen.index], "Jo‘ja " + (1+s.hen.index)]
     : [s.car.x,s.car.z,"Pikap"];
   if(goal===-7)dest=[3,68,"Zapravka"];
+  if(goal===-9)dest=[-5.65,234,'Avtoyuvish'];
   if(goal===-8)dest=[-3,68,"Avtoservis"];
   if(a?.parcel25 && goal!==-7 && goal!==-8){
     const run=Sim.runs25[a.parcel25.id];
     dest=[0,run.z,run.name];
   }
   if(s.dock26 && !s.dock26.done)dest=[0,91,'Tirkama joyi'];
+  if(s.rinse32 && !s.rinse32.end)dest=s.rinse32.washed?[0,263,"Mis"]:[-5.65,234,"Avtoyuvish"];
   if(s.help31 && !s.help31.end)dest=s.help31.fixed?[0,200,"Zavod"]:[-5,130,"Yordam"];
   if(s.run29 && !s.run29.end)dest=[0,200,"Zavod"];
   if(s.run28 && !s.run28.end)dest=[0,328,"Yoritish"];
@@ -1714,6 +1717,7 @@ function draw(t, dt, elapsed = dt) {
   animateFleet(t);
   driver27(t);
   driveFrame29(t,dt);
+  streetFrame32(t,dt);
   if (s?.lessonTow && !s.lessonTow.done && !s.coupling)
     setHudText(
       "task",
@@ -2127,9 +2131,9 @@ function renderer(flat = false) {
         mv.multiplyMatrices(camera.matrixWorldInverse, m);
         let e = mv.elements,
           d = -e[14],
-          w = Math.hypot(e[0], e[1], e[2]),
-          h = Math.hypot(e[4], e[5], e[6]),
-          z = Math.hypot(e[8], e[9], e[10]),
+          w = Math.sqrt(e[0]*e[0]+e[1]*e[1]+e[2]*e[2]),
+          h = Math.sqrt(e[4]*e[4]+e[5]*e[5]+e[6]*e[6]),
+          z = Math.sqrt(e[8]*e[8]+e[9]*e[9]+e[10]*e[10]),
           rad = (w + h + z) * 0.55;
         if (
           d + rad < 0.08 ||

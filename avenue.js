@@ -163,7 +163,7 @@ let atlas12;
 function route() {
   const places = Sim.shops.map((v, i) => [...v, i]);
   places.push(
-    [3,68,"Zapravka",-7],[-3,68,"Avtoservis",-8],
+    [-5.65,234,"OQIM · Avtoyuvish",-9],[3,68,"Zapravka",-7],[-3,68,"Avtoservis",-8],
     [8, 25, "Avtosalon", -5],
     [-8, 25, "Arava ustaxonasi", -6],
     [-6.8, 312, "Express 312", -4],
@@ -197,14 +197,14 @@ function route() {
     $("go").textContent =
       Math.round(Math.hypot(spot[0] - p.x, spot[1] - p.z)) + " m　→";
     $("wares").textContent =
-      id === -4
+      id === -9 ? 'Y · 15 000 so‘m · 6 soniya to‘xtab turing' : id === -4
         ? "07-shkaf → do‘kon kassasi  ·  90 s  ·  +145 000 so‘m"
         : Sim.inventory[id]?.map((k) => Sim.goods[k][0]).join("  ·  ") ||
           "Manzilga yo‘l";
     atlas12.dirty = true;
     mapActors();
   }
-  for (const id of [-1,-7,-8,-5,-6,-4,-2,-3]) {
+  for (const id of [-1,-7,-8,-9,-5,-6,-4,-2,-3]) {
     const button = document.createElement("button");
     button.value = id;
     button.textContent = places.find(spot => spot[3] === id)[2];

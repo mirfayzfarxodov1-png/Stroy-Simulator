@@ -1004,3 +1004,63 @@ console.log("Roadside repair, hazard reset, payout, deadline and driver authorit
  assert.equal(p.m,700);
  console.log("Complete 68 to 200 m roadside drive passed without collisions");
 }
+// 0.32. Drive, wash, cancel, retry, speed enforcement and no double charges.
+function patrolTest32(){
+ const s=S.init(); S.join(s,0);
+ Object.assign(s.ps[0],{m:1200,x:4.1,z:25});
+ S.act(s,0,"buySedan29");
+ Object.assign(s.car,{team:[0],x:0,z:68,yaw:0,speed:0,dirt32:.84});
+ Object.assign(s.ps[0],{x:0,z:68,face:0});
+ s.rinse32={until:115};
+ return s;
+}
+for(const delta of [1/60,.04,.05]){
+ const s=patrolTest32();s.rinse32.demo=true;
+ let frames=0;
+ while(!s.rinse32.end && frames<7200){S.tick(s,[],delta);frames++}
+ assert(s.rinse32.washed && !s.rinse32.fault && s.car.z>259 && s.ps[0].m===355);
+ console.log('Wash demo completed',delta,frames,'simulation steps');
+}
+{
+ const s=patrolTest32(),v=s.car,p=s.ps[0],run=k=>S.act(s,0,k);
+ Object.assign(v,{z:91.8,speed:16}); S.tick(s,[[0,1,0]],.05);
+ assert(v.radar32.over && s.rinse32.fault);assert.equal(p.m,335);
+ Object.assign(v,{z:91.8,speed:16});S.tick(s,[[0,1,0]],.05);assert.equal(p.m,335);
+ Object.assign(v,{x:-5.65,z:234,kph:0,speed:0});
+ run("wash32");assert(v.wash32);S.tick(s,[[0,1,0]],.05);assert(!v.wash32);assert.equal(p.m,335);
+ Object.assign(v,{kph:0,speed:0});run("wash32");run("wash32");
+ for(let n=0;n<130;n++)S.tick(s,[],.05);
+ assert.equal(p.m,320);assert.equal(v.dirt32,0);
+ Object.assign(v,{x:0,z:263});S.tick(s,[],.05);S.tick(s,[],.05);assert.equal(p.m,515);
+}
+for(const [i,guest] of S.guests32.entries()){
+ const s=S.init();S.join(s,0);
+ const p=s.ps[0];Object.assign(p,{x:-2,z:-4});
+ const run=k=>S.act(s,0,k),item={g:6,bar:"24000017",price:76};
+ s.comedy32={tips:0};
+ s.customer={stage:"scan",person:i+4,item,basket:[item],price:76,subtotal:0,scanned:0,count:1};
+ run("reply32:"+guest.correct);run("reply32:"+(1-guest.correct));assert(s.customer.reply32);
+ for(const k of ["scan:"+item.bar,"ring","collect","drawer","deposit","deposit"])run(k);
+ assert.equal(s.comedy32.tips,1);assert.equal(s.till,76);
+}
+{
+ const s=S.init(); S.join(s,0);
+ const p=s.ps[0]; Object.assign(p,{m:1200,x:4.1,z:25});
+ S.act(s,0,"buySedan29");
+ const v=s.car,j=s.rinse32={until:115};
+ Object.assign(v,{team:[0],x:0,z:68,yaw:0,speed:0,dirt32:.84});
+ Object.assign(p,{x:0,z:68,face:0});
+ for(let i=0;i<3000 && !j.end;i++){
+   const a=-v.yaw;
+   if(!j.washed && !v.wash32 && S.washZone32(v) && S.stopped25(v))S.act(s,0,"wash32");
+   const aim=j.washed?v.z<238?-5.65:0:v.z>204?-5.65:0;
+   const angle=Math.atan2(aim-v.x,5);
+   const steer=Math.min(.77,Math.max(-.77,2*(angle-a)));
+   const throttle=v.z>(j.washed?261.7:233.25)?0:.23;
+   const x=throttle*Math.sin(a)+steer*Math.cos(a);
+   const z=throttle*Math.cos(a)-steer*Math.sin(a);
+   S.tick(s,[[x,z,a,0]],.04);
+ }
+ assert(j.washed && !j.fault && v.z>259);assert.equal(p.m,675);
+ console.log("Patrol, 15k wash and 320k delivery with manual vehicle inputs passed");
+}

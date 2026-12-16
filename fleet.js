@@ -194,6 +194,15 @@ function animateFleet(t) {
           s.ps[me]?.lessonEnd > s.t
             ? -1.8 + 0.36 * Math.cos(t * 7)
             : -0.16 + 0.08 * Math.sin(t * 2);
+      if(parent===customer && s?.customer?.answerTime32!=null){
+        const age=s.t-s.customer.answerTime32;
+        if(age<1.25){
+          const head=state.nodes.Head;
+          const motion=Math.sin(age*13)*Math.sin(age*Math.PI/1.25);
+          if(s.customer.reply32)head.rotation.x+=.24*motion;
+          else head.rotation.y+=.37*motion;
+        }
+      }
       animateFace(parent, state.nodes, t);
       articulate(parent, state.nodes, t);
       if (s && parent.parent === game) districtPose(parent, state.nodes, t);
@@ -322,13 +331,14 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
     camera.matrixWorldInverse,
     root.matrixWorld,
   );
-  const depth = -m.elements[14];
+  // The wash portal surrounds the camera, so test its far edge too.
+  const depth = -m.elements[14]+(root.userData.portal32?3.95:0);
   if (depth < 0.18 || depth > 36) return;
   const cx = W / 2 + (f * m.elements[12]) / depth;
   const cy = H / 2 - (f * m.elements[13]) / depth;
   const radius = root.userData.glove
     ? (f * 0.49) / depth
-    : (f * 3) / Math.max(0.25, depth - 2);
+    : root.userData.portal32?Infinity:(f * 3) / Math.max(0.25, depth - 2);
   if (cx + radius < 0 || cx - radius > W || cy + radius < 0 || cy - radius > H)
     return;
   // Reuse a tile only if all visible parts still project to the same pose.
@@ -444,13 +454,11 @@ function paintModel(root, camera, W, H, f, drawList, ctx) {
         y = P[j + 1],
         zz = P[j + 2],
         d = -(x * q[2] + y * q[6] + zz * q[10] + q[14]);
-      V[j + 2] = d > 0.09 ? 1 / d : 0;
-      V[j] =
-        (W / 2 - x0 + (f * (x * q[0] + y * q[4] + zz * q[8] + q[12])) / d) *
-        scale;
-      V[j + 1] =
-        (H / 2 - y0 - (f * (x * q[1] + y * q[5] + zz * q[9] + q[13])) / d) *
-        scale;
+      if(d<=.09){V[j+2]=0;continue}
+      const inv=1/d, k=f*inv;
+      V[j+2]=inv;
+      V[j]=(W*.5-x0+k*(x*q[0]+y*q[4]+zz*q[8]+q[12]))*scale;
+      V[j+1]=(H*.5-y0-k*(x*q[1]+y*q[5]+zz*q[9]+q[13]))*scale;
     }
     const c = mesh.material.color.clone().convertLinearToSRGB();
     for (let i = 0; i < idx.length; i += 3) {

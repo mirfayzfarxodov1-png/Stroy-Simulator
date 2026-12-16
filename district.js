@@ -475,6 +475,12 @@ function checkout() {
       html +=
         '<button onclick="panel.close()">' + scanName[stage] + " →</button>";
   }
+  const guest=Sim.guests32[c?.person-4];
+  if(guest && stage==="scan"){
+    html='<div class="audit30 guest32">'+guest.name+' · '+guest.ask+
+      (c.reply32==null?guest.answers.map((a,i)=>'<button onclick="answer32('+i+')">'+a+'</button>').join("") :
+      "<br>"+(c.reply32?guest.joke+" • +25 000 so‘m":"Mayli, faqat chekni bering!"))+"</div>"+html;
+  }
   if (c?.audit30) html = '<div class="audit30">15　/　YIRTILGAN YORLIQ　 •　+' +
     Sim.som(c.audit30.errors ? 65 : 125) + '<br>5 ta tovarni o‘qing. Kodni xatosiz kiriting va pulni kassaga qo‘ying.</div>' + html;
   pcPage("Kassa", '<div id="posWindow">' + steps23(stage==="ring"?2:stage==="scan"?1:0,["Mijoz","Skanerlash","Chek"]) + html + "</div>", detail);

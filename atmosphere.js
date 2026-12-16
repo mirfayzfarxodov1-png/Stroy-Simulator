@@ -112,7 +112,7 @@ function mixWorld(p, a, h, d) {
     : 0;
   const near = Math.max(0, 1 - d / 26),
     risk = h ? near : 0;
-  const siren = !!p.police?.started;
+  const siren = !!p.police?.started || (a?.radar32?.over && s.t-a.radar32.at<1.6);
   const danger = siren ? 1 : Math.min(1, risk * 1.7);
   const roadMix = a?.model || p.dance > s.t || Math.floor(s.t / 48) % 2 === 0;
   level("market", roadMix ? 0 : 0.24 * (1 - danger));
@@ -133,7 +133,7 @@ function mixWorld(p, a, h, d) {
   level("flood", h?.kind === 2 ? 0.62 * risk : 0, pan);
   level(
     "shower",
-    s.weather === 1 || s.weather === 2 ? (p.z > 0 ? 0.32 : 0.13) : 0,
+    a?.wash32 ? .62 : s.weather === 1 || s.weather === 2 ? (p.z > 0 ? 0.32 : 0.13) : 0,
   );
   level("rumble", h?.kind === 1 ? 0.53 * risk : 0, pan);
   level("siren", siren ? 0.43 : 0, 0, 0.08);

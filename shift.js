@@ -359,7 +359,7 @@ function shiftView(p, a, t, dt) {
       c.stage === "pay"
         ? "Mana, " + Sim.som(c.price)
         : c.stage === "scan"
-          ? "Hisoblab bering"
+          ? (Sim.guests32[c.person-4]?.name || "Hisoblab bering")
           : "Rahmat!",
     );
     info = title + "   /   " + (scanName[c.stage] || "Kuzatuv");

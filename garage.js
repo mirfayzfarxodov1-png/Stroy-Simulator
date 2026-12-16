@@ -401,7 +401,9 @@ function garageFrame(p, a, frameDelta) {
   if(s.run29)setHudText("task",s.run29.end||"Zavod • "+Math.ceil(s.run29.until-s.t)+" s\n"+Math.round(Math.abs(s.car.z-200))+" m · "+(s.run29.fault?"120 000":"260 000")+" so‘m");
   if(s.run28)setHudText("task",s.run28.end||"Yoritish • "+Math.ceil(s.run28.until-s.t)+" s\n"+Math.round(Math.abs(s.car.z-328))+" m · "+(s.car.damage?"140 000":"240 000")+" so‘m");
   const truck = importedModels.get(car);
-  if (truck && s.car && truck.paint !== (s.car.paint || 0)) {
+  const grime=grime32(s.car);
+  if (truck && s.car && (truck.paint !== (s.car.paint || 0) || truck.grime32!==grime)) {
+    truck.grime32=grime;
     truck.paint = s.car.paint || 0;
     truck.model.traverse((m) => {
       if (m.isMesh && ["coral", "red"].includes(m.material.name)) {
@@ -411,7 +413,8 @@ function garageFrame(p, a, frameDelta) {
         }
         m.material.color.setHex([s.car.sedan29?0x21689b:s.car.van28?0xed660e:0x255965, 0xa73c28, 0x434858][truck.paint]);
         m.material.metalness = 0.46;
-        m.material.roughness = 0.29;
+        m.material.color.lerp(mud32,grime*.58);
+        m.material.roughness = 0.29+grime*.55;
       }
     });
     truck.batch?.repaint();
@@ -523,7 +526,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button><button class="play" onclick="drive28()">13 · Zarafshon • Qatnovda yetkazish</button><button class="play" onclick="drive29()">14 · Orzu S • Yomg‘irda zavodga</button><button class="play" onclick="tillPractice(true)">15 · Kassa • Yirtilgan yorliq · +125 000 so‘mgacha</button><button class="play" onclick="drive31()">16 · Yo‘lda yordam · +330 000 so‘mgacha</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button><button class="play" onclick="drive28()">13 · Zarafshon • Qatnovda yetkazish</button><button class="play" onclick="drive29()">14 · Orzu S • Yomg‘irda zavodga</button><button class="play" onclick="tillPractice(true)">15 · Kassa • Yirtilgan yorliq · +125 000 so‘mgacha</button><button class="play" onclick="drive31()">16 · Yo‘lda yordam · +330 000 so‘mgacha</button><button class="play" onclick="drive32()">17 · Patrul va avtoyuvish · +320 000 so‘mgacha</button><button onclick="guests32Practice()">18 · Uch mehmon · +165 000 so‘mgacha</button><button onclick="drive32(true)">▶ 17-mashqni tomosha qilish</button>',
   );
 }
 function dealerPractice() {
@@ -583,13 +586,16 @@ const wardrobes = [
   [0x287d75, 0xffb038, 0x3d4f45, 0xb27554, 0x332218],
   [0x3a537f, 0xe2dfcd, 0x303546, 0xe4ab7d, 0x69534b],
   [0xaa532d, 0xe28628, 0x383643, 0xc58560, 0x302527],
+  [0x214a74, 0xffc133, 0x232a31, 0xc8825c, 0x81766e],
+  [0x79448a, 0xffdab4, 0x213d60, 0xe2ab82, 0x311924],
+  [0x208568, 0xbefa72, 0x42372e, 0xc48c68, 0x292123],
 ];
 function dress(actor, id) {
   const rig = importedModels.get(actor);
   if (!rig || rig.look === id) return;
   rig.look = id;
   const palette = wardrobes[id];
-  actor.scale.setScalar([1, 0.96, 1.04, 0.98][id]);
+  actor.scale.setScalar([1, 0.96, 1.04, 0.98,1.07,.93,1.01][id]);
   rig.model.traverse((m) => {
     if (!m.isMesh) return;
     const k = ["teal", "gold", "denim", "skin", "hair"].indexOf(
@@ -1241,7 +1247,7 @@ function motorist28(i){
       }
       if(part.material.name==="coral"){
         part.material=part.material.clone();
-        part.material.color.setHex([0x237781,0xc74b3f,0xdedbd5,0x275491,0xe89133][i%5]);
+        part.material.color.setHex([0x237781,0xe8f0f6,0xdedbd5,0x275491,0xe89133][i%5]);
       }
     });
     for(const part of model.children)if(part.name.startsWith("Wheel"))tires.push(part);
@@ -1249,6 +1255,7 @@ function motorist28(i){
     for(const side of [-1,1])
       box(brakes,0xff3622,side*(van ? .74:.27),van?1.04:.76,van?-2.01:-2.16,van ? .16:.44,van ? .16:.04,.017).material=light29;
   }).catch(e=>console.warn("Traffic asset",key,e));
+  if(i===1)installPatrol32(root);
   return {root,brakes,tires};
 }
 function roadFrame28(p){
@@ -1262,6 +1269,7 @@ function roadFrame28(p){
     if(Math.abs(n.z-p.z)>65)continue;
     const entry=pool28[index]??=motorist28(index);
     entry.root.visible=true;
+    if(index===1)flashPatrol32(entry.root);
     entry.root.position.set(n.x,.014,n.z);
     entry.root.rotation.y=n.dir<0?Math.PI:0;
     entry.brakes.visible=n.brake;

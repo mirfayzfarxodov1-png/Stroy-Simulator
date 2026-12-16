@@ -19,7 +19,7 @@
       </div>
       <div class="modes22">
         <button class="cash22" onclick="tillPractice()"><small>01　 /　 3 ta tovar</small>Kassada mashq</button>
-        <button class="drive22" onclick="garageLessons()"><small>02　 /　 16 ta mashq</small>Amaliy mashqlar</button>
+        <button class="drive22" onclick="garageLessons()"><small>02　 /　 18 ta mashq</small>Amaliy mashqlar</button>
         <button class="team22" onclick="localMenu()"><small>03　 /　 2–4 kishi</small>Mahalliy o‘yin</button>
         <button id="onlineStart" onclick="onlineMenu()"><small>04　 /　 ID orqali</small>Onlayn jamoa</button>
       </div>
@@ -31,13 +31,15 @@
       ><button onclick="sound(this)" aria-label="Musiqa">♫</button
       ><button onclick="help()" aria-label="Boshqaruv">?</button>
     </div>
-    <div id="version">ATLAS 4×4　 /　 V 0.31</div>
+    <div id="version">ATLAS 4×4　 /　 V 0.32</div>
     <section id="hud" hidden>
       <nav id="blink31" hidden aria-label="Burilish chiroqlari">
         <button onclick="act('left31')" aria-label="Chap burilish" title="[">◀</button>
         <button onclick="act('hazard31')" aria-label="Avariya chirog‘i" title="X">△</button>
         <button onclick="act('right31')" aria-label="O‘ng burilish" title="]">▶</button>
       </nav>
+      <div id="road32" hidden aria-live="polite"></div>
+      <button id="wash32" hidden onclick="act('wash32')">Y · Yuvish 15 000 so‘m</button>
       <div id="signal29" hidden></div>
       <div id="park27" hidden></div>
       <div id="mirrors27" hidden><canvas width="200" height="96"></canvas><canvas width="200" height="96"></canvas></div>
@@ -125,5 +127,6 @@
     <script src="render-pass.js"></script>
     <script src="garage.js"></script>
     <script src="shop.js"></script>
+    <script src="street32.js"></script>
   </body>
 </html>

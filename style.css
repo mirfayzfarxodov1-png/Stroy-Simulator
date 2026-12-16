@@ -2261,3 +2261,10 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid
 #blink31[data-on=left31] button:first-child,#blink31[data-on=right31] button:last-child,#blink31[data-on=hazard31] button{border-color:#ffb33f;color:#ffc465}
 #blink31.lit31[data-on=left31] button:first-child,#blink31.lit31[data-on=right31] button:last-child,#blink31.lit31[data-on=hazard31] button{background:#ffb83b;color:#181f25;box-shadow:0 0 12px #ffaf365c}
 @media(pointer:fine){#blink31:not([hidden]){bottom:3%}#blink31 button{height:32px;min-width:38px;font-size:16px}}
+#road32,#wash32{position:absolute;left:50%;transform:translateX(-50%);background:#092637f5;border:1px solid #78e5db;color:#abfff2;border-radius:14px;padding:9px 15px;font:700 14px system-ui;z-index:5;text-align:center;white-space:nowrap}
+#road32{bottom:21%;pointer-events:none}
+#road32.warn32{background:#521f25;color:#ffdcaf;border-color:#ff8077}
+#wash32{bottom:29%;background:#c2f556;color:#102127;min-height:44px}
+#pcShell .guest32 button{display:block;padding:8px 12px;background:#205161;color:white;width:100%;text-align:left;margin:6px 0 0;border-radius:9px;border:1px solid #4f8992;white-space:normal}
+#pcShell .guest32 button:hover{background:#33766d}
+@media(max-height:510px){#road32{bottom:24%;font-size:11px;padding:4px 8px}#wash32{bottom:34%;font-size:12px}}

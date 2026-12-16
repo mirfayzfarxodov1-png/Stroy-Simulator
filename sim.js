@@ -265,7 +265,7 @@ const Sim = (() => {
       s.t >= (s.lineAt || 0)
     ) {
       line.push({
-        person: (s.sold + 1 + line.length) % 4,
+        person: (s.sold + 1 + line.length) % 7,
         x: 1.15,
         z: 8,
         entered: false,
@@ -293,7 +293,7 @@ const Sim = (() => {
           basket: [],
           scanned: 0,
           subtotal: 0,
-          person: first?.person ?? s.sold % 4,
+          person: first?.person ?? s.sold % 7,
           step: first ? 2 : 0,
         };
       }
@@ -465,6 +465,10 @@ const Sim = (() => {
     if (k === "deposit" && c.stage === "deposit") {
       p.motion = "deposit";
       p.started = s.t;
+      if(c.reply32){
+        p.m+=25;
+        if(s.comedy32)s.comedy32.tips++;
+      }
       s.till += c.price;
       s.sold++;
       s.receipts.push({
@@ -501,9 +505,9 @@ const Sim = (() => {
       if (s.lineLesson && s.sold === 3 && !s.lineLesson.done) {
         s.lineLesson.done = true;
         p.m += 90;
-        return tell("Uch xaridor • +90 000 so‘m");
+        return tell(s.comedy32?"Uch mehmon • +"+som(90+s.comedy32.tips*25):"Uch xaridor • +90 000 so‘m");
       }
-      return tell("Kassaga +" + som(c.price));
+      return tell("Kassaga +" + som(c.price)+(c.reply32?" • Choychaqa +25 000 so‘m":""));
     }
     return false;
   }
@@ -659,6 +663,21 @@ const Sim = (() => {
       a.flash31=s.t;
       a.turned31=false;
       return;
+    }
+    if(k==="wash32"){
+      if(!s.car || a!==s.car || a.team[0]!==i || !washZone32(a) || !stopped25(a) || a.wash32)return;
+      if(s.tow || s.coupling)return tell("Avval tirkamani ajrating");
+      if((a.dirt32||0)<.02)return tell("Mashina hali toza");
+      if(p.m<15)return tell("15 000 so‘m kerak");
+      a.wash32={at:s.t,driver:i,initial:a.dirt32};
+      return tell("Ko‘pik • 6 soniya to‘xtab turing");
+    }
+    if(k.startsWith("reply32:")){
+      const c=s.customer,guest=guests32[c?.person-4];
+      if(!guest || !near(p,-2,-4) || a || c.stage!=="scan" || c.reply32!=null || !/^reply32:[01]$/.test(k))return;
+      c.reply32=Number(k.slice(-1))===guest.correct;
+      c.answerTime32=s.t;
+      return tell(c.reply32?guest.joke:"Mayli, faqat chekni bering!");
     }
     if (k === "hen23") {
       if (!atDealer(p,false) || a || s.hen || s.henDay === s.day || !s.car ||
@@ -1136,6 +1155,69 @@ const Sim = (() => {
     }
   }
   // Local single-road traffic. Stagger the two lanes and brake for slower vehicles.
+  const guests32=[
+    {name:"Sobir usta",ask:"Tokcha qiyshiq. Nima qilay?",answers:["Devorni ham qiyshaytiring","Avval sathini tekshiring"],correct:1,joke:"Mushugim endi sirpanmaydi!"},
+    {name:"Lola opa",ask:"Bo‘yoq gilamga to‘kildi!",answers:["Dog‘ni ishqalamay shimdiring","Gilamni ham bo‘yang"],correct:0,joke:"Gilam hali taslim bo‘lmadi!"},
+    {name:"Jasur",ask:"Mix qoqsam, qo‘shni taqillatadi.",answers:["Baraban olib keling","Vaqtni kelishib oling"],correct:1,joke:"Duetimiz ertaga qoldi!"}
+  ];
+  const radars32=[92,185,316,535];
+  function washZone32(v){
+    return !!v && Math.abs(v.x+5.65)<.83 && Math.abs(v.z-234)<1.95 && Math.abs(Math.sin(v.yaw||0))<.31;
+  }
+  // The demonstration drives through the same vehicle physics and traffic as the player.
+  function demo32(s,v){
+    const j=s.rinse32, a=-v.yaw;
+    if(!j.washed && !v.wash32 && washZone32(v) && stopped25(v))act(s,0,"wash32");
+    const aim=j.washed?(v.z<238?-5.65:0):v.z>204?-5.65:0;
+    const steer=Math.min(.77,Math.max(-.77,2*(Math.atan2(aim-v.x,5)-a)));
+    let gas=v.z>(j.washed?261.7:233.25)?0:.23;
+    for(let i=0;i<2;i++){
+      const left=signals29[i]-4-v.z;
+      if(left>0 && left<3.3 && phase29(s.t,i)!==2)gas=0;
+    }
+    if(!j.entered && v.z>200){j.entered=true;act(s,0,"right31")}
+    if(j.washed && !j.exited){j.exited=true;act(s,0,"left31")}
+    return [gas*Math.sin(a)+steer*Math.cos(a),gas*Math.cos(a)-steer*Math.sin(a),a,0];
+  }
+  function streets32(s,v,p,fromZ,travel){
+    if(!s.traffic28 || s.rally24 || s.help31 || s.run29 || s.run28)return;
+    if(v===s.car && travel>0)v.dirt32=Math.min(1,(v.dirt32||0)+travel*(s.weather===1?.002:.0007));
+    for(const z of radars32){
+      if(!((fromZ<z && v.z>=z)||(fromZ>z && v.z<=z)))continue;
+      if(v.radar32?.z===z && s.t-v.radar32.at<5)continue;
+      const over=v.kph>40, fine=over?Math.min(35,Math.max(0,p.m)):0;
+      p.m-=fine;
+      v.radar32={z,at:s.t,kph:v.kph,over,fine};
+      if(over){
+        if(s.rinse32 && !s.rinse32.end)s.rinse32.fault=true;
+        say(s,p,"Patrul • "+v.kph+" km/h • −"+som(fine));
+      }
+    }
+  }
+  function rinseTick32(s){
+    const v=s.car,w=v.wash32,j=s.rinse32;
+    if(w){
+      const p=s.ps[w.driver];
+      if(!p || v.team[0]!==w.driver || !washZone32(v) || !stopped25(v) || p.m<15){
+        delete v.wash32;
+        if(p)say(s,p,"Yuvish bekor qilindi • Pul yechilmadi");
+      }else if(s.t-w.at>=6){
+        p.m-=15;v.dirt32=0;delete v.wash32;v.clean32=s.t;
+        if(j && !j.end)j.washed=true;
+        say(s,p,"Toza! O‘rdak ham bepul yuvindi • −15 000 so‘m");
+      }
+    }
+    if(!j || j.end)return;
+    if(s.t>=j.until){j.end="Vaqt tugadi • Avtoyuvish";return}
+    if(v.damage)j.fault=true;
+    if(j.washed && v.team[0]===0 && Math.abs(v.z-263)<4 && Math.abs(v.x)<3.8 && stopped25(v)){
+      if(j.demo){j.end='Namoyish tugadi • Mis';return}
+      const pay=j.fault?195:320;
+      s.ps[0].m+=pay;
+      j.end="Mis • +"+som(pay);
+      say(s,s.ps[0],j.end);
+    }
+  }
   function roadside31(s,dt){
     const v=s.car,j=s.help31;
     if(v.ind31 && v.ind31!=="hazard31"){
@@ -1276,6 +1358,10 @@ const Sim = (() => {
         u = inputs[i] || [],
         x = +u[0] || 0,
         z = +u[1] || 0;
+      if(i===0 && s.rinse32?.demo && !s.rinse32.end){
+        if(a!==s.car || x || z || u[3]) s.rinse32.demo=false;
+        else {u=demo32(s,a);x=u[0];z=u[1]}
+      }
       if (!Number.isFinite(x + z)) continue;
       if (p.police && s.t >= p.police.at) {
         let c = p.police;
@@ -1565,6 +1651,7 @@ const Sim = (() => {
         const travel=Math.hypot(o.x-fromX,o.z-fromZ);
         const seconds=Math.max(dt,1e-9);
         a.kph=Math.round(3.6*travel/seconds);
+        streets32(s,a,p,fromZ,travel);
         if(!s.rally24){
           if(s.traffic28 && a.kph>0){
             const dir=Math.sign(a.z-fromZ);
@@ -1573,6 +1660,7 @@ const Sim = (() => {
               if((fromZ-line)*dir<0 && (a.z-line)*dir>=0 && phase29(s.t,j)===0){
                 say(s,p,"Qizil chiroq! Chiziqda to‘xtang.");
                 if(s.run29 && !s.run29.end)s.run29.fault=true;
+                if(s.rinse32 && !s.rinse32.end)s.rinse32.fault=true;
                 if(s.help31 && !s.help31.end)s.help31.fault=true;
               }
             }
@@ -1706,7 +1794,7 @@ const Sim = (() => {
         job.end="Zavod • +"+som(pay);
       }
     }
-    if(s.car) roadside31(s,dt);
+    if(s.car){roadside31(s,dt);rinseTick32(s)}
     henTick23(s, dt);
     trial24(s, dt);
     const lesson=s.dock26;
@@ -1740,7 +1828,7 @@ const Sim = (() => {
     say(s, p, "Vazifa bajarildi! +" + som(prize));
   }
   return {
-    labelLesson30,signals29,phase29,runs25,dispatch27,pay27,zone25,stopped25,destination25,
+    guests32,radars32,washZone32,labelLesson30,signals29,phase29,runs25,dispatch27,pay27,zone25,stopped25,destination25,
     som,
     course,
     transport,

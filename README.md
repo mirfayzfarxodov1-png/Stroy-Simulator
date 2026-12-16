@@ -1,4 +1,22 @@
-# Stroy Simulator 0.31
+# Stroy Simulator 0.32
+
+## 17 · Patrul va avtoyuvish
+
+115 soniya ichida 68-metrdan OQIM avtoyuvish shoxobchasiga boring. Radar yonida tezlik 40 km/soatdan oshsa, o‘yindagi jarima 35 000 so‘mgacha. Radarlar 92, 185, 316 va 535-metrda. Oddiy smenada qatnovni avtosalonda yoqing. Eski haydash mashqlarida jarimalar qo‘llanmaydi.
+
+234-metrda o‘ng yo‘lakka tekis kiring. Space bilan to‘xtang, Y yoki Yuvish tugmasini bosing va 6 soniya kuting. Tirkamani avval ajrating. To‘lov 15 000 so‘m, xizmat tugamasidan harakatlansangiz pul yechilmaydi. 263-metrda Mis do‘koni yonida yo‘l markaziga yaqin to‘xtang. Mukofot 195 000 so‘m, zarbasiz, qizilda o‘tmasdan va tezlikni oshirmasdan borsangiz 320 000 so‘m.
+
+Amaliy mashqlar menyusida namoyish ham bor. Mashina yo‘lni o‘zi bosib o‘tadi. Harakat tugmasini bosish boshqaruvni sizga beradi. Namoyish o‘zi tugasa mukofot yo‘q.
+
+## 18 · Uch mehmon
+
+Sobir usta, Lola opa va Jasur tokchadan tovar tanlaydi. Mijoz kassaga kelgach, savoliga javob bering. Skaner bilan barcha tovarlarni o‘qib, chekni bering va pulni kassaga qo‘ying. Har bir to‘g‘ri javob uchun 25 000 so‘m, uchta savdoni tugatish uchun 90 000 so‘m beriladi.
+
+## Fayllar
+
+Blender 4.3 orqali modelni qayta yaratish uchun `blender -b -P tools/wash32.py` buyrug‘idan foydalaning. `npm test` simulyatsiya va boshqaruvni tekshiradi. `npm run offline` o‘yinning mustaqil HTML nusxasini yaratadi.
+
+## 0.31
 
 ## 0.31 · Yo‘lda yordam
 
