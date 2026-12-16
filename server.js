@@ -34,7 +34,7 @@ http
           "express",
           "arava",
           "moto",
-          "pikap", "van28", "sedan29", "roadsedan29", "roadvan28", "atlas22", "gate24", "pump25", "footwell26",
+          "pikap", "rescue31", "van28", "sedan29", "roadsedan29", "roadvan28", "atlas22", "gate24", "pump25", "footwell26",
           "salim",
           "glove",
           "fan",

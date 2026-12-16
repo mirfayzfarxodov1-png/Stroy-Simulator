@@ -959,6 +959,10 @@ onkeydown = (e) => {
     if (e.code == "Enter") start(1);
     return;
   }
+  if (s.car && Sim.held(s,me)===s.car && !e.altKey && !e.metaKey && !e.ctrlKey) {
+    const light={BracketLeft:"left31",KeyX:"hazard31",BracketRight:"right31"}[e.code];
+    if(light)return act(light);
+  }
   if (keyAction(e)) return;
   if (e.code === "Space" && Sim.held(s, me)?.model) {
     if (!R.isWebGLRenderer) advanceCanvasClock();
@@ -1190,6 +1194,7 @@ function fp(p, a, t, dt) {
     dest=[0,run.z,run.name];
   }
   if(s.dock26 && !s.dock26.done)dest=[0,91,'Tirkama joyi'];
+  if(s.help31 && !s.help31.end)dest=s.help31.fixed?[0,200,"Zavod"]:[-5,130,"Yordam"];
   if(s.run29 && !s.run29.end)dest=[0,200,"Zavod"];
   if(s.run28 && !s.run28.end)dest=[0,328,"Yoritish"];
   if (s.rally24) {

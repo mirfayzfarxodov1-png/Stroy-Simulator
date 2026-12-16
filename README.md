@@ -1,4 +1,10 @@
-# Stroy Simulator 0.30
+# Stroy Simulator 0.31
+
+## 0.31 · Yo‘lda yordam
+
+Amaliy mashqlar → 16. Yomg‘irda 100 soniya ichida yordam yetkazing. Birinchi svetofordan so‘ng ] bilan o‘ng chiroqni yoqing. 130-metrda konuslar orasida to‘xtang. X bilan avariya chirog‘ini yoqib 3 soniya kuting. [ bilan chap burilishni ko‘rsating va 200-metrda zavod oldida to‘xtang. Ekrandagi ◀ △ ▶ tugmalari ham ishlaydi.
+
+Asosiy mukofot 185 000 so‘m. Zarbasiz va qizilda o‘tmasdan yetib kelish uchun 85 000, ikkala burilishni ko‘rsatish uchun 60 000 so‘m qo‘shiladi. Blender modeli uchun loyiha ildizida `blender -b -P tools/rescue31.py` buyrug‘ini ishlating.
 
 ## 0.30 · Yirtilgan yorliq
 

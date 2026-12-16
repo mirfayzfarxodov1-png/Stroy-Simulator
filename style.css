@@ -2255,3 +2255,9 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid
 #target.reading30:after{content:"";position:absolute;left:0;right:0;height:2px;box-shadow:0 0 8px 2px #fd4239;background:#fff2dc;animation:sweep30 .46s linear forwards}
 @keyframes sweep30{from{top:4%}to{top:86%}}
 @media(max-height:450px) and (min-width:500px){#pad30{width:490px;grid-template-columns:1fr 1fr}#pad30 div{grid-column:2;grid-row:1/5}}
+#blink31:not([hidden]){display:flex;position:absolute;left:50%;bottom:10%;transform:translateX(-50%);background:#071620e8;border:1px solid #73929970;border-radius:15px;padding:4px;gap:4px;z-index:4}
+#blink31 button{border-radius:11px;min-width:44px;height:42px;padding:0;background:#1a303e;border:1px solid #6281994a;color:#92b0bd;margin:0;font:bold 20px system-ui;touch-action:manipulation}
+#blink31 button:nth-child(2){color:#ff785c;font-size:26px}
+#blink31[data-on=left31] button:first-child,#blink31[data-on=right31] button:last-child,#blink31[data-on=hazard31] button{border-color:#ffb33f;color:#ffc465}
+#blink31.lit31[data-on=left31] button:first-child,#blink31.lit31[data-on=right31] button:last-child,#blink31.lit31[data-on=hazard31] button{background:#ffb83b;color:#181f25;box-shadow:0 0 12px #ffaf365c}
+@media(pointer:fine){#blink31:not([hidden]){bottom:3%}#blink31 button{height:32px;min-width:38px;font-size:16px}}

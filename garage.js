@@ -391,6 +391,13 @@ function garageFrame(p, a, frameDelta) {
     }else if((a.fuel??100)<18 || a.damage>25)setHudText("task","M • Bekat 68　|　"+Math.round(Math.abs(a.z-68))+" m");
   }
   dockFrame26();
+  if(s.help31){
+    const j=s.help31;
+    const hint=j.fixed?(j.merged||s.car.x>-2.5?"Zavod • 200 m da to‘xtang":"[ Chap chiroq • yo‘lga chiqing"):
+      j.parked?(j.wait?"Ta’mir • "+Math.min(100,Math.round(j.wait*100/3))+"%":"X • Avariya chirog‘ini yoqing"):
+      s.car.z<100?"Svetofordan keyin o‘ngga":s.car.z>132.65?"130 m ga qayting":"] O‘ng chiroq • konuslar orasida to‘xtang";
+    setHudText("task",j.end||"Yordam • "+Math.ceil(j.until-s.t)+" s"+(j.fault?" • −85 000":"")+"\n"+hint);
+  }
   if(s.run29)setHudText("task",s.run29.end||"Zavod • "+Math.ceil(s.run29.until-s.t)+" s\n"+Math.round(Math.abs(s.car.z-200))+" m · "+(s.run29.fault?"120 000":"260 000")+" so‘m");
   if(s.run28)setHudText("task",s.run28.end||"Yoritish • "+Math.ceil(s.run28.until-s.t)+" s\n"+Math.round(Math.abs(s.car.z-328))+" m · "+(s.car.damage?"140 000":"240 000")+" so‘m");
   const truck = importedModels.get(car);
@@ -516,7 +523,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button><button class="play" onclick="drive28()">13 · Zarafshon • Qatnovda yetkazish</button><button class="play" onclick="drive29()">14 · Orzu S • Yomg‘irda zavodga</button><button class="play" onclick="tillPractice(true)">15 · Kassa • Yirtilgan yorliq · +125 000 so‘mgacha</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button><button class="play" onclick="drive28()">13 · Zarafshon • Qatnovda yetkazish</button><button class="play" onclick="drive29()">14 · Orzu S • Yomg‘irda zavodga</button><button class="play" onclick="tillPractice(true)">15 · Kassa • Yirtilgan yorliq · +125 000 so‘mgacha</button><button class="play" onclick="drive31()">16 · Yo‘lda yordam · +330 000 so‘mgacha</button>',
   );
 }
 function dealerPractice() {
@@ -1313,6 +1320,7 @@ function drive29(){
   yaw=-Math.PI;pitch=.015;wiper29=0;sweep29=0;
 }
 function driveFrame29(t,dt){
+  scene31();
   const v=s && Sim.held(s,me);
   const sedan=!!s?.car?.sedan29;
   sedanRear29.visible=sedan && !!s.car.braking;
@@ -1387,4 +1395,93 @@ function wetGlass29(active,t,dt){
     c.fillStyle="rgba(219,248,255,.78)";c.fillRect(drop.x-.5,drop.y-drop.r,.94,1.3);
   }
   pane.map.needsUpdate=true;pane.angle=angle;
+}
+
+// 0.31 • Roadside kit is requested only when the lesson starts.
+const amber31=new T.MeshBasicMaterial({color:0xffab19});
+const indicators31=[1,-1].map(side=>{
+  const bank=group(car);
+  const tail=box(bank,0xffa120,0,0,0,.23,.063,.045);
+  const front=box(bank,0xffa120,0,0,0,.22,.064,.055);
+  tail.material=front.material=amber31;
+  const arrow=label(trim25,side===1?"◀":"▶",-.155*side,.068,.037,.055,.039,"#091f25","#76ffae");
+  arrow.visible=bank.visible=false;
+  return {bank,tail,front,side,arrow};
+});
+let rescue31,click31=false;
+function buildRescue31(){
+  const root=group(game,-5,0,130);
+  const van=motorist28(3);
+  root.add(van.root);van.root.position.set(0,.02,10);
+  const beacon=group(root);
+  for(const side of [-1,1]){
+    box(root,0x41edc3,0,.071,3.45*side,3.54,.022,.14);
+    box(root,0x41edc3,1.78*side,.071,0,.096,.022,6.9);
+    box(beacon,0xffb335,side*.72,1.25,7.962,.18,.1,.045).material=amber31;
+    box(beacon,0xffb335,side*.46,2.28,10,.33,.14,.22).material=amber31;
+  }
+  box(root,0x20262b,0,2.199,10,1.3,.063,.24);
+  const sign=label(root,"SOS   /   130 m",0,3.06,9.98,3.45,.74,"#742a15","#fff5db");
+  sign.rotation.y=Math.PI;
+  trafficLoader29.loadAsync("models/rescue31.glb").then(({scene})=>{
+    scene.userData.blenderRoot=true;
+    scene.traverse(o=>{if(o.isMesh){o.userData.fromBlender=true;o.castShadow=true}});
+    root.userData.kit31=scene;
+    root.add(scene);
+  }).catch(e=>console.warn("Roadside kit",e));
+  // A single translucent, feathered footprint per lamp on wet ground.
+  if(R.isWebGLRenderer){
+    const sheet=document.createElement("canvas");
+    sheet.width=64;sheet.height=128;
+    const ctx=sheet.getContext("2d");
+    const g=ctx.createRadialGradient(32,64,0,32,64,32);
+    g.addColorStop(0,"rgba(255,174,40,.68)");
+    g.addColorStop(1,"rgba(255,115,0,0)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,64,128);
+    ctx.clearRect(0,60,64,2);ctx.clearRect(0,71,64,1);
+    const glow=new T.MeshBasicMaterial({map:new T.CanvasTexture(sheet),transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+    const quad=new T.PlaneGeometry(.82,7);
+    for(const side of [-1,1]){
+      const patch=new T.Mesh(quad,glow);
+      patch.rotation.x=-Math.PI/2;
+      patch.position.set(.72*side,.085,6.55);
+      beacon.add(patch);
+    }
+  }
+  return {root,beacon,sign};
+}
+function drive31(){
+  drive29();
+  delete s.run29;
+  s.help31={until:s.t+100,wait:0};
+  s.ps[0].msg="130 m • O‘ngda yordam kutayotgan furgon";
+  rescue31??=buildRescue31();
+}
+function scene31(){
+  const v=s?.car,job=s?.help31;
+  const driving=!!v && v.team[0]===me;
+  const panel31=$("blink31");
+  panel31.hidden=!driving;
+  const flash=!!v?.ind31 && (s.t-v.flash31)%.78<.39;
+  if(driving && flash && !click31)beep(460);
+  click31=driving && flash;
+  if(driving){
+    panel31.dataset.on=v.ind31||"";
+    panel31.classList.toggle("lit31",flash);
+  }
+  for(const {bank,tail,front,side,arrow} of indicators31){
+    bank.visible=flash && (v.ind31==="hazard31" || v.ind31===(side===1?"left31":"right31"));
+    arrow.visible=driving && bank.visible;
+    if(!bank.visible)continue;
+    const van=v.van28;
+    tail.position.set(side*(van?.74:.61),van?1.22:.78,van?-2.03:v.sedan29?-2.145:-2.06);
+    front.position.set(side*.67,van?.84:.67,van?2.055:v.sedan29?2.15:2.08);
+  }
+  if(!rescue31)return;
+  const {root,beacon,sign}=rescue31;
+  root.visible=!!job && !job.end && Math.abs(s.ps[me].z-130)<72;
+  if(!root.visible)return;
+  if(root.userData.kit31)root.userData.kit31.visible=!job.fixed;
+  beacon.visible=!job.fixed && s.t%.78<.39;
+  retitle(sign,job.fixed?"RAHMAT!":job.wait?"TA’MIR  "+Math.min(100,Math.round(job.wait*100/3))+"%":"SOS   /   130 m",job.fixed?"#085242":"#742a15","#fff5db");
 }

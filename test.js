@@ -959,3 +959,48 @@ for(const mistake of [false,true]){
   if(!mistake)clean30=paid;else assert.equal(clean30-paid,60);
 }
 console.log("Five items, two manual recoveries, bonus difference and single payment passed");
+for(const mode of ["perfect","plain","late"]){
+ const s=S.init();S.join(s,0);
+ const p=s.ps[0];Object.assign(p,{m:1200,x:4.1,z:25});
+ S.act(s,0,"buySedan29");
+ const v=s.car,run=k=>S.act(s,0,k),tick=n=>{for(let i=0;i<n;i++)S.tick(s,[],.05)};
+ run("right31");assert(!v.ind31);
+ Object.assign(v,{team:[0],x:-5,z:130,yaw:0,speed:0});
+ s.help31={until:mode==="late"?1:100,wait:0};
+ if(mode==="perfect"){run("right31");tick(1);assert(s.help31.warned)}
+ if(mode==="plain")v.damage=2;
+ run("hazard31");tick(25);assert((mode==="late" || s.weather===1) && !s.help31.fixed);
+ run("hazard31");tick(1);assert(!v.ind31);
+ run("hazard31");tick(62);
+ if(mode==="late"){assert(s.help31.end && !s.help31.fixed);assert.equal(p.m,370);continue}
+ assert(s.help31.fixed && !v.ind31);
+ if(mode==="perfect"){run("left31");tick(1);assert(s.help31.merged)}
+ Object.assign(v,{x:0,z:200});tick(5);
+ assert.equal(p.m,370+(mode==="perfect"?330:185));
+}
+console.log("Roadside repair, hazard reset, payout, deadline and driver authority passed");
+{
+ const s=S.init(); S.join(s,0);
+ const p=s.ps[0]; Object.assign(p,{m:1200,x:4.1,z:25});
+ S.act(s,0,"buySedan29");
+ const v=s.car,j=s.help31={until:100,wait:0};
+ Object.assign(v,{team:[0],x:0,z:68,yaw:0,speed:0});
+ Object.assign(p,{x:0,z:68,face:0});
+ let step=0;
+ for(let i=0;i<3000 && !j.end;i++){
+   const a=-v.yaw;
+   if(!step && v.z>103){S.act(s,0,"right31");step++}
+   if(step===1 && j.parked){S.act(s,0,"hazard31");step++}
+   if(step===2 && j.fixed){S.act(s,0,"left31");step++}
+   const aim=j.fixed?0:v.z>105?-5:0;
+   const angle=Math.atan2(aim-v.x,j.fixed?2:6);
+   const steer=Math.min(.8,Math.max(-.8,2*(angle-a)));
+   const throttle=v.z>159 && v.z<162 && s.t<35.2?0:v.z>(j.fixed?198:128)?0:.24;
+   const x=throttle*Math.sin(a)+steer*Math.cos(a);
+   const z=throttle*Math.cos(a)-steer*Math.sin(a);
+   S.tick(s,[[x,z,a,0]],.04);
+ }
+ assert(j.fixed && j.warned && j.merged && !j.fault && !v.damage);
+ assert.equal(p.m,700);
+ console.log("Complete 68 to 200 m roadside drive passed without collisions");
+}

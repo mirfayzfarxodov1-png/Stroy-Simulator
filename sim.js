@@ -653,6 +653,13 @@ const Sim = (() => {
     if ([...dispatch27,"deliver25","fuel25","fix25","reserve25"].includes(k))
       return maintenance25(s,p,a,k,tell);
     if (a?.parcel25 && ["hitch","load","ride"].includes(k))return tell("Avval buyurtmani yetkazing");
+    if (k==="left31" || k==="right31" || k==="hazard31"){
+      if(!s.car || a!==s.car || a.team[0]!==i)return;
+      a.ind31=a.ind31===k?null:k;
+      a.flash31=s.t;
+      a.turned31=false;
+      return;
+    }
     if (k === "hen23") {
       if (!atDealer(p,false) || a || s.hen || s.henDay === s.day || !s.car ||
           s.car.team.length || s.car.cargo || s.car.parcel25 || s.tow || s.coupling ||
@@ -1129,6 +1136,35 @@ const Sim = (() => {
     }
   }
   // Local single-road traffic. Stagger the two lanes and brake for slower vehicles.
+  function roadside31(s,dt){
+    const v=s.car,j=s.help31;
+    if(v.ind31 && v.ind31!=="hazard31"){
+      const toward=v.ind31==="right31"?-1:1;
+      if(toward*(v.steer||0)>.075)v.turned31=true;
+      if((v.turned31 && toward*v.steer<.028) || s.t-v.flash31>12)v.ind31=null;
+    }
+    if(!j || j.end)return;
+    if(s.t>=j.until){j.end="Vaqt tugadi • Yordam";return}
+    if(v.damage)j.fault=true;
+    const driven=v.team[0]===0;
+    if(!j.fixed){
+      if(driven && v.ind31==="right31" && v.z>100 && v.z<134)j.warned=true;
+      j.parked=driven && Math.abs(v.z-130)<2.65 && Math.abs(v.x+5)<1.45 && stopped25(v);
+      j.wait=j.parked && v.ind31==="hazard31"?j.wait+dt:0;
+      if(j.wait>=3){
+        j.fixed=true;v.ind31=null;
+        say(s,s.ps[0],"G‘ildirak almashtirildi! Chap chiroqni yoqing.");
+      }
+    }else{
+      if(driven && v.ind31==="left31" && v.x<-2.5 && v.z<142)j.merged=true;
+      if(driven && Math.abs(v.z-200)<4 && Math.abs(v.x)<3.8 && stopped25(v)){
+        const pay=185+(!j.fault?85:0)+(j.merged && j.warned?60:0);
+        s.ps[0].m+=pay;
+        j.end="Yordam yetkazildi • +"+som(pay);
+        say(s,s.ps[0],j.end);
+      }
+    }
+  }
   const signals29=[106,166,294,466,622];
   function phase29(t,i){
     const phase=(t+i*7)%18;
@@ -1223,7 +1259,7 @@ const Sim = (() => {
         }
       }
     }
-    s.weather = s.run29 && !s.run29.end ? 1 : s.night
+    s.weather = (s.run29 && !s.run29.end || s.help31 && !s.help31.end) ? 1 : s.night
       ? 0
       : [0, 1, 0, 2, 0, 3][Math.floor((s.t - s.dawn) / 32) % 6];
     for (let [id, p] of Object.entries(s.ps)) {
@@ -1486,6 +1522,7 @@ const Sim = (() => {
             : true);
       let valid = (X, Z) =>
         safe(X, Z) &&
+        !(a?.model && s.help31 && !s.help31.end && Math.abs(X+5)<1.86 && Math.abs(Z-140)<4.24) &&
         !(a?.model && s.traffic28 && s.fleet28?.some(n=>{
           const dx=Math.abs(n.x-X),dz=Math.abs(n.z-Z);
           return dx<(a===s.car?1.85:1.3) && dz<(a===s.car?3.9:3.1) &&
@@ -1536,6 +1573,7 @@ const Sim = (() => {
               if((fromZ-line)*dir<0 && (a.z-line)*dir>=0 && phase29(s.t,j)===0){
                 say(s,p,"Qizil chiroq! Chiziqda to‘xtang.");
                 if(s.run29 && !s.run29.end)s.run29.fault=true;
+                if(s.help31 && !s.help31.end)s.help31.fault=true;
               }
             }
           }
@@ -1668,6 +1706,7 @@ const Sim = (() => {
         job.end="Zavod • +"+som(pay);
       }
     }
+    if(s.car) roadside31(s,dt);
     henTick23(s, dt);
     trial24(s, dt);
     const lesson=s.dock26;
