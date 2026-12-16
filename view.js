@@ -223,7 +223,7 @@ const treeSites = [];
 const town = group(world),
   intro = group(world),
   game = group(world);
-box(town, 0x789560, 0, -0.28, 390, 150, 0.35, 850);
+box(town, 0x789560, 0, -0.28, 690, 150, 0.35, 1450);
 box(town, 0xc3b7a6, 0, -0.11, -1.4, 19, 0.208, 11.1);
 for (let j = -9; j < 14; j++) {
   let x = j * 4.3,
@@ -241,7 +241,7 @@ for (let j = -9; j < 14; j++) {
   for (let k = 1; k < h; k += 1.4)
     for (let f of [-1, 1])
       box(town, 0x458dbb, x + f, k, -15.48, 0.82, 0.8, 0.1);
-  for (let z of [-12, 797]) {
+  for (let z of [-12, 1397]) {
     if (R.isWebGLRenderer) {
       treeSites.push([x, z]);
       continue;
@@ -441,13 +441,13 @@ for (let x = -36; x <= 36; x += 4) {
     [0xf29274, 0x77c1da, 0xffc041][Math.abs(x / 4) % 3],
     x,
     h / 2,
-    802,
+    1402,
     3.85,
     h,
     6,
   );
   for (let y = 1; y < h; y += 1.8)
-    for (let j of [-1, 1]) box(block, 0x386a86, x + j, y, 798.96, 1, 1, 0.1);
+    for (let j of [-1, 1]) box(block, 0x386a86, x + j, y, 1398.96, 1, 1, 0.1);
   for (let z of [10, 38, 75, 110, 160, 195])
     if (Math.abs(x) > 13 && Math.abs(x) < 35) {
       if (R.isWebGLRenderer) {
@@ -467,20 +467,18 @@ for (let j = -3; j <= 3; j++)
 const road = group(block);
 // Short strips keep software perspective near the camera away from the clipping plane.
 const asphaltStep28=R.isWebGLRenderer?10:2.5;
-for(let z=3+asphaltStep28/2;z<793;z+=asphaltStep28)
+for(let z=3+asphaltStep28/2;z<1393;z+=asphaltStep28)
   box(road,0x495467,0,-.041,z,7.6,.1,asphaltStep28+.014);
 for (let j of [-1, 1]) {
-  for (let z = 8; z < 794; z += 10) {
+  for (let z = 8; z < 1394; z += 10) {
     box(road, 0xcac6b9, 5.9 * j, -0.044, z, 4.13, 0.1, 10.01);
     box(road, 0xffda80, 3.52 * j, 0.021, z, 0.085, 0.009, 10.01);
   }
-  for (let z = 4; z < 793; z += 2) {
+  for (let z = 4; z < 1393; z += 2) {
     box(road, 0xeee2d2, j * 3.95, 0.044, z, 0.26, 0.078, 1.94);
     box(road, 0xaaa99d, j * 5.94, 0.017, z, 3.7, 0.01, 0.033);
   }
-  for (let z of [
-    13, 49, 99, 149, 205, 268, 333, 395, 462, 524, 589, 655, 719, 784,
-  ]) {
+  for (let z of Sim.lampStops) {
     let post = group(block, j * 3.94, 0, z);
     box(post, navy, 0, 2.34, 0, 0.115, 4.68, 0.115, cyl);
     box(post, navy, -j * 0.61, 4.6, 0, 1.37, 0.117, 0.16);
@@ -492,7 +490,7 @@ for (let j of [-1, 1]) {
         post,
         Sim.shops
           .find(([x, d]) => Math.sign(x) === j && d === z - 5)?.[2]
-          .toUpperCase() || "UY",
+          .toUpperCase() || (z>210?z+" M":"UY"),
         0,
         2.97,
         dir * 0.082,
@@ -517,9 +515,9 @@ for (let j of [-1, 1]) {
   }
 }
 for (let side of [-1, 1])
-  for (let z = 17; z < 790; z += 7) {
+  for (let z = 17; z < 1390; z += 7) {
     let x = side * (10 + 2 * Math.cos(z));
-    if (Math.abs(z - 25) < 6 || (side === -1 && Math.abs(z - 312) < 4))
+    if (Math.abs(z-1200)<8 || Math.abs(z - 25) < 6 || (side === -1 && Math.abs(z - 312) < 4))
       continue;
     if (Sim.shops.some(([a, b]) => Math.abs(b - z) < 8)) continue;
     if (!R.isWebGLRenderer) box(road, wood, x, 1.1, z, 0.46, 2.3, 0.46, cyl);
@@ -530,7 +528,7 @@ for (let side of [-1, 1])
     box(road, white, side * 3.73, 0.48, z, 0.16, 0.96, 0.16);
     box(road, red, side * 3.73, 0.83, z, 0.18, 0.15, 0.18);
   }
-for (let z = 10; z < 793; z += 3)
+for (let z = 10; z < 1393; z += 3)
   box(road, white, 0, 0.022, z, 0.13, 0.01, 1.45);
 for (let x = -32; x <= 32; x += 8) {
   let peak = box(
@@ -538,7 +536,7 @@ for (let x = -32; x <= 32; x += 8) {
     0x739fba,
     x,
     1,
-    818,
+    1418,
     22,
     11 + Math.abs(x % 13),
     12,
@@ -547,17 +545,17 @@ for (let x = -32; x <= 32; x += 8) {
   peak.rotation.z = 0.46;
 }
 for (let x of [-5, 5]) {
-  let g = group(block, x, 0, 794);
+  let g = group(block, x, 0, 1394);
   box(g, navy, 0, 3.6, 0, 0.36, 7.2, 0.36);
   box(g, yellow, 0, 1, 0, 0.43, 1.95, 0.43);
 }
-box(block, navy, 0, 6.26, 794, 10, 1.62, 0.38);
+box(block, navy, 0, 6.26, 1394, 10, 1.62, 0.38);
 label(
   block,
   "USTALAR KO‘CHASI",
   0,
   6.22,
-  793.77,
+  1393.77,
   9.52,
   1.41,
   "#12313e",
@@ -582,7 +580,7 @@ function batch(root) {
   root.traverse((o) => {
     if (!o.isMesh || o.material.map) return;
     let key = o.geometry.uuid + o.material.uuid;
-    // Preserve spatial locality so an entire 800 m block isn't submitted
+    // Preserve spatial locality so an entire street isn't submitted
     // when just one shop or tree is visible.
     if (root === block || root === town)
       key += "/" + Math.floor(o.matrixWorld.elements[14] / 55);
@@ -990,7 +988,7 @@ onkeydown = (e) => {
   if (e.code === "KeyV") return act("insult");
   if (e.code === "KeyL" && localCount < 3) return shiftMenu();
   if (e.code === "KeyO" && localCount === 1) return act("toggle");
-  if (e.code === "KeyM") return route();
+  if (e.code === "KeyM") { e.preventDefault(); return route(); }
   if (e.code == "Escape") return exitMenu();
   if (!code && s.ps[+e.key - 1]) me = +e.key - 1;
   if (!R.isWebGLRenderer) advanceCanvasClock();
@@ -1192,7 +1190,8 @@ function fp(p, a, t, dt) {
   if(goal===-7)dest=[3,68,"Zapravka"];
   if(goal===-9)dest=[-5.65,234,'Avtoyuvish'];
   if(goal===-8)dest=[-3,68,"Avtoservis"];
-  if(a?.parcel25 && goal!==-7 && goal!==-8){
+  if(goal===-10||goal===-11)dest=[goal===-10?3:-3,1200,goal===-10?"AI-95":"Servis"];
+  if(a?.parcel25 && ![-7,-8,-10,-11].includes(goal)){
     const run=Sim.runs25[a.parcel25.id];
     dest=[0,run.z,run.name];
   }

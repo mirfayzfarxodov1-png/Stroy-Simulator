@@ -386,9 +386,10 @@ function garageFrame(p, a, frameDelta) {
     if(a.parcel25){
       const job=a.parcel25,run=Sim.runs25[job.id];
       setHudText("task",run.name+" · "+Math.ceil(job.until-s.t)+" s\n"+Math.round(Math.abs(run.z-a.z))+" m · "+Sim.som(Sim.pay27(job))+(run.bonus?(job.fast||job.dented?" · Bonus yo‘q":run.limit?" · ≤45 km/h":" · Zarbasiz"):""));
-    }else if(Sim.zone25(a)){
+    }else if(s.end34 && s.night)setHudText("task",s.end34);
+    else if(Sim.zone25(a)){
       setHudText("task",Sim.stopped25(a)?"Bekat • Xizmatni tanlang":"Bekat • Tormozlang");
-    }else if((a.fuel??100)<18 || a.damage>25)setHudText("task","M • Bekat 68　|　"+Math.round(Math.abs(a.z-68))+" m");
+    }else if((a.fuel??100)<18 || a.damage>25)setHudText("task","M • Bekat "+Sim.pit34(a.z)+"　|　"+Math.round(Math.abs(a.z-Sim.pit34(a.z)))+" m");
   }
   dockFrame26();
   if(s.help31){
@@ -526,7 +527,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button><button class="play" onclick="drive28()">13 · Zarafshon • Qatnovda yetkazish</button><button class="play" onclick="drive29()">14 · Orzu S • Yomg‘irda zavodga</button><button class="play" onclick="tillPractice(true)">15 · Kassa • Yirtilgan yorliq · +125 000 so‘mgacha</button><button class="play" onclick="drive31()">16 · Yo‘lda yordam · +330 000 so‘mgacha</button><button class="play" onclick="drive32()">17 · Patrul va avtoyuvish · +320 000 so‘mgacha</button><button onclick="guests32Practice()">18 · Uch mehmon · +165 000 so‘mgacha</button><button onclick="drive32(true)">▶ 17-mashqni tomosha qilish</button><button class="play" onclick="serviceStart33(false)">19 · Orzu S • Teshilgan shina</button><button class="tow33" onclick="serviceStart33(true)"><small>20　 /　 YANGI</small>Evakuator • 215 000 so‘m</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button><button class="play" onclick="drive28()">13 · Zarafshon • Qatnovda yetkazish</button><button class="play" onclick="drive29()">14 · Orzu S • Yomg‘irda zavodga</button><button class="play" onclick="tillPractice(true)">15 · Kassa • Yirtilgan yorliq · +125 000 so‘mgacha</button><button class="play" onclick="drive31()">16 · Yo‘lda yordam · +330 000 so‘mgacha</button><button class="play" onclick="drive32()">17 · Patrul va avtoyuvish · +320 000 so‘mgacha</button><button onclick="guests32Practice()">18 · Uch mehmon · +165 000 so‘mgacha</button><button onclick="drive32(true)">▶ 17-mashqni tomosha qilish</button><button class="play" onclick="serviceStart33(false)">19 · Orzu S • Teshilgan shina</button><button class="tow33" onclick="serviceStart33(true)"><small>20　 /　 SERVIS</small>Evakuator • 215 000 so‘m</button><button class="storm34" onclick="night34(4)"><small>21　 /　 TUNGI REYS　 •　 906 M</small>Suv • 425 000 so‘mgacha</button><button class="storm34" onclick="night34(5)"><small>22　 /　 TUNGI REYS　 •　 1 296 M</small>Nur • 610 000 so‘mgacha</button>',
   );
 }
 function dealerPractice() {
@@ -837,6 +838,7 @@ function trialFrame24(){
 }
 
 // Kilometre marker 068. Pool everything used while driving.
+const boards34=[];
 const plaza25=group(game,0,0,68),pumpStand25=group(plaza25,6.76,0,0);
 pumpStand25.rotation.y=-Math.PI/2;
 const simple25=group(pumpStand25);
@@ -859,6 +861,7 @@ for(const d of [-1,1]){
     box(bay,0xfffce4,0,3.68,e*2.54,5.8,.06,.15);
     box(bay,0xffcd55,-1.64*d,.05,e*4,3.35,.028,.12);
     const board=label(bay,d>0?"68   /   AI-95":"68   /   SERVIS",0,3.99,e*5.03,5.8,.68,d>0?"#006b60":"#ac401c");
+    boards34.push([board,d]);
     if(e<0)board.rotation.y=Math.PI;
   }
 }
@@ -882,12 +885,12 @@ function pitMenu25(i){
   if(!z || !Sim.stopped25(v) || s.rally24)return;
   const fuel=v.fuel??100,d=v.damage||0;
   const offer=(id,title,detail,price)=>`<button class="partRow" onclick="act('${id}',${i});panel.close()"><span>${title}<small>${detail}</small></span><b>${price}</b></button>`;
-  modal("Bekat 68 · "+(z==="fuel"?"Zapravka":z==="repair"?"Avtoservis":"Buyurtmalar"),
+  modal("Bekat "+Sim.pit34(v.z)+" · "+(z==="fuel"?"Zapravka":z==="repair"?"Avtoservis":"Buyurtmalar"),
    `<div class="run24"><strong>${Sim.som(s.ps[i].m)}</strong><span>Bak ${Math.ceil(fuel)}%　 ·　 Kuzov ${100-d}%</span><progress max="100" value="${fuel}"></progress></div>`+
    (z==="fuel"?offer("fuel25","AI-95 • Bakni to‘ldirish","Qarshi tomonda servis",Sim.som(Math.ceil((100-fuel)*.45))):
     z==="repair"?offer("fix25","To‘liq ta’mir","Kuzov va shisha",Sim.som(Math.ceil(d*.8))):"<p>Yo‘lning ikki tomonida zapravka va servis bor.</p>")+
    (v.fuel===0 && z!=="fuel"?offer("reserve25","Zaxira","15%","Bepul"):"")+
-   (v.parcel25?"<p>Avval yukni manzilga yetkazing.</p>":Sim.runs25.map((j,n)=>offer(Sim.dispatch27[n],j.name,j.time+" s • "+j.z+"-metr • "+(j.bonus?"Zarbasiz "+(j.limit?"≤45 km/h ":"")+"bonus "+Sim.som(j.bonus):"zarba −25 000"),"+"+Sim.som(j.price))).join("")));
+   (Sim.pit34(v.z)===1200?"<p>Yangi buyurtmalar 68-metrdagi bekatda olinadi.</p>":v.parcel25?"<p>Avval yukni manzilga yetkazing.</p>":Sim.runs25.map((j,n)=>offer(Sim.dispatch27[n],j.name,j.time+" s • "+j.z+"-metr • "+(j.bonus?"Zarbasiz "+(j.limit?"≤45 km/h ":"")+"bonus "+Sim.som(j.bonus):"zarba −25 000"),"+"+Sim.som(j.price))).join("")));
 }
 const wear25=[car,bike].map((root,i)=>{
   const pack=group(root,0,i?1.36:1.45,i?-.58:-1.02);
@@ -899,7 +902,12 @@ const wear25=[car,bike].map((root,i)=>{
   return {root,pack,plume,smoke};
 });
 function pitFrame25(p,a,t,dt){
-  plaza25.visible=Math.abs(p.z-68)<65;
+  const station=Sim.pit34(p.z);
+  plaza25.visible=Math.abs(p.z-station)<65;
+  if(plaza25.visible && plaza25.position.z!==station){
+    plaza25.position.z=station;
+    for(const [board,d] of boards34)retitle(board,station+(d>0?"   /   AI-95":"   /   SERVIS"),d>0?"#006b60":"#ac401c");
+  }
   unloading25.visible=!!a?.parcel25;
   if(unloading25.visible)unloading25.position.z=Sim.runs25[a.parcel25.id].z;
   for(const state of wear25){
@@ -980,7 +988,11 @@ function dent25(state,body,v){
         const weight=flank+end;
         x-=Math.sign(dx)*width*flank*.3;
         z-=Math.sign(dz)*length*end*.26;
-        y+=weight*(.09+.063*Math.sin(22*x+17*z));
+        // Local folds increase with impact depth. Repairs restore the original stream.
+        const crease=weight*Math.sin(24*x-13*z+19*y);
+        x+=crease*flank*.087;
+        z+=crease*end*.075;
+        y+=weight*(.09+.063*Math.sin(22*x+17*z))+.042*crease;
         dst.setXYZ(j,x,y,z);
         if(offset!==undefined)target.setXYZ(offset+j,x,y,z);
       }
@@ -1028,6 +1040,14 @@ function dockFrame26(){
 }
 
 // 0.27 — paid freight practice, parking assistance and mirror cameras.
+function night34(id){
+  cargo27(id);
+  s.night=true;s.nightRide34=true;s.weather=1;s.retryAt=240;
+  s.car.fuel=100;
+  const run=Sim.runs25[id];
+  Object.assign(s.ps[0],{msg:run.name+" • 45 km/soatgacha, zarbasiz yetkazing",until:6});
+  wiper29=0;sweep29=0;lampMode27=0;
+}
 function cargo27(id){
   expressDrive();
   Object.assign(s.car,{z:68,x:0,box:false});
@@ -1339,10 +1359,10 @@ function driveFrame29(t,dt){
   if(inside){
     setHudText("wipe29",["Oyna • Auto","Oyna • Tez","Oyna • O‘chiq"][wiper29]);
     const wet=s.weather===1||s.weather===2;
-    const speed=wiper29===1?1.48:wiper29===0 && wet ? .75+Math.min(.48,(v?.kph||0)*.006):0;
+    const speed=wiper29===1?1.55:wiper29===0 && wet ? (s.weather===2?1.28:.68)+Math.min(.54,(v?.kph||0)*.008):0;
     if(speed)sweep29=(sweep29+dt*speed)%1;
     else if(sweep29>0)sweep29=sweep29+dt>=1?0:sweep29+dt;
-    for(const arm of blades29)arm.rotation.z=-.04-.67*(1-Math.cos(sweep29*Math.PI*2));
+    for(const arm of blades29)arm.rotation.z=-.04-.67*(1-Math.cos(Math.min(1,sweep29*1.09)*Math.PI*2));
   }
   wetGlass29(inside && (s.weather===1||s.weather===2),t,dt);
   let nearest=Infinity,lamp;

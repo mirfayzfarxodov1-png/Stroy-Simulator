@@ -1,4 +1,13 @@
-# Stroy Simulator 0.33
+# Stroy Simulator 0.34
+
+## Xarita va do‘kon
+
+M tugmasi bilan xaritani oching. 42 xil mahsulot va 27 ta rasta bor. Masalan, kabel yoki uzatgich deb yozing. Eng yaqin savdo nuqtasi birinchi chiqadi. Boshqa rastani ro‘yxatdan tanlab narxini ko‘ring. Enter yoki masofa tugmasi bilan yo‘nalishni belgilang. Yangi bekat 1200-metrda, zapravka o‘ngda va ta’mirlash ustaxonasi qarshi tomonda.
+
+## 21 va 22 · Tungi reyslar
+
+68-metrdan yomg‘irda yo‘lga chiqing. 21-mashqda 155 soniyada Suv rastasiga (974 m), 22-mashqda 215 soniyada Nur rastasiga (1364 m) boring. W bilan yuring, Space bilan tormozlang va yukni topshiring. 45 km/soatdan oshmasdan va yukni shikastlamasdan yetkazsangiz 425 000 yoki 610 000 so‘m olasiz. Bonus yo‘qolsa to‘lov 300 000 yoki 450 000 so‘m. Ikkala buyurtma oddiy smenada ham 68-metrdagi bekatda mavjud.
+
 
 ## 19 · Teshilgan shina
 
@@ -169,7 +178,7 @@ Kassa yonidagi xaridlar orqali mototsikl (350 000 so‘m) yoki pikap (700 000 so
 
 ## Uzoq qatnov va kuzatuv
 
-791 metrlik yo‘lda arava yoki unga ulangan transport bilan yurganda tasodifiy xavflar paydo bo‘ladi. Lava ustida aravani sariq chiziqlar orasida tuting, tosh yo‘ldan chiqishini kuting va suv oqimiga qarshi boshqaring. Eng uzoq rasta 200 metrda. Izolenta, bolt, ruletka va rozetka ham sotiladi.
+1391 metrlik yo‘lda arava yoki unga ulangan transport bilan yurganda tasodifiy xavflar paydo bo‘ladi. Lava ustida aravani sariq chiziqlar orasida tuting, tosh yo‘ldan chiqishini kuting va suv oqimiga qarshi boshqaring. Eng uzoq rasta 200 metrda. Izolenta, bolt, ruletka va rozetka ham sotiladi.
 
 Kassadagi «Xaridlar» bo‘limida zalni 550 000 so‘m ga kengaytiring. Ikkita kuzatuv kamerasi 110 000 so‘m, televizor 160 000 so‘m turadi. Ikkalasi o‘rnatilgach kassada «Kameralarni ko‘rish» orqali rakursni almashtirish mumkin. Tovarni olib qochayotgan xaridorni uning yonida yoki kuzatuv ekranidan to‘xtating. Aks holda tovar yo‘qoladi. Kameralar faqat o‘yin sahnasini ko‘rsatadi.
 
@@ -237,7 +246,7 @@ blender -b --python-exit-code 1 -P art/paint.py
 ## 0.11 · Ish stoli va yangi mahalla
 
 - Kassa oldida E ni bosing yoki 3D monitordagi ilovani tanlang. Prixodda tovarni kiriting va yorliqni chop etib yopishtiring. Mijoz tovar bilan peshtaxtaga kelgach Kassani oching, skanerlang va chekni bering. Naqd pulni olib, tortmani ochib pulni joylang.
-- M xaritasida 18 ta savdo nuqtasi, uy, transport va jamoa ko‘rinadi. Manzil ustiga bosing, so‘ng masofa ko‘rsatilgan tugma bilan tasdiqlang.
+- M xaritasida 27 ta savdo nuqtasi, uy, transport va jamoa ko‘rinadi. Manzil ustiga bosing, so‘ng masofa ko‘rsatilgan tugma bilan tasdiqlang.
 - Ta’qib 20 soniya davom etadi. Patrul 1,8 soniya yoningizda qolsa jarima yoziladi. Ulgurmasa jarima bekor bo‘ladi.
 - Ko‘cha musiqasi va qarsak namunasi art/score.py orqali FluidSynth, TimGM6mb va FFmpeg yordamida tayyorlandi. Kompyuter modelini Blender 4.3 da loyiha ildizidan blender -b -P art/desktop.py bilan qayta yarating.
 

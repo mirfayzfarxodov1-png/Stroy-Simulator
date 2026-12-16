@@ -925,7 +925,7 @@ if (R.isWebGLRenderer) {
   }
 }
 
-// The static road spans 790 m. On CPU, project only the nearby strips.
+// The static road spans 1390 m. On CPU, project only the nearby strips.
 // Bake matrices once, preserving world coordinates for the shop cameras.
 const canvasRoad = [];
 if (!R.isWebGLRenderer) {

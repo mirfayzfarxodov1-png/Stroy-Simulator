@@ -1,18 +1,21 @@
 const S = require("./sim"),
   assert = require("node:assert/strict");
-for (let g = 0; g < 4; g++) {
-  const s = S.init(),
-    m = g < 2 ? 0 : 1;
-  for (let i = 0; i <= g; i++) {
-    S.join(s, i);
-    Object.assign(s.ps[i], { x: S.shops[m][0], z: 8 });
+assert.equal(S.goods.length,42);
+assert.equal(S.inventory.length,S.shops.length);
+for (let g=0;g<S.goods.length;g++) {
+  const s=S.init(),m=S.inventory.findIndex(row=>row.includes(g)),team=S.weight[g];
+  assert(m>=0 && team>0 && S.goods[g][2]>S.goods[g][1]);
+  s.retryAt=250;
+  for(let i=0;i<team;i++){
+    S.join(s,i);
+    Object.assign(s.ps[i],{x:S.shops[m][0],z:S.shops[m][1]});
   }
   S.act(s, 0, "deal");
   S.act(s, 0, "buy" + g);
   let l = s.loads[0];
   assert(l);
-  for (let j = 1; j <= g; j++) S.act(s, j, "use");
-  assert.equal(l.team.length, g + 1);
+  for (let j = 1; j < team; j++) S.act(s, j, "use");
+  assert.equal(l.team.length, team);
   Object.assign(l, { x: -2, z: -4 });
   S.act(s, 0, "use");
   assert(!l.check);
@@ -64,8 +67,8 @@ for (let g = 0; g < 4; g++) {
     s.report.payouts.reduce((a, b) => a + b.amount, 0),
     S.goods[g][2],
   );
-  assert.equal(s.report.payouts.length, g + 1);
-  for (let i = 0; i <= g; i++) {
+  assert.equal(s.report.payouts.length, team);
+  for (let i = 0; i < team; i++) {
     Object.assign(s.ps[i], { x: -2, z: -4 });
     S.act(s, i, "sleep");
   }
@@ -122,8 +125,8 @@ if (process.argv.includes("--online"))
   x = v.x;
   S.tick(s, [[1, 0, Math.PI]], 0.1);
   assert(v.x - x > solo * 2);
-  assert.equal(S.shops.length, 18);
-  console.log("Cart speed and eighteen locations passed");
+  assert.equal(S.shops.length, 27);
+  console.log("Cart speed and 27 locations passed");
 }
 if (process.argv.includes("--online"))
   (async () => {
@@ -867,7 +870,7 @@ console.log("Rally gates, parking hold, missed gate and timeout passed");
   assert.equal(p.m,money+400);
   v.z=68;S.act(s,0,"glass27");v.parcel25.dented=true;
   assert.equal(S.pay27(v.parcel25),120);
-  v.z=791;v.speed=16;S.tick(s,[[0,1,0]],.05);
+  v.z=S.roadEnd;v.speed=16;S.tick(s,[[0,1,0]],.05);
   assert(v.impact25.dents[0]>0);
   s.t+=1;v.speed=-4;v.z=-6;S.tick(s,[[0,-1,0]],.05);
   assert(v.impact25.dents[3]>0 && v.impact25.dents[0]>0);
@@ -1089,3 +1092,25 @@ for(const tow of [false,true]){
  assert.equal(v.z,144);
 }
 console.log("Both 0.33 service jobs, movement lock, ordering and one-time awards passed");
+
+for(const id of [4,5]){
+ const s=S.init(); S.join(s,0);
+ Object.assign(s,{night:true,nightRide34:true,retryAt:240});
+ const p=s.ps[0],v=s.car={x:0,z:68,team:[0],n:1,model:"car",tuned:true,fuel:100};
+ Object.assign(p,{x:0,z:68,face:0});
+ S.act(s,0,S.dispatch27[id]);
+ const run=S.runs25[id],start=p.m;
+ for(let k=0;k<run.time*20;k++){
+   const brake=v.z>=run.z-2.6;
+   S.tick(s,[[0,brake?0:.93,0,brake?1:0]],.05);
+   if(S.destination25(v)&&S.stopped25(v))break;
+ }
+ assert(v.parcel25 && S.destination25(v) && v.fuel>0 && s.weather===1);
+ S.act(s,0,"deliver25");S.act(s,0,"deliver25");
+ assert.equal(p.m,start+run.price);
+ console.log(run.name,Math.round(s.t),"s",Math.floor(v.fuel)+"% left");
+ Object.assign(v,{z:1200,x:3,speed:0,kph:0});
+ S.act(s,0,"fuel25");assert.equal(v.fuel,100);
+ S.act(s,0,"light34");assert(!v.parcel25);
+ v.x=-3;v.damage=31;S.act(s,0,"fix25");assert.equal(v.damage,0);
+}

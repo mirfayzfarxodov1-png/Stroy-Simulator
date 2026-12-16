@@ -87,11 +87,70 @@ const productColors = [
   0x626689,
   0xe49e12,
 ];
+productColors.push(0xdf7832,0x39b18c,0xe04732,0x295279,0xffb820,0x617688,
+  0x1f98c4,0xd43c39,0x269b73,0x305e91,0xc57a34,0x983a2b,0xffae21,0xff8344,
+  0x258ca0,0x057475,0x808fa5,0x3d526b,0xe0572c,0x2286af,0xffbf29,0xd8a142,
+  0x728a92,0x30536a,0x294953,0xcb4763,0xa1a890,0xd99c5c);
+// Reuse the same geometry across every retail stand, hand and receipt preview.
+const ring34=new T.TorusGeometry(.29,.056,8,32);
+function display34(m,g){
+  const c=productColors[g],steel=0xbacbd7,ink=0x172b3e;
+  const part=(color,x,y,w,h,d=.14,z=0,geo=cube)=>box(m,color,x,y,z,w,h,d,geo);
+  const rod=(color,x,y,w,h)=>part(color,x,y,w,h,w,0,cyl);
+  const hoop=(x,y,k)=>part(c,x,y,k,k,k,0,ring34);
+  if(g===14||g===15||g===23||g===24){
+    rod(c,0,-.18,.113,.32);rod(steel,0,.078,.058,.25);
+    if(g===14)part(ink,0,.225,.47,.16);
+    if(g===15)part(steel,0,.25,.076,.117,.021);
+    if(g===23){part(steel,-.13,.12,.27,.034);rod(steel,-.25,.186,.034,.159);part(white,0,.25,.52,.166,.18,0,cyl).rotation.z=1.571}
+    if(g===24){part(steel,0,.09,.28,.12);part(wood,0,.234,.275,.18)}
+  }else if(g===16){
+    for(const k of [-1,1]){part(c,k*.092,-.15,.072,.37).rotation.z=k*.35;part(steel,k*.061,.122,.087,.26).rotation.z=-k*.24}
+    part(ink,0,0,.135,.13,.06,.09);
+  }else if([17,18,22,41].includes(g)){
+    hoop(0,0,.94);hoop(0,0,.6);
+    if(g!==41)part(g===18?yellow:ink,.21,-.19,.074,.31).rotation.z=-.74;
+    if(g===18)for(let i=0;i<10;i++)part(white,.27*Math.sin(.628*i),.27*Math.cos(.628*i),.04,.04,.02,.06);
+  }else if(g===19||g===40){
+    part(white,0,0,g===19?.39:.66,g===19?.58:.32);
+    if(g===19)part(c,0,.068,.25,.14,.1,.106);
+    else for(let x of [-.2,0,.2])for(let y of [-.043,.043])part(ink,x,y,.045,.045,.026,.08,ball);
+  }else if(g===20||g===21||g===36||g===37){
+    rod(steel,-.16,0,.086,.43);part(steel,0,.15,.4,.084);
+    rod(steel,.17,.09,.086,g===37?.45:.18);
+    if(g===20||g===21)part(c,-.16,.26,.26,.055);
+    if(g===21)rod(steel,0,-.15,.18,.29);
+  }else if([25,32,33,34,38].includes(g)){
+    let r=g===25?.49:g===38?.148:.245;
+    rod(c,0,-.049,r,.43);rod(g===38?ink:white,0,.018,r+.012,.09);
+    rod(steel,0,.19,r+.035,.052);
+    if(g!==25)rod(g===38?yellow:ink,0,.264,g===38?.21:.085,.113);
+  }else if(g===26){
+    part(c,0,.04,.61,.48,.35,0,ball);part(c,0,-.109,.69,.071,.35);part(white,0,.11,.055,.21,.04,.15);
+  }else if(g===27||g===28){
+    for(const k of [-1,1]){
+      part(c,k*.157,0,.26,.28,.16,0,ball);
+      if(g===27){for(let j=-1;j<=1;j++)rod(c,k*.157+j*.072,.124,.069,.221-.042*Math.abs(j));part(ink,k*.157,-.15,.2,.086)}
+      else part(ink,0,.02,.15,.048);
+    }
+  }else if(g===29){
+    part(c,-.09,.13,.4,.24,.22);part(ink,-.1,-.082,.14,.32).rotation.z=-.12;
+    part(c,-.13,-.25,.32,.11);part(ink,.165,.13,.136,.145);part(steel,.277,.13,.116,.027);
+  }else if(g===30||g===31||g===39){
+    for(let x of [-.211,0,.211]){
+      rod(g===39?c:steel,x,0,g===39?.158:.075,.43);
+      rod(ink,x,.218,g===39?.081:.145,.055);
+      if(g!==39)for(let j=-2;j<=1;j++)part(c,x,j*.067,.104,.028,.094).rotation.z=.35;
+    }
+  }else if(g===35){hoop(0,.083,.6);part(c,0,-.098,.46,.34);part(ink,0,-.08,.054,.14,.04,.087)}
+}
+
 // Small retail items are modelled on a backing card.
 function sample(o, g) {
   let model = group(o, 0, 0.14, 0.055);
   box(model, 0xd7e4df, 0, 0, -0.22, 0.8, 0.77, 0.036);
-  if (g === 10) {
+  if(g>=14)display34(model,g);
+  else if (g === 10) {
     box(model, 0x182949, 0, 0, 0, 0.67, 0.67, 0.36, cyl).rotation.x =
       Math.PI / 2;
     box(model, 0xf8e9bc, 0, 0, 0.19, 0.35, 0.35, 0.025, cyl).rotation.x =

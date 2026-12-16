@@ -163,6 +163,7 @@ let atlas12;
 function route() {
   const places = Sim.shops.map((v, i) => [...v, i]);
   places.push(
+    [3,1200,"AI-95 · 1200",-10],[-3,1200,"Servis · 1200",-11],
     [-5.65,234,"OQIM · Avtoyuvish",-9],[3,68,"Zapravka",-7],[-3,68,"Avtoservis",-8],
     [8, 25, "Avtosalon", -5],
     [-8, 25, "Arava ustaxonasi", -6],
@@ -172,8 +173,8 @@ function route() {
     [-8, 200, "Uy", -3],
   );
   modal(
-    "Ustalar ko‘chasi",
-    '<nav id="quick22" aria-label="Tezkor manzillar"></nav><div id="geo"><span class="north22"><b id="northPin22">➤</b>　<span id="distance22"></span></span><canvas id="streetPlan"></canvas><div class="zoom"><button id="zin">+</button><button id="zout">−</button><button id="locate">◎</button></div><div id="ruler"></div></div><div id="trip"><select id="poi" aria-label="Manzil"></select><button class="play" id="go"></button></div><div id="wares"></div>',
+    "Ustalar ko‘chasi · 1,39 km",
+    '<div id="finder34"><input type="search" id="query34" aria-label="Mahsulot yoki rasta" placeholder="Mahsulot yoki rastani qidiring…" autocomplete="off"><span id="count34">42 mahsulot · 27 rasta</span></div><nav id="quick22" aria-label="Tezkor manzillar"></nav><div id="geo"><span class="north22"><b id="northPin22">➤</b>　<span id="distance22"></span></span><canvas id="streetPlan"></canvas><div class="zoom"><button id="zin">+</button><button id="zout">−</button><button id="locate">◎</button></div><div id="ruler"></div></div><div id="trip"><select id="poi" aria-label="Manzil"></select><button class="play" id="go"></button></div><div id="wares"></div>',
   );
   const p = s.ps[me],
     el = $("streetPlan");
@@ -188,6 +189,12 @@ function route() {
   for (const [x, z, name, id] of places) $("poi").add(new Option(name, id));
   function choose(id, move = true) {
     const spot = places.find((v) => v[3] === id) || places[0];
+    if(![...$("poi").options].some(o=>+o.value===spot[3])){
+      $("query34").value="";
+      $("poi").replaceChildren(...places.map(([x,z,name,id])=>new Option(name,id)));
+      $("count34").textContent=Sim.goods.length+" mahsulot · "+Sim.shops.length+" rasta";
+    }
+    $("go").disabled=false;
     atlas12.chosen = spot[3];
     $("poi").value = spot[3];
     for (const button of $("quick22").children)
@@ -199,7 +206,7 @@ function route() {
     $("wares").textContent =
       id === -9 ? 'Y · 15 000 so‘m · 6 soniya to‘xtab turing' : id === -4
         ? "07-shkaf → do‘kon kassasi  ·  90 s  ·  +145 000 so‘m"
-        : Sim.inventory[id]?.map((k) => Sim.goods[k][0]).join("  ·  ") ||
+        : Sim.inventory[id]?.map((k) => Sim.goods[k][0]+" "+Sim.som(Sim.goods[k][1])).join("  ·  ") ||
           "Manzilga yo‘l";
     atlas12.dirty = true;
     mapActors();
@@ -211,13 +218,27 @@ function route() {
     button.onclick = () => choose(id);
     $("quick22").append(button);
   }
+  const tidy=value=>value.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const query=$("query34");
+  query.oninput=()=>{
+    const term=tidy(query.value);
+    const hits=places.filter(([x,z,name,id])=>!term || tidy(name).includes(term) ||
+      Sim.inventory[id]?.some(i=>tidy(Sim.goods[i][0]).includes(term)));
+    if(term)hits.sort((a,b)=>Math.hypot(a[0]-p.x,a[1]-p.z)-Math.hypot(b[0]-p.x,b[1]-p.z));
+    $("poi").replaceChildren(...hits.map(([x,z,name,id])=>new Option(name+" · "+z+" m",id)));
+    $("go").disabled=!hits.length;
+    $("count34").textContent=term?hits.length+" ta manzil":Sim.goods.length+" mahsulot · "+Sim.shops.length+" rasta";
+    if(hits.length)choose(hits[0][3]);
+    else $("wares").textContent="Topilmadi. Mahsulot nomini qisqaroq yozing.";
+  };
+  query.onkeydown=e=>{if(e.key==="Enter" && !$("go").disabled){e.preventDefault();$("go").click()}};
   $("poi").onchange = (e) => choose(+e.target.value);
   $("go").onclick = () => {
     goal = atlas12.chosen;
     panel.close();
   };
   const zoom = (v) => {
-    atlas12.zoom = T.MathUtils.clamp(atlas12.zoom * v, 0.42, 15);
+    atlas12.zoom = T.MathUtils.clamp(atlas12.zoom * v, Math.max(.06,(el.clientHeight-96)/Sim.roadEnd), 15);
     atlas12.dirty = true;
     mapActors();
   };
@@ -242,7 +263,7 @@ function route() {
     atlas12.z = T.MathUtils.clamp(
       start[1] + (e.clientY - start[0]) / atlas12.zoom,
       0,
-      791,
+      Sim.roadEnd,
     );
     atlas12.dirty = true;
     mapActors();
@@ -290,9 +311,9 @@ function mapActors() {
   g.setTransform(scale, 0, 0, scale, 0, 0);
   const X = (x) => c - x * k,
     originY =
-      791 * k < h - 90
-        ? (h + 791 * k) * 0.5
-        : T.MathUtils.clamp(h * 0.52 + a.z * k, h - 48, 791 * k + 42),
+      Sim.roadEnd * k < h - 90
+        ? (h + Sim.roadEnd * k) * 0.5
+        : T.MathUtils.clamp(h * 0.52 + a.z * k, h - 48, Sim.roadEnd * k + 42),
     Y = (z) => originY - z * k;
   function rect(x, z, dx, dz, color) {
     g.fillStyle = color;
@@ -310,7 +331,7 @@ function mapActors() {
   const pitch22 = k * (k > 3 ? 10 : 50);
   for (let x = c % pitch22; x < w; x += pitch22) g.fillRect(x, 0, 1, h);
   for (let y = originY % pitch22; y < h; y += pitch22) g.fillRect(0, y, w, 1);
-  for (let j = -2; j < 72; j++) {
+  for (let j = -2; j < Math.ceil(Sim.roadEnd/11); j++) {
     const z = j * 11;
     if (Y(z) < -140 || Y(z) > h + 140) continue;
     for (const sign of [-1, 1]) {
@@ -325,7 +346,7 @@ function mapActors() {
     }
   }
   for (const sign of [-1, 1])
-    for (let z = 17; z < 790; z += 7) {
+    for (let z = 17; z < Sim.roadEnd-1; z += 7) {
       if (
         Y(z) < -40 ||
         Y(z) > h + 40 ||
@@ -336,10 +357,10 @@ function mapActors() {
       dot(x, Y(z), 1.65 * k, "#1b4036");
       dot(x, Y(z) - k * 0.4, 1.35 * k, "#4e7958");
     }
-  rect(0, 397, 15.9, 788, "#8a9286");
-  rect(0, 397, 8, 788, "#cdd2bc");
-  rect(0, 397, 7.6, 788, "#344251");
-  for (let z = 9; z < 791; z += 4) rect(0, z, 0.18, 1.8, "#ece8d8");
+  rect(0, 697, 15.9, 1388, "#8a9286");
+  rect(0, 697, 8, 1388, "#cdd2bc");
+  rect(0, 697, 7.6, 1388, "#344251");
+  for (let z = 9; z < Sim.roadEnd; z += 4) rect(0, z, 0.18, 1.8, "#ece8d8");
   for (let x = -3; x <= 3; x++) rect(x, 5.8, 0.56, 3.8, "#dae1d7");
   for (const [x, z, name, id] of a.places) {
     if (id === -2) continue;
@@ -504,7 +525,7 @@ function walkBlock(p, t) {
     const side = i % 2 ? 1 : -1,
       base = 14 + i * 22 + s.t * (i % 2 ? 1.22 : -1.39);
     const z = base + 100 * Math.round((p.z - base) / 100);
-    o.visible = z > 3 && z < 789 && Math.abs(p.z - z) < 32;
+    o.visible = z > 3 && z < Sim.roadEnd-2 && Math.abs(p.z - z) < 32;
     if (o.visible) {
       o.position.set(side * (5.38 + 0.19 * Math.sin(t * 0.75 + i)), 0.021, z);
       o.rotation.y = i % 2 ? 0 : Math.PI;
@@ -512,9 +533,7 @@ function walkBlock(p, t) {
       footfall(o.position, "walker" + i, p);
     }
   }
-  const poles = [
-    13, 49, 99, 149, 205, 268, 333, 395, 462, 524, 589, 655, 719, 784,
-  ].sort((a, b) => Math.abs(a - p.z) - Math.abs(b - p.z));
+  const poles = Sim.lampStops.slice().sort((a, b) => Math.abs(a - p.z) - Math.abs(b - p.z));
   for (const [i, l] of streetPool.entries()) {
     l.position.set(i % 2 ? 2.63 : -2.63, 4.22, poles[i >> 1]);
     l.intensity = s.night ? 21 : climate.cloud * 2;

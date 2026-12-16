@@ -25,6 +25,16 @@ const Sim = (() => {
     ["Rozetka", 24, 57],
     ["Bolt", 8, 21],
     ["Ruletka", 19, 42],
+    ["Bolg‘a",35,78], ["Otvyortka",16,39], ["Ombir",24,54],
+    ["Kabel",52,114], ["LED lenta",36,83], ["Avtomat",49,109],
+    ["Kran",85,172], ["Ventil",27,61], ["Shlang",46,102],
+    ["Valik",23,53], ["Mo‘yqalam",11,27], ["Lak",58,127],
+    ["Kaska",34,76], ["Qo‘lqop",9,22], ["Ko‘zoynak",18,43],
+    ["Drel",195,398], ["Shurup",13,32], ["Parma",28,62],
+    ["Yelim",21,48], ["Silikon",29,65], ["Ko‘pik",37,84],
+    ["Qulf",43,96], ["Ilgak",12,29], ["Tutqich",32,73],
+    ["Fonar",42,94], ["Batareya",14,34], ["Uzatgich",64,138],
+    ["Skotch",10,25],
   ];
   const inventory = [
     [0, 1, 10],
@@ -68,6 +78,7 @@ const Sim = (() => {
     ],
   ];
   const weight = [1, 2, 3, 4, 1, 1, 1, 2, 1, 2, 1, 1, 1, 1];
+  while(weight.length<goods.length)weight.push(1);
   const shops = [
     [-8, 8, "Bozor"],
     [8, 8, "Ombor"],
@@ -92,6 +103,16 @@ const Sim = (() => {
   ]) {
     shops.push([x, z, name]);
     inventory.push(stock);
+  }
+  // Starter stalls stock a small selection of the new ranges.
+  for(const [i,g] of [[0,41],[1,14],[2,29],[3,17],[4,20],[5,35],[6,32],[7,23],[8,24],[9,21],[10,18],[11,36],[12,27],[13,33],[14,16],[15,25],[16,26],[17,38]])inventory[i].push(g);
+  const roadEnd=1391;
+  const lampStops=[13,49,99,149,205,268,333,395,462,524,589,655,719,784];
+  for(const [i,name] of ["Asbob","Energiya","Suv","Pardoz","Himoya","Uskuna","Montaj","Furnitura","Nur"].entries()){
+    const z=844+65*i,g=14+3*i;
+    shops.push([i%2?-8:8,z,name]);
+    inventory.push([g,g+1,g+2]);
+    lampStops.push(z+5);
   }
   function init() {
     return {
@@ -534,7 +555,7 @@ const Sim = (() => {
     );
   }
   function disruption(s, o, z) {
-    if (s.rally24 || s.hen || !z || o.z < 4 || o.z > 787) return;
+    if (s.rally24 || s.hen || !z || o.z < 4 || o.z > roadEnd-4) return;
     let h = s.hazard;
     if (
       h &&
@@ -554,7 +575,7 @@ const Sim = (() => {
     s.interval = 45 + Math.random() * 74;
     if (Math.random() < 0.56) {
       let dest = o.z + Math.sign(z) * (24 + Math.random() * 7);
-      if (dest < 7 || dest > 787) return;
+      if (dest < 7 || dest > roadEnd-4) return;
       let kind =
         s.prevKind == null
           ? Math.floor(Math.random() * 4)
@@ -591,15 +612,18 @@ const Sim = (() => {
     {name:"Do‘konga moy",z:14,price:85,time:50},
     {name:"Elektr ustasiga akkumulyator",z:136,price:125,time:55},
     {name:"Zavodga oyna",z:200,price:180,time:48,bonus:60},
-    {name:"Lak sexiga bo‘yoq",z:650,price:320,time:80,bonus:100,limit:45}
+    {name:"Lak sexiga bo‘yoq",z:650,price:320,time:80,bonus:100,limit:45},
+    {name:"Suv • favqulodda kran",z:974,price:425,time:155,bonus:125,limit:45},
+    {name:"Nur • zaxira batareyalar",z:1364,price:610,time:215,bonus:160,limit:45}
   ];
-  const dispatch27=["oil25","cell25","glass27","paint27"];
+  const dispatch27=["oil25","cell25","glass27","paint27","water34","light34"];
   function pay27(job){
     const run=runs25[job.id];
     return run.price-(job.dented?(run.bonus||25):job.fast?run.bonus:0);
   }
+  function pit34(z){return z>634?1200:68}
   function zone25(v) {
-    if(!v?.model || Math.abs(v.z-68)>5) return "";
+    if(!v?.model || Math.abs(v.z-pit34(v.z))>5) return "";
     return v.x>=1 ? "fuel" : v.x<=-1 ? "repair" : "middle";
   }
   function stopped25(v){return (v.kph||0)<=1 && Math.abs(v.speed||0)<.3}
@@ -614,11 +638,12 @@ const Sim = (() => {
       const info=runs25[job.id];
       const prize=pay27(job);
       p.m+=prize;
+      if(s.nightRide34 && job.id>=4)s.end34="Yetkazildi • +"+som(prize);
       delete v.parcel25;
       return tell(info.name+" • +"+som(prize));
     }
     if(dispatch27.includes(k)){
-      if(!zone || job || v.cargo || s.tow || s.hen || s.coupling) return tell("Bo‘sh transport bilan bekatga keling");
+      if(!zone || pit34(v.z)!==68 || job || v.cargo || s.tow || s.hen || s.coupling) return tell("Bo‘sh transport bilan bekatga keling");
       const id=dispatch27.indexOf(k);
       v.parcel25={id,until:s.t+runs25[id].time};
       // The station dispatches each parked vehicle facing its destination.
@@ -1330,10 +1355,10 @@ const Sim = (() => {
       const move=Math.min(dt*n.speed,Math.max(0,gap-4.4));
       n.z+=move*n.dir;
       n.spin=(n.spin+move/.41)%(2*Math.PI);
-      if(n.z<2 || n.z>791){
-        const entry=n.dir>0?3:790;
+      if(n.z<2 || n.z>roadEnd){
+        const entry=n.dir>0?3:roadEnd-1;
         if(!obstacles.some(o=>o && o!==n && Math.abs(o.x-n.x)<2 && Math.abs(o.z-entry)<10))n.z=entry;
-        else {n.z=n.dir>0?791:2;n.speed=0}
+        else {n.z=n.dir>0?roadEnd:2;n.speed=0}
       }
     }
   }
@@ -1344,6 +1369,7 @@ const Sim = (() => {
     for(const v of [s.car,s.bike]) if(v?.parcel25 && s.t>=v.parcel25.until){
       const driver=s.ps[v.team[0]];
       if(driver)say(s,driver,"Yetkazish vaqti tugadi");
+      if(s.nightRide34)s.end34="Vaqt tugadi • Amaliy mashqlarda qayta urining";
       delete v.parcel25;
     }
     s.reactions ??= {};
@@ -1394,7 +1420,7 @@ const Sim = (() => {
         }
       }
     }
-    s.weather = (s.run29 && !s.run29.end || s.help31 && !s.help31.end) ? 1 : s.night
+    s.weather = (s.nightRide34 && s.car?.parcel25 || s.run29 && !s.run29.end || s.help31 && !s.help31.end) ? 1 : s.night
       ? 0
       : [0, 1, 0, 2, 0, 3][Math.floor((s.t - s.dawn) / 32) % 6];
     for (let [id, p] of Object.entries(s.ps)) {
@@ -1421,10 +1447,10 @@ const Sim = (() => {
         if (!c.started) {
           c.started = true;
           c.x = Math.min(8, Math.max(-8, p.x + 7 * Math.sin(p.face)));
-          c.z = Math.min(790, Math.max(-6, p.z + 7 * Math.cos(p.face)));
+          c.z = Math.min(roadEnd-1, Math.max(-6, p.z + 7 * Math.cos(p.face)));
           if (dist(p, c) < 4 || Math.abs(c.x) > 6.8) {
             c.x = 0;
-            c.z = p.z + (p.z > 780 ? -5 : 5);
+            c.z = p.z + (p.z > roadEnd-11 ? -5 : 5);
           }
           c.end = s.t + 20;
         }
@@ -1668,7 +1694,7 @@ const Sim = (() => {
           return dx<(a===s.car?1.85:1.3) && dz<(a===s.car?3.9:3.1) &&
             (dx<Math.abs(n.x-fromX) || dz<Math.abs(n.z-fromZ));
         })) &&
-        !(a?.model && Math.abs(Z-68)<4.2 && Math.abs(X)>5.9) &&
+        !(a?.model && Math.abs(Z-pit34(Z))<4.2 && Math.abs(X)>5.9) &&
         !(
           !hauling &&
           job?.kind === 0 &&
@@ -1685,7 +1711,7 @@ const Sim = (() => {
         !(Z < -0.7 && Math.abs(X + 4) < 0.24);
       let X = Math.min(9, Math.max(-9, o.x + driftX + (speed * x) / d));
       if (valid(X, o.z)) o.x = X;
-      let Z = Math.min(791, Math.max(-6, o.z + driftZ + (speed * z) / d));
+      let Z = Math.min(roadEnd, Math.max(-6, o.z + driftZ + (speed * z) / d));
       if (valid(o.x, Z)) o.z = Z;
       else if (!safe(o.x, Z) && z && s.t >= (p.warn || 0)) {
         say(
@@ -1886,7 +1912,7 @@ const Sim = (() => {
     som,
     course,
     transport,
-    inventory,
+    pit34,roadEnd,lampStops,inventory,
     weight,
     story,
     missions,

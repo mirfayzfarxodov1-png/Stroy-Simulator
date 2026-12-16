@@ -49,12 +49,12 @@ function updateWeather(t, dt) {
         ? "#ffae63"
         : "#f2e7d2";
   sun.intensity = (light ? 2.85 : 2.15 - 1.49 * c) * (1 - 0.86 * n);
-  skyLamp.intensity = 1.83 - 0.79 * c - 0.99 * n;
+  skyLamp.intensity = 1.83 - 0.79 * c - 0.99 * n + n*c*.55;
   skyLamp.color.set(night ? 0x829bea : rain ? 0xb8c7dd : 0xfffaff);
   lantern.intensity = n * 6;
   world.fog.color.set(climate.low);
   world.fog.near = 23 - 14 * c;
-  world.fog.far = 76 - 37 * c;
+  world.fog.far = 76 - 37 * c + 9*n*c;
   bolt.visible = !!light;
   bolt.position.set(
     cam.position.x + Math.sin(yaw + 0.36) * -17,
@@ -386,7 +386,10 @@ function shiftView(p, a, t, dt) {
     }
     if (priorStage === "scan" && c.scanned > previousCount && desk) beep(1480);
     previousCount = c.scanned;
-  } else if (night)
+  } else if (s.nightRide34 && s.car?.parcel25)
+    info = Sim.destination25(s.car)?"To‘xtang • Yukni topshiring":"Tungi reys • 45 km/soatgacha";
+  else if (s.end34 && night)info=s.end34;
+  else if (night)
     info = !s.report
       ? "Kassaga boring • Hisobot va taqsimot"
       : p.ready

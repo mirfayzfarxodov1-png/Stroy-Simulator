@@ -190,15 +190,26 @@ for(let j=0;j<8;j++){
   tip.rotation.z=.6*Math.cos(j*4);
   box(tip,0xb3c7d1,0,.017,0,.0017,.035,.002);
 }
+// Backlit tachometer, low-fuel lamp and stitched instrument surround.
+const dash34=group(trim25,-.369,-.044,.016);
+box(dash34,0x0d1821,0,0,0,.184,.014,.004);
+const rpm34=box(dash34,0x47d7ca,0,0,.003,.17,.006,.003);
+rpm34.material=new T.MeshBasicMaterial({color:0x47d7ca});
+const reserve34=box(trim25,0xffa338,.235,.073,.026,.019,.009,.005);
+reserve34.material=new T.MeshBasicMaterial({color:0xffa338});
 function cabin25(a){
   cabinPivot25.rotation.set(0,0,0);
   if(!cabView.visible)return;
+  const rev=Math.min(1,(a.rpm||850)/6500);
+  rpm34.scale.x=.17*rev;rpm34.position.x=.085*(rev-1);
+  rpm34.material.color.setHex(rev>.81?0xff6344:0x47d7ca);
+  reserve34.visible=a.fuel<20 && Math.sin(s.t*5)>0;
   loadFootwell26();
   cabinPivot25.rotation.set(-pitch,-glance25,0,"XYZ");
   const delivery29=s.service33 && !s.service33.done?144:s.rinse32 && !s.rinse32.end?(s.rinse32.washed?263:234):s.help31 && !s.help31.end?(s.help31.fixed?200:130):s.run29 && !s.run29.end?200:s.run28 && !s.run28.end?328:0;
-  const destination=delivery29 || (a.parcel25?Sim.runs25[a.parcel25.id].z:68);
+  const destination=delivery29 || (a.parcel25?Sim.runs25[a.parcel25.id].z:Sim.pit34(a.z));
   const range=Math.round(Math.abs(a.z-destination));
-  retitle(nav25,(delivery29===144?"SERVIS":delivery29===234?"YUVISH":delivery29===263?"MIS":delivery29===130?"YORDAM":delivery29===200?"ZAVOD":delivery29 || a.parcel25?"YUK":"BEKAT")+"  "+range+" m","#0c222e","#81fadd");
+  retitle(nav25,(a.parcel25?.id===4?"SUV":a.parcel25?.id===5?"NUR":delivery29===144?"SERVIS":delivery29===234?"YUVISH":delivery29===263?"MIS":delivery29===130?"YORDAM":delivery29===200?"ZAVOD":delivery29 || a.parcel25?"YUK":"BEKAT")+"  "+range+" m","#0c222e","#81fadd");
   retitle(status25,"AI-95   "+Math.ceil(a.fuel??100)+"%","#0b2228","#83ffda");
   retitle(cluster25,String(a.gear||"N"),"#07181f","#ffb054");
   retitle(screen25,a.damage?"SVC  "+a.damage+"%":a.sedan29?"ORZU S":a.van28?"ZARAFSHON":"ATLAS   4×4","#081e28",a.damage?"#ffac55":"#73fce4");
