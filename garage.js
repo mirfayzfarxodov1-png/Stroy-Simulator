@@ -373,7 +373,7 @@ function garageFrame(p, a, frameDelta) {
       frameDelta,
     );
   }
-  if (a === s.car && a && !s.lessonTow && !s.coupling && !s.hen && !s.rally24)
+  if (!s.city36 && a === s.car && a && !s.lessonTow && !s.coupling && !s.hen && !s.rally24)
     setHudText(
       "task",
       (a.sedan29?"ORZU S":a.van28?"ZARAFSHON CARGO":a.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +

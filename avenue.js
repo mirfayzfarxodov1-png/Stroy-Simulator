@@ -160,7 +160,8 @@ function streetFrame(p, a, t, dt) {
   }
 }
 let atlas12;
-function route() {
+function route(main=false) {
+  if(!main&&s.city36)return map36();
   const places = Sim.shops.map((v, i) => [...v, i]);
   places.push(
     [3,1200,"AI-95 · 1200",-10],[-3,1200,"Servis · 1200",-11],
@@ -234,6 +235,7 @@ function route() {
   query.onkeydown=e=>{if(e.key==="Enter" && !$("go").disabled){e.preventDefault();$("go").click()}};
   $("poi").onchange = (e) => choose(+e.target.value);
   $("go").onclick = () => {
+    if(s.city36&&!s.city36.job)s.city36.target=null;
     goal = atlas12.chosen;
     panel.close();
   };

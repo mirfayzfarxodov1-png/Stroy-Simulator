@@ -1,4 +1,12 @@
-# Stroy Simulator 0.35
+# Stroy Simulator 0.36
+
+## Ochiq dunyo
+
+Bosh menyudan Ochiq dunyoni tanlang. Orzu S bilan 858-metrdan boshlaysiz. W/S bilan harakatlaning, A/D bilan buriling, Space bilan tormozlang, C bilan kamerani almashtiring va Q bilan mashinadan tushing. M yoki yo‘nalish tugmasi shahar xaritasini ochadi. Magistral tugmasi orqali eski 27 rastani topasiz.
+
+880, 1000 va 1132-metrdagi chorrahalar ikki aylanma yo‘lga olib chiqadi. Chorsu bozori, Aloqa minorasi, Yashil bog‘ va Temiryo‘l bekatini istalgan tartibda toping. Dastlabki uch manzilga birinchi bor kelganingizda har biriga 25 000 so‘mdan, to‘rtinchisiga 150 000 so‘m olasiz. Bu bir o‘yin davomida bir martalik mukofotlar.
+
+Belgilangan joyda bo‘sh mashina bilan 1,5 soniya to‘xtang. Yuk avtomatik olinadi. Xarita ko‘rsatgan manzilda yana 1,5 soniya to‘xtab topshiring. Yo‘lda mashinaga shikast yetmasa 40 000 so‘m bonus bor. Keyingi reys uchun belgilangan joydan chiqib, istalgan manzilda qayta to‘xtang. Ochiq dunyo reyslari yakka o‘yin uchun. Yangi yo‘llardan oddiy smenada ham foydalanish mumkin.
 
 ## 23 · Supermarket
 

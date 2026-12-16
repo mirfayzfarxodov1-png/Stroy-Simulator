@@ -106,6 +106,51 @@ const Sim = (() => {
   }
   // Starter stalls stock a small selection of the new ranges.
   for(const [i,g] of [[0,41],[1,14],[2,29],[3,17],[4,20],[5,35],[6,32],[7,23],[8,24],[9,21],[10,18],[11,36],[12,27],[13,33],[14,16],[15,25],[16,26],[17,38]])inventory[i].push(g);
+  // Shared junctions and destinations drive collision, navigation and scenery.
+  const crossings36=[880,1000,1132];
+  const areas36=[
+    {x:-56,z:940,name:"Chorsu bozori",load:"Meva qutilari",color:0xf49b36},
+    {x:56,z:940,name:"Aloqa minorasi",load:"Antenna",color:0x56d8c7},
+    {x:56,z:1066,name:"Yashil bog‘",load:"Ko‘chatlar",color:0x96cb54},
+    {x:-56,z:1066,name:"Temiryo‘l",load:"Ehtiyot qismlar",color:0xe86449}
+  ];
+  function cross36(z,r=6){return crossings36.some(k=>Math.abs(z-k)<=r)}
+  function street36(x,z){
+    const d=Math.abs(x);
+    return d<=9 || (d<=62 && (cross36(z) || (d>=50 && z>=874 && z<=1138)));
+  }
+  function begin36(s){
+    s.city36={seen:[],target:0,count:0,wait:0};
+    Object.assign(s.ps[0],{x:0,z:858,face:0,msg:"M • Xarita oching yoki birinchi chorrahadan buriling",until:6});
+    s.car={model:"car",sedan29:true,x:0,z:858,yaw:0,team:[0],n:1,cargo:null,box:true,boxOwned:true,tuned:true};
+  }
+  function tour36(s,dt){
+    const c=s.city36,p=s.ps[0],v=s.car;
+    if(!c||!p)return;
+    const i=areas36.findIndex(a=>dist(a,p)<5);
+    if(i<0){c.wait=0;c.unloaded=false;return}
+    const a=areas36[i];
+    if(!c.seen.includes(i)){
+      c.seen.push(i);
+      const prize=c.seen.length===4?150:25;
+      p.m+=prize;say(s,p,a.name+" ochildi • +"+som(prize));
+    }
+    if(c.unloaded||!v||v.team[0]!==0||!stopped25(v)||v.cargo||v.parcel25||s.tow||
+        (c.job&&i!==c.target)){c.wait=0;return}
+    c.wait+=dt;
+    if(c.wait<1.5)return;
+    c.wait=0;
+    if(c.job){
+      const pay=c.job.pay+((v.damage||0)<=c.job.damage?40:0);
+      c.count++;p.m+=pay;c.job=null;c.unloaded=true;
+      say(s,p,"Reys "+c.count+" • +"+som(pay));return;
+    }
+    if(c.unloaded){c.wait=0;return}
+    c.target=(i+1+c.count%3)%4;
+    const pay=60+Math.round(dist(a,areas36[c.target])/5);
+    c.job={load:a.load,pay,damage:v.damage||0};
+    say(s,p,a.load+" → "+areas36[c.target].name);
+  }
   const roadEnd=1391;
   const lampStops=[13,49,99,149,205,268,333,395,462,524,589,655,719,784];
   for(const [i,name] of ["Asbob","Energiya","Suv","Pardoz","Himoya","Uskuna","Montaj","Furnitura","Nur"].entries()){
@@ -828,6 +873,7 @@ const Sim = (() => {
       v = transport(s, p),
       m = market(p),
       tell = (t) => say(s, p, t);
+    if(s.city36?.job && [...dispatch27,"load","hitch"].includes(k))return tell("Avval shahar yukini yetkazing");
     if ([...dispatch27,"deliver25","fuel25","fix25","reserve25"].includes(k))
       return maintenance25(s,p,a,k,tell);
     if (a?.parcel25 && ["hitch","load","ride"].includes(k))return tell("Avval buyurtmani yetkazing");
@@ -1792,7 +1838,7 @@ const Sim = (() => {
               Math.abs(Z - h.z) > 1.38
             : true);
       let valid = (X, Z) =>
-        safe(X, Z) &&
+        street36(X,Z) && safe(X, Z) &&
         !(a?.model && s.help31 && !s.help31.end && Math.abs(X+5)<1.86 && Math.abs(Z-140)<4.24) &&
         !(a?.model && s.traffic28 && s.fleet28?.some(n=>{
           const dx=Math.abs(n.x-X),dz=Math.abs(n.z-Z);
@@ -1814,7 +1860,7 @@ const Sim = (() => {
             (X - sx) * Math.sign(sx) < 5.75,
         ) &&
         !(Z < -0.7 && Math.abs(X + 4) < 0.24);
-      let X = Math.min(9, Math.max(-9, o.x + driftX + (speed * x) / d));
+      let X = Math.min(62, Math.max(-62, o.x + driftX + (speed * x) / d));
       if (valid(X, o.z)) o.x = X;
       let Z = Math.min(roadEnd, Math.max(-6, o.z + driftZ + (speed * z) / d));
       if (valid(o.x, Z)) o.z = Z;
@@ -1961,6 +2007,7 @@ const Sim = (() => {
           }
         });
     }
+    if(s.city36)tour36(s,dt);
     if(s.run28 && !s.run28.end){
       const v=s.car;
       if(s.t>=s.run28.until)s.run28.end="Vaqt tugadi";
@@ -2013,6 +2060,7 @@ const Sim = (() => {
     say(s, p, "Vazifa bajarildi! +" + som(prize));
   }
   return {
+    areas36,crossings36,cross36,street36,begin36,
     repairs33,recovery33,begin33,guests32,radars32,washZone32,labelLesson30,signals29,phase29,runs25,dispatch27,pay27,zone25,stopped25,destination25,
     som,
     course,

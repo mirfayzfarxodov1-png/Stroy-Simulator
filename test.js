@@ -1160,3 +1160,36 @@ for(const id of [4,5]){
   assert.equal(s.ps[0].m,cash);
 }
 console.log("100 products, expansion, shift contracts, unique stock, three automatic sales and one award passed");
+{
+  const s=S.init(); S.join(s,0); S.begin36(s);
+  const v=s.car,p=s.ps[0],c=s.city36;
+  const wait=n=>{for(let i=0;i<n;i++)S.tick(s,[[0,0,0]],.05)};
+  const park=(x,z)=>{Object.assign(v,{x,z,vx:0,vz:0,kph:0,speed:0});Object.assign(p,{x,z})};
+  for(const z of S.crossings36){
+    for(let x=-56;x<=56;x++)assert(S.street36(x,z));
+    // Travel across the former x=9 limit in both directions using vehicle physics.
+    for(const d of [-1,1]){
+      park(0,z);v.yaw=-d*Math.PI/2;p.face=-v.yaw;
+      for(let i=0;i<50;i++)S.tick(s,[[d,0,d*Math.PI/2]],.05);
+      assert(d*v.x>12 && Math.abs(v.z-z)<1,JSON.stringify([v.x,v.z]));
+    }
+  }
+  assert(!S.street36(29,940)&&!S.street36(-65,1000));
+  for(let z=880;z<=1132;z++)assert(S.street36(-56,z)&&S.street36(56,z));
+  const money=p.m;
+  park(-56,940);wait(18);assert(!c.job);
+  park(-56,955);wait(1);
+  park(-56,940);wait(20);assert(!c.job);wait(12);
+  assert.equal(c.target,1);assert.equal(c.job.load,"Meva qutilari");
+  const pay=c.job.pay;
+  park(56,940);wait(32);
+  assert.equal(c.count,1);assert.equal(p.m,money+50+pay+40);
+  wait(110);assert(!c.job);assert.equal(c.count,1);
+  park(56,1000);wait(1);park(56,1066);wait(32);
+  assert(c.job);assert.equal(c.target,0);
+  const pay2=c.job.pay;v.damage=9;
+  park(-56,1066);wait(35);assert.equal(c.count,1);
+  park(-56,940);wait(32);assert.equal(c.count,2);
+  assert.equal(p.m,money+225+pay+40+pay2);
+  console.log("City loop, six driving exits, four discoveries, damage bonus and repeat delivery passed");
+}

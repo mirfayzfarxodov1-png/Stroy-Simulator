@@ -2330,3 +2330,20 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid
  #menu .modes22:not(:has(#onlineStart[hidden])){max-height:22dvh;overflow:auto}
  #pcShell.isDesk .apps{grid-template-columns:repeat(2,max-content)}
 }
+.world36{--art:url("Orzu29.jpg");border-top:3px solid #ffc653!important}
+#menu .modes22{width:90vw}
+#menu .modes22 button{flex:1;min-width:0}
+#panel[open]:has(#city36){width:min(94vw,700px);max-height:92dvh;overflow:auto;background:#0c1d2c;color:#fff}
+#city36{display:grid;grid-template-columns:1.24fr 1fr;align-items:center;gap:14px}
+#city36 svg{width:100%;border-radius:15px;background:linear-gradient(135deg,#153b40,#192d44)}
+#city36 button{width:100%;text-align:left;display:block;margin:6px 0;padding:12px;font-size:15px}
+#city36 button:disabled{opacity:.86}
+#city36 small{display:block;font-size:12px;margin-top:4px}
+#city36 section>small{color:#69ddfd;letter-spacing:.12em}
+@media(max-width:620px){
+ #city36{grid-template-columns:1fr;gap:4px}
+ #city36 svg{height:32dvh}
+ #city36 section{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+ #city36 section>small{grid-column:1/-1}
+ #city36 button{font-size:12px;padding:7px;margin:0}
+}

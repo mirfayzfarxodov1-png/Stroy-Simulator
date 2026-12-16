@@ -64,7 +64,7 @@ http
         "lighting.js",
         "heightmap.js",
         "motion.js",
-        "garage.js", "street32.js", "service33.js", "market35.js",
+        "garage.js", "street32.js", "service33.js", "market35.js", "world36.js",
         "detail.js",
         "models/ash.glb",
         "textures/ash.webp",

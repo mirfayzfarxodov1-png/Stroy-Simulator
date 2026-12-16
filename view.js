@@ -475,6 +475,7 @@ for (let j of [-1, 1]) {
     box(road, 0xffda80, 3.52 * j, 0.021, z, 0.085, 0.009, 10.01);
   }
   for (let z = 4; z < 1393; z += 2) {
+    if(Sim.cross36(z)) continue;
     box(road, 0xeee2d2, j * 3.95, 0.044, z, 0.26, 0.078, 1.94);
     box(road, 0xaaa99d, j * 5.94, 0.017, z, 3.7, 0.01, 0.033);
   }
@@ -516,6 +517,7 @@ for (let j of [-1, 1]) {
 }
 for (let side of [-1, 1])
   for (let z = 17; z < 1390; z += 7) {
+    if (Sim.cross36(z,12)) continue;
     let x = side * (10 + 2 * Math.cos(z));
     if (Math.abs(z-1200)<8 || Math.abs(z - 25) < 6 || (side === -1 && Math.abs(z - 312) < 4))
       continue;
@@ -1210,6 +1212,7 @@ function fp(p, a, t, dt) {
     const r=s.rally24;
     dest=[...r.route[r.index],r.index===3?"Parkovka":"Darvoza "+(r.index+1)];
   }
+  dest=nav36(p,dest);
   let [x, z, title] = dest,
     dx = x - p.x,
     dz = z - p.z;
@@ -1474,6 +1477,7 @@ function ui(p, a) {
               .filter(Boolean)
               .join("\n"),
   );
+  if(s.city36)cityHud36(p);
   setHudText("toast", p.until > s.t ? p.msg : "");
   setHudText("feed", s.chat.join("\n"));
 }
