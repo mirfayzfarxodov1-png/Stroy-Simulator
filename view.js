@@ -517,15 +517,23 @@ for (let j of [-1, 1]) {
 }
 for (let side of [-1, 1])
   for (let z = 17; z < 1390; z += 7) {
-    if (Sim.cross36(z,12)) continue;
+    if (Sim.cross36(z,12) || Math.abs(z-209)<6) continue;
     let x = side * (10 + 2 * Math.cos(z));
     if (Math.abs(z-1200)<8 || Math.abs(z - 25) < 6 || (side === -1 && Math.abs(z - 312) < 4))
       continue;
     if (Sim.shops.some(([a, b]) => Math.abs(b - z) < 8)) continue;
     if (!R.isWebGLRenderer) box(road, wood, x, 1.1, z, 0.46, 2.3, 0.46, cyl);
-    box(road, 0x386249, x, 2.6, z, 2.6, 3.2, 2.8, leaf);
-    box(road, 0x819056, x + 0.3, 3.7, z, 2, 2.2, 2, leaf);
-    if (!R.isWebGLRenderer)
+    if(!R.isWebGLRenderer&&z>810&&z<1190){
+      for(let k=0;k<7;k++){
+        const a=2.4*k+z,y=2.38+k*.27;
+        box(road,[0x416344,0x69944f,0x547d48,0x8ba850][k%4],
+          x+Math.sin(a)*.89,y,z+Math.cos(a)*.85,1.88,1.64,1.7,leaf);
+      }
+    }else{
+      box(road, 0x386249, x, 2.6, z, 2.6, 3.2, 2.8, leaf);
+      box(road, 0x819056, x + 0.3, 3.7, z, 2, 2.2, 2, leaf);
+    }
+    if (!R.isWebGLRenderer && (z<808||z>1190))
       box(road, 0x608b8b, side * 23, 1, z, 17, 7 + Math.sin(z) * 4, 13, leaf);
     box(road, white, side * 3.73, 0.48, z, 0.16, 0.96, 0.16);
     box(road, red, side * 3.73, 0.83, z, 0.18, 0.15, 0.18);
@@ -1212,6 +1220,8 @@ function fp(p, a, t, dt) {
     const r=s.rally24;
     dest=[...r.route[r.index],r.index===3?"Parkovka":"Darvoza "+(r.index+1)];
   }
+  if(s.homeLesson38)dest=!s.house||!s.garage38||!s.lounge38?[-8,200,"Uy"]:
+    a===s.car?[-11.8,209,"Garaj"]:[s.car.x,s.car.z,"Orzu S"];
   dest=nav36(p,dest);
   let [x, z, title] = dest,
     dx = x - p.x,
@@ -1707,6 +1717,10 @@ function draw(t, dt, elapsed = dt) {
           10 - ((t * 12 + i * 7.13) % 10),
           p.z + Math.cos(i * 12) * 7,
         );
+        const {x,z}=o.position;
+        if((s.house&&x< -7.5&&x> -12.7&&Math.abs(z-200)<3.45)||
+          (s.garage38&&x< -8.6&&x> -15&&Math.abs(z-209)<2.85)||
+          (Math.abs(x)<(s.wide?8:4)&&z<0&&z> -6))o.visible=false;
         o.scale.set(
           ...(s.weather == 1 ? [0.04, 0.51, 0.04] : [0.15, 0.15, 0.15]),
         );
@@ -1726,10 +1740,12 @@ function draw(t, dt, elapsed = dt) {
   if (!s) cabView.visible = false;
   showCourse();
   if (s) garageFrame(s.ps[me], Sim.held(s, me), dt);
+  animateCity38(dt);
   animateFleet(t);
   driver27(t);
   driveFrame29(t,dt);
   streetFrame32(t,dt);
+  cityNotice38();
   if (s?.lessonTow && !s.lessonTow.done && !s.coupling)
     setHudText(
       "task",

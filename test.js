@@ -1162,6 +1162,8 @@ for(const id of [4,5]){
 console.log("100 products, expansion, shift contracts, unique stock, three automatic sales and one award passed");
 {
   const s=S.init(); S.join(s,0); S.begin36(s);
+  // Isolate the original geometry tests from the moving cars tested below.
+  s.traffic28=false;
   const v=s.car,p=s.ps[0],c=s.city36;
   const wait=n=>{for(let i=0;i<n;i++)S.tick(s,[[0,0,0]],.05)};
   const park=(x,z)=>{Object.assign(v,{x,z,vx:0,vz:0,kph:0,speed:0});Object.assign(p,{x,z})};
@@ -1192,4 +1194,86 @@ console.log("100 products, expansion, shift contracts, unique stock, three autom
   park(-56,940);wait(32);assert.equal(c.count,2);
   assert.equal(p.m,money+225+pay+40+pay2);
   console.log("City loop, six driving exits, four discoveries, damage bonus and repeat delivery passed");
+}
+{
+  const hub={x:.786,y:.39,z:1.235},R=hub.y;
+  const wheel=(m,turn=0,sign=1)=>S.hub38({...hub,x:sign*hub.x},m,0,turn,.33,2.47,false);
+  assert(Math.abs(wheel(2*Math.PI*R).step-2*Math.PI)<1e-9);
+  assert(wheel(-1).step===-wheel(1).step);
+  assert.equal(wheel(0).step,0);
+  assert.equal(wheel(33).step,0);
+  assert(wheel(1,.12).step<wheel(1,.12,-1).step);
+  assert(wheel(1,.12).angle>wheel(1,.12,-1).angle);
+  const swivel=S.hub38(hub,0,.7,0,0,1,true);
+  assert(swivel.step>1.75&&swivel.angle>1.5);
+  assert.equal(S.hub38(hub,0,0,0,0,1,true,swivel.angle).angle,swivel.angle);
+  const fs=require("node:fs");
+  for(const file of ["sedan29","roadvan28","roadsedan29","moto","arava","atlas22","van28","pikap","taxi38","delivery38","suv38"]){
+    const b=fs.readFileSync("models/"+file+".glb");
+    const model=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));
+    const wheels=model.nodes.filter(n=>/^Wheel\d+$/.test(n.name));
+    assert.equal(wheels.length,file==="moto"?2:4);
+    for(const w of wheels)assert(w.translation[1]>.29&&w.translation[1]<.45);
+  }
+  console.log("11 GLB wheel rigs, circumference, reverse, swivel, turning and teleport passed");
+}
+{
+  const s=S.init(); S.join(s,0); S.begin36(s);
+  for(let i=0;i<3;i++)for(let t=0;t<48;t+=.05){
+    assert(!(S.signal38(t,i)===2&&S.signal38(t,i,true)===2));
+    if(S.pedestrian38(t,i).walk)assert.equal(S.signal38(t,i),0);
+  }
+  for(const [i,route] of S.loops38.entries()){
+    let last=S.pose38(i,0);
+    for(let m=.15;m<route.total+2;m+=.15){
+      const cur=S.pose38(i,m);
+      assert(Math.abs(S.dist(cur,last)-.15)<.0001);
+      assert(S.street36(cur.x,cur.z));last=cur;
+    }
+  }
+  S.tick(s,[],.04);
+  const c=s.city36;
+  assert.equal(s.fleet28.length,14);assert.equal(c.cars.length,8);
+  const start=c.cars.map(n=>n.m);
+  let braking=0;
+  for(let t=0;t<4800;t++){
+    S.tick(s,[],.05);
+    for(const [i,v] of c.cars.entries()){
+      if(v.brake)braking++;
+      for(const q of s.fleet28)assert(S.dist(q,v)>3.3);
+      for(let j=0;j<i;j++)assert(S.dist(c.cars[j],v)>3.3);
+    }
+  }
+  assert(braking>0);
+  c.cars.forEach((n,i)=>assert(n.m>start[i]+2*S.loops38[n.loop].total));
+  console.log("240 seconds of traffic, signal separation, 8 looping vehicles and 14 main road vehicles passed");
+}
+{
+  const s=S.init(); S.join(s,0);s.homeLesson38=true;
+  const p=s.ps[0],act=k=>S.act(s,0,k);
+  Object.assign(p,{x:-6.5,z:200});
+  act("garage38");assert(!s.garage38);
+  act("house");act("garage38");act("lounge38");act("garage38");
+  assert.equal(p.m,70);
+  const v=s.car={model:"car",sedan29:true,x:-5,z:209,yaw:Math.PI/2,team:[0],n:1,damage:32};
+  Object.assign(p,{x:v.x,z:v.z,face:-Math.PI/2});
+  act("repair38");assert.equal(v.damage,32);
+  for(let i=0;i<38;i++)S.tick(s,[[-1,0,-Math.PI/2]],.025);
+  for(let i=0;i<50;i++)S.tick(s,[[0,0,-Math.PI/2,1]],.025);
+  assert(S.near(v,-11.8,209)&&S.stopped25(v));
+  act("repair38");assert.equal(v.damage,0);assert(s.homeDone38);
+  v.damage=17;act("repair38");assert.equal(v.damage,17);
+  s.day++;act("repair38");assert.equal(v.damage,0);assert.equal(p.m,170);
+  console.log("Home, furniture, garage entry, daily repair and one-time lesson completion passed");
+}
+{
+  for(const t of [1,13]){
+    const s=S.init(); S.join(s,0); S.begin36(s);
+    s.t=t;s.ps[0].z=s.car.z=870.7;
+    const job=s.city36.job={load:"Meva qutilari",pay:80,damage:0};
+    for(let i=0;i<18;i++)S.tick(s,[[0,1,0]],.05);
+    assert(s.car.z>871.1);
+    assert.equal(!!job.red,t===13);
+  }
+  console.log("Green and red crossings with a live delivery passed");
 }

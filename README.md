@@ -1,4 +1,15 @@
-# Stroy Simulator 0.37
+# Stroy Simulator 0.38
+
+## Shahar qatnovi va uy garaji
+
+**Ochiq dunyo** rejimida uchta chorrahada svetoforlar, piyodalar va yon ko‘chalarda aylanadigan sakkizta mashina bor. Xaritani M bilan oching. Yukni olib, qizil chiroqdan o‘tmasdan va mashinani urmasdan yetkazing. Ehtiyotkor haydovchiga 40 000 so‘m qo‘shiladi. Ta’mir avvalgi zarbani reys hisobidan o‘chirmaydi.
+
+**Amaliy mashqlar → 24** orqali uy, garaj va mebel sotib oling. Orzu S ni 209 m dagi garajga haydab, to‘xtating va E bilan ta’mirlang. Birinchi mashq uchun 100 000 so‘m olasiz. Garaj kuniga bir marta bepul ta’mirlaydi.
+
+G‘ildiraklar oldinga va orqaga yurgan masofasiga, radiusiga hamda burilishdagi ichki va tashqi yoyga mos aylanadi. `npm test` real GLB fayllarini, g‘ildirak o‘qlarini, transport va yetkazish qoidalarini tekshiradi.
+
+Olti modelning manbalari va fayl nomlari [CITY38-LICENSE.txt](CITY38-LICENSE.txt) ichida. Asl GLB fayllarini ko‘rsatilgan nomlar bilan bitta katalogga joylang. Loyiha ildizidan `blender -b --python-exit-code 1 -P tools/city38.py -- /path/to/source_glbs` buyrug‘i orqali qayta ishlang.
+
 
 ## Orzu S va shahar navigatsiyasi
 
@@ -18,7 +29,7 @@ blender -b --python-exit-code 1 -P tools/cloud37.py
 npm run offline
 ```
 
-Natija `Stroy-WebGL-37.html` fayliga yoziladi. Tarmoq rejimi uchun Node.js 24 da `npm start` buyrug‘ini ishlating.
+Natija `Stroy-WebGL-38.html` fayliga yoziladi. Tarmoq rejimi uchun Node.js 24 da `npm start` buyrug‘ini ishlating.
 
 ## Ochiq dunyo
 

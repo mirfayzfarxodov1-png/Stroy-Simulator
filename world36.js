@@ -117,14 +117,14 @@ Sim.areas36.forEach((a,i)=>{
   const d=Math.sign(a.x),n=i<2?110:122;
   tile36(a.x,a.z,22,g=>landmark36(g,i));
   for(let j=0;j<3;j++)tile36(a.x,a.z+(j-1)*n/3,23,g=>boulevard36(g,n/3,false));
-  for(let j=-2;j<=2;j++)tile36(39*d,a.z+j*19,12,g=>block36(g,d,j+i));
+  for(let j=-2;j<=2;j++)tile36(39*d,a.z+j*19,12,g=>building38(g,d,j+i));
 });
 function nav36(p,fallback){
   for(const t of tiles36){
     const visible=Math.abs(t.z-p.z)<t.r+(R.isWebGLRenderer?99:53)&&Math.abs(t.x-p.x)<t.r+86;
     if(visible&&!t.root){
       const g=t.root=group(game,t.x,0,t.z);
-      t.make(g);batch(g);
+      t.make(g);if(!g.userData.lod38)batch(g);
     }
     if(t.root)t.root.visible=visible;
   }
@@ -198,7 +198,7 @@ function map36(){
     <g pointer-events="none" transform="translate(${X(p.x)} ${Y(p.z)}) rotate(${-p.face*180/Math.PI})"><circle r="17" fill="#00bcff44"/><path d="M0 -12L9 10L0 6L-9 10Z" fill="#08b7ff" stroke="white" stroke-width="2"/></g></svg>`;
   modal('Shahar xaritasi',`<div id="city36">${map}<section><small>HUDUDLAR　 ${c.seen.length} / 4　 •　 ${Math.round(p.z)} m</small>`+
     A.map((q,i)=>`<button ${c.job?'disabled':''} class="${i===c.target?'chosen37':''}" onclick="pin37(${i})"><i>${i+1}</i>${q.name}${c.seen.includes(i)?' ✓':''}<small>${q.load} · ${routes[i].metres} m</small></button>`).join('')+
-    '</section></div><p>'+(c.job?c.job.load+' → '+a.name+' · Zarbasiz reys uchun +40 000 so‘m':'Yuk olish uchun manzilda 1,5 soniya to‘xtang.')+'</p><button onclick="route(true)">Magistral · 27 rasta</button>');
+    '</section></div><p>'+(c.job?c.job.load+' → '+a.name+(c.job.red||c.job.dented||s.car.damage>c.job.damage?" · Bonus bekor qilindi":" · Qizilga o‘tmasdan, zarbasiz +40 000 so‘m"):'Yuk olish uchun manzilda 1,5 soniya to‘xtang.')+'</p><button onclick="route(true)">Magistral · 27 rasta</button>');
 }
 // Shared Blender cumulus geometry. Advect by wind in world space with a
 // wrapped, camera-relative horizon so the ends of the avenue stay covered.

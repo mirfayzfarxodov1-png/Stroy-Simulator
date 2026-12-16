@@ -1,0 +1,15 @@
+Stroy Simulator 0.38 — Kenney, Creative Commons Zero 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+https://kenney.nl/assets/car-kit
+https://kenney.nl/assets/city-kit-commercial
+https://kenney.nl/assets/city-kit-suburban
+https://github.com/Papyszoo/CC0-Public-Domain-Models/tree/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs
+Each pack includes its store-manifest.json crediting Kenney and indicating CC0.
+Original file relative to packs/  -> name for tools/city38.py -> game GLB
+kenney-car-kit/models/taxi/taxi.glb -> Taxi.glb -> taxi38.glb
+kenney-car-kit/models/suv_luxury/suv_luxury.glb -> SuvLuxury.glb -> suv38.glb
+kenney-car-kit/models/delivery/delivery.glb -> Delivery.glb -> delivery38.glb
+kenney-city-kit-commercial/models/building_g/building_g.glb -> Office.glb -> office38.glb
+kenney-city-kit-commercial/models/building_k/building_k.glb -> Hotel.glb -> hotel38.glb
+kenney-city-kit-suburban/models/building_type_c/building_type_c.glb -> House.glb -> house38.glb
+Modified with Blender 4.3.2 for this game. Scales, palettes, wheel pivots, bevels and normals adapted.

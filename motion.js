@@ -190,6 +190,7 @@ if (R.isWebGLRenderer) {
   town.add(orchards);
   for (let z = 10; z < 785; z += 9)
     for (const side of [-1, 1]) {
+      if(side<0&&Math.abs(z-209)<6)continue;
       treeSites.push([side * (18 + 4 * Math.sin(z * 5)), z]);
       if (z % 2) treeSites.push([side * (25 + 3 * Math.cos(z)), z + 3.2]);
     }

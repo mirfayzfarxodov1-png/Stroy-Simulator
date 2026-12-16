@@ -120,6 +120,7 @@ const Sim = (() => {
     return d<=9 || (d<=62 && (cross36(z) || (d>=50 && z>=874 && z<=1138)));
   }
   function begin36(s){
+    s.traffic28=true;
     s.city36={seen:[],target:0,count:0,wait:0};
     Object.assign(s.ps[0],{x:0,z:858,face:0,msg:"M • Xarita oching yoki birinchi chorrahadan buriling",until:6});
     s.car={model:"car",sedan29:true,x:0,z:858,yaw:0,team:[0],n:1,cargo:null,box:true,boxOwned:true,tuned:true};
@@ -141,11 +142,10 @@ const Sim = (() => {
     if(c.wait<1.5)return;
     c.wait=0;
     if(c.job){
-      const pay=c.job.pay+((v.damage||0)<=c.job.damage?40:0);
+      const pay=c.job.pay+(!c.job.red&&!c.job.dented&&(v.damage||0)<=c.job.damage?40:0);
       c.count++;p.m+=pay;c.job=null;c.unloaded=true;
       say(s,p,"Reys "+c.count+" • +"+som(pay));return;
     }
-    if(c.unloaded){c.wait=0;return}
     c.target=(i+1+c.count%3)%4;
     const pay=60+Math.round(dist(a,areas36[c.target])/5);
     c.job={load:a.load,pay,damage:v.damage||0};
@@ -525,6 +525,25 @@ const Sim = (() => {
       };
       s.till = 0;
       return tell("Tushum taqsimlandi");
+    }
+    if(k==="lounge38" || k==="garage38"){
+      if(!s.house||!near(p,-8,200)||a)return tell("Uy oldiga piyoda boring");
+      const cost=k==="garage38"?125:65;
+      if(s[k])return tell("Bu allaqachon olingan");
+      if(p.m<cost)return tell("Mablag‘ yetmaydi");
+      p.m-=cost;s[k]=true;
+      return tell(k==="garage38"?"Garaj ochildi • 209 m":"Divan, stol va chiroq o‘rnatildi");
+    }
+    if(k==="repair38"){
+      if(!s.garage38||!a?.model||a.team[0]!==i||!stopped25(a)||!near(a,-11.8,209))return tell("Garaj ichida to‘xtang");
+      if(s.homeLesson38&&!s.lounge38)return tell("Avval uyga mebel oling");
+      if(!a.damage)return tell("Transport soz");
+      if(s.repaired38===s.day)return tell("Bugungi ta’mirdan foydalandingiz");
+      s.repaired38=s.day;a.damage=0;delete a.impact25;
+      if(s.homeLesson38&&!s.homeDone38&&s.lounge38){
+        s.homeDone38=true;p.m+=100;return tell("Orzu S soz • +100 000 so‘m");
+      }
+      return tell("Uy garajida ta’mirlandi");
     }
     if (k === "house" || k === "bed") {
       if (!near(p, -8, 200)) return tell("Uy quriladigan yerga boring");
@@ -1476,6 +1495,98 @@ const Sim = (() => {
       }
     }
   }
+  // All distances in metres, angles in radians. Use the actual axle location,
+  // not the current suspension offset, and ignore vehicle respawns.
+  function hub38(hub,forward,lateral,arc,steer,length,caster,last=0){
+    const along=forward-arc*hub.x, across=lateral+arc*hub.z;
+    let angle=hub.z>0?Math.atan2(length*Math.tan(steer),length-hub.x*Math.tan(steer)):0;
+    const distance=Math.hypot(along,across);
+    if(caster){
+      angle=distance<1e-5?last:Math.atan2(across*Math.sign(along||1),Math.abs(along));
+    }
+    const signed=along*Math.cos(angle)+across*Math.sin(angle);
+    return {angle,step:distance>12||Math.abs(signed)<1e-8?0:Math.sign(signed)*distance/hub.y};
+  }
+
+  // Green, amber and a clearance interval for each direction.
+  function signal38(t,i,cross=false){
+    const time=(t+7*i+(cross?12:0))%24;
+    return time<9?2:time<10.6?1:0;
+  }
+  function pedestrian38(t,i){
+    const cycle=t+i*7,phase=cycle%24;
+    const dir=Math.floor(cycle/24)%2?-1:1;
+    const progress=Math.max(0,Math.min(1,(phase-12)/8));
+    return {x:dir*(progress*10.6-5.3),z:crossings36[i]+7.2,dir,
+      walk:progress>0&&progress<1,step:progress*10.6};
+  }
+  // Two rounded rectangles, clockwise. The common middle street carries
+  // opposite flows in separate lanes. Parameterised by arc length.
+  const loops38=crossings36.slice(1).map((top,i)=>{
+    const r=8,x=58,low=crossings36[i]-2,high=top+2;
+    const segments=[];let total=0;
+    function add(x,z,yaw,len,radius=0){
+      segments.push({x,z,yaw,len,radius,start:total});total+=len;
+    }
+    const q=Math.PI/2,curve=r*q,height=high-low-2*r,width=2*(x-r);
+    add(-x,low+r,0,height);
+    add(-x,high-r,0,curve,r);
+    add(-x+r,high,q,width);
+    add(x-r,high,q,curve,r);
+    add(x,high-r,2*q,height);
+    add(x,low+r,2*q,curve,r);
+    add(x-r,low,3*q,width);
+    add(-x+r,low,3*q,curve,r);
+    return {segments,total};
+  });
+  function pose38(loop,metres){
+    const path=loops38[loop],d=metres%path.total;
+    const seg=path.segments.find(a=>d<a.start+a.len)||path.segments[0];
+    const m=d-seg.start,r=seg.radius,b=seg.yaw,yaw=r?b+m/r:b;
+    return {x:seg.x+(r?r*(Math.cos(b)-Math.cos(yaw)):Math.sin(b)*m),
+      z:seg.z+(r?r*(Math.sin(yaw)-Math.sin(b)):Math.cos(b)*m),
+      yaw,steer:r?Math.atan(2.2/r):0};
+  }
+  function cityTraffic38(s,dt,fleet){
+    const c=s.city36;
+    c.cars??=Array.from({length:8},(_,i)=>{
+      const loop=i%2,m=loops38[loop].total*(Math.floor(i/2)+.52)/4;
+      return {loop,m,speed:5,cruise:6.5+i%3, ...pose38(loop,m)};
+    });
+    const actors=[s.car,s.bike,s.cart,...Object.values(s.ps),...fleet,...c.cars];
+    for(const n of c.cars){
+      const ux=Math.sin(n.yaw),uz=Math.cos(n.yaw);
+      let room=100;
+      for(const o of actors){
+        if(!o||o===n)continue;
+        const x=o.x-n.x,z=o.z-n.z,d=x*ux+z*uz;
+        if(d>0&&Math.abs(x*uz-z*ux)<2.08)room=Math.min(room,d-4.8);
+      }
+      if(Math.abs(ux)>.98){
+        const i=n.loop+(ux>0?1:0),ahead=-n.x*ux;
+        if(ahead>7&&signal38(s.t,i,true)!==2)room=Math.min(room,ahead-9);
+      }
+      const target=Math.min(n.cruise,Math.max(0,room*1.2));
+      n.brake=target<n.speed-.1||room<.6;
+      n.speed+=Math.max(-dt*9,Math.min(dt*2.8,target-n.speed));
+      n.m+=Math.min(n.speed*dt,Math.max(0,room));
+      Object.assign(n,pose38(n.loop,n.m));
+    }
+  }
+  function line38(s,v,p,fromX,fromZ){
+    for(let i=0;i<crossings36.length;i++){
+      const z=crossings36[i];
+      for(const cross of [false,true]){
+        if(cross?Math.abs(v.z-z)>5:Math.abs(v.x)>4.5)continue;
+        const a=cross?fromX:fromZ-z,b=cross?v.x:v.z-z;
+        const dir=Math.sign(b-a),line=dir*(cross?-7:-8.9);
+        if((a-line)*dir<0&&(b-line)*dir>=0&&signal38(s.t,i,cross)===0){
+          if(s.city36.job)s.city36.job.red=true;
+          say(s,p,"Qizil chiroq • Chiziqda to‘xtang");
+        }
+      }
+    }
+  }
   const signals29=[106,166,294,466,622];
   function phase29(t,i){
     const phase=(t+i*7)%18;
@@ -1484,11 +1595,12 @@ const Sim = (() => {
   function traffic28(s,dt){
     if(!s.traffic28)return;
     const fleet=s.fleet28??=Array.from({length:14},(_,i)=>({
-      x:i%2?2.35:-2.35,z:45+105*Math.floor(i/2)+(i%2?57:0),
+      x:i%2?2.35:-2.35,z:s.city36?735+68*Math.floor(i/2)+(i%2?32:0):45+105*Math.floor(i/2)+(i%2?57:0),
       dir:i%2?-1:1,speed:6,cruise:6+i%4,spin:0
     }));
-    const obstacles=[s.car,s.bike,s.cart,...Object.values(s.ps),...fleet];
-    for(const n of fleet){
+    if(s.city36)cityTraffic38(s,dt,fleet);
+    const obstacles=[s.car,s.bike,s.cart,...Object.values(s.ps),...fleet,...(s.city36?.cars||[])];
+    for(const [index,n] of fleet.entries()){
       let gap=Infinity;
       for(const other of obstacles){
         if(!other || n===other || Math.abs(other.x-n.x)>1.94)continue;
@@ -1500,12 +1612,16 @@ const Sim = (() => {
         const distance=(signals29[i]-n.z)*n.dir;
         if(distance>3 && distance<gap && phase29(s.t,i)!==2)gap=distance;
       }
+      if(s.city36)for(let i=0;i<crossings36.length;i++){
+        const d=(crossings36[i]-n.z)*n.dir;
+        if(d>9 && signal38(s.t,i)!==2)gap=Math.min(gap,d-6.5);
+      }
       const target=Math.min(n.cruise,Math.max(0,(gap-5)*.92));
       n.brake=target<n.speed-.2 || gap<6;
       n.speed+=Math.max(-dt*10,Math.min(dt*2.7,target-n.speed));
       const move=Math.min(dt*n.speed,Math.max(0,gap-4.4));
       n.z+=move*n.dir;
-      n.spin=(n.spin+move/.41)%(2*Math.PI);
+      n.spin=(n.spin+move/(index%3===0 ? .411 : .39))%(2*Math.PI);
       if(n.z<2 || n.z>roadEnd){
         const entry=n.dir>0?3:roadEnd-1;
         if(!obstacles.some(o=>o && o!==n && Math.abs(o.x-n.x)<2 && Math.abs(o.z-entry)<10))n.z=entry;
@@ -1838,8 +1954,10 @@ const Sim = (() => {
               Math.abs(Z - h.z) > 1.38
             : true);
       let valid = (X, Z) =>
-        street36(X,Z) && safe(X, Z) &&
+        (street36(X,Z) || (s.garage38 && X>=-13 && X< -8 && Math.abs(Z-209)<1.65)) && safe(X, Z) &&
         !(a?.model && s.help31 && !s.help31.end && Math.abs(X+5)<1.86 && Math.abs(Z-140)<4.24) &&
+        !(a?.model && s.traffic28 && s.city36?.cars?.some(n=>
+          Math.hypot(X-n.x,Z-n.z)<3.45 && Math.hypot(X-n.x,Z-n.z)<Math.hypot(fromX-n.x,fromZ-n.z))) &&
         !(a?.model && s.traffic28 && s.fleet28?.some(n=>{
           const dx=Math.abs(n.x-X),dz=Math.abs(n.z-Z);
           return dx<(a===s.car?1.85:1.3) && dz<(a===s.car?3.9:3.1) &&
@@ -1885,6 +2003,7 @@ const Sim = (() => {
         streets32(s,a,p,fromZ,travel);
         if(!s.rally24){
           if(s.traffic28 && a.kph>0){
+            if(s.city36)line38(s,a,p,fromX,fromZ);
             const dir=Math.sign(a.z-fromZ);
             for(let j=0;j<signals29.length;j++){
               const line=signals29[j]-dir*4;
@@ -1916,6 +2035,7 @@ const Sim = (() => {
             const dents=a.impact25?.dents||[0,0,0,0];
             dents[zone]=Math.min(100,dents[zone]+Math.round(impact*2.35));
             a.impact25={at:s.t,side,level:impact,dents};
+            if(s.city36?.job&&a===s.car)s.city36.job.dented=true;
             if(a.parcel25)a.parcel25.dented=true;
             say(s,p,"Zarba! Shikast "+a.damage+"% • Servis 68 m");
             a.speed*=.32;
@@ -2060,7 +2180,7 @@ const Sim = (() => {
     say(s, p, "Vazifa bajarildi! +" + som(prize));
   }
   return {
-    areas36,crossings36,cross36,street36,begin36,
+    hub38,signal38,pedestrian38,pose38,loops38,areas36,crossings36,cross36,street36,begin36,
     repairs33,recovery33,begin33,guests32,radars32,washZone32,labelLesson30,signals29,phase29,runs25,dispatch27,pay27,zone25,stopped25,destination25,
     som,
     course,

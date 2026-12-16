@@ -205,6 +205,8 @@ function serviceButtons(p, a, add) {
     (s.tow === a.model || (!s.tow && Sim.dist(a, s.cart) <= 4.5))
   )
     add("hitch", s.tow ? "Aravani ajratish" : "Aravani ulash");
+  if (s.garage38&&a?.model&&Sim.near(a,-11.8,209)&&Sim.stopped25(a)&&a.damage&&s.repaired38!==s.day)
+    add("repair38","Garaj • bepul ta’mir");
   if (a) return false;
   if (desk) add("pc", "Kompyuter");
   if(s.marketLesson || desk || s.market35&&Sim.near(p,7,-2))add("manager35","Market • Boshqaruv");
@@ -237,8 +239,10 @@ function serviceButtons(p, a, add) {
       add("sleep", "Do‘konda tunash");
   }
   if (Sim.near(p, -8, 200)) {
+    if(s.house&&!s.garage38)add("garage38","Garaj · 125 000 so‘m");
+    if(s.house&&!s.lounge38)add("lounge38","Mebel · 65 000 so‘m");
     if (!s.house) add("house", "Uy qurish · 240 000 so‘m");
-    else if (!s.bed) add("bed", "Karavot · 80 000 so‘m");
+    else if (!s.bed && (!s.homeLesson38||s.homeDone38)) add("bed", "Karavot · 80 000 so‘m");
     else if (
       s.report &&
       (!p.ready || Object.values(s.ps).every((q) => q.ready))

@@ -209,7 +209,10 @@ function cabin25(a){
   const delivery29=s.service33 && !s.service33.done?144:s.rinse32 && !s.rinse32.end?(s.rinse32.washed?263:234):s.help31 && !s.help31.end?(s.help31.fixed?200:130):s.run29 && !s.run29.end?200:s.run28 && !s.run28.end?328:0;
   const destination=delivery29 || (a.parcel25?Sim.runs25[a.parcel25.id].z:Sim.pit34(a.z));
   const range=Math.round(Math.abs(a.z-destination));
-  retitle(nav25,(a.parcel25?.id===4?"SUV":a.parcel25?.id===5?"NUR":delivery29===144?"SERVIS":delivery29===234?"YUVISH":delivery29===263?"MIS":delivery29===130?"YORDAM":delivery29===200?"ZAVOD":delivery29 || a.parcel25?"YUK":"BEKAT")+"  "+range+" m","#0c222e","#81fadd");
+  const target38=Sim.areas36[s.city36?.target];
+  if(s.garage38&&Math.abs(a.z-209)<18)retitle(nav25,"GARAJ  "+Math.round(Math.hypot(a.x+11.8,a.z-209))+" m");
+  else if(target38&&!a.parcel25)retitle(nav25,target38.name.split(" ")[0]+"  "+itinerary37(a,target38).metres+" m");
+  else retitle(nav25,(a.parcel25?.id===4?"SUV":a.parcel25?.id===5?"NUR":delivery29===144?"SERVIS":delivery29===234?"YUVISH":delivery29===263?"MIS":delivery29===130?"YORDAM":delivery29===200?"ZAVOD":delivery29 || a.parcel25?"YUK":"BEKAT")+"  "+range+" m","#0c222e","#81fadd");
   retitle(status25,"AI-95   "+Math.ceil(a.fuel??100)+"%","#0b2228","#83ffda");
   retitle(cluster25,String(a.gear||"N"),"#07181f","#ffb054");
   retitle(screen25,a.damage?"SVC  "+a.damage+"%":a.sedan29?"ORZU S":a.van28?"ZARAFSHON":"ATLAS   4×4","#081e28",a.damage?"#ffac55":"#73fce4");

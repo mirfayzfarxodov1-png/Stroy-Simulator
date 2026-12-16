@@ -1,5 +1,6 @@
 // Blender GLBs share their geometry between the street, title screen and previews.
 const importedModels = new Map();
+const rim38=new T.MeshStandardMaterial({color:0xe0ae66,roughness:.34,metalness:.55});
 let chaseView = false;
 function installModel(parent, src, key, tint) {
   const model = src.clone(true);
@@ -43,6 +44,17 @@ function installModel(parent, src, key, tint) {
       if (o.isMesh && o.material !== shadow) o.visible = false;
   }
   if (key === "moto") splitSteering(model, nodes);
+  // One asymmetric valve and rim insert per side remain readable when
+  // regular spokes alias. Both inherit the physical hub transform.
+  for(const w of model.children.filter(o=>/^Wheel[0-9]/.test(o.name))){
+    const r=w.position.y,sign=Math.sign(w.position.x);
+    const bounds=new T.Box3().setFromObject(w);
+    const edge=sign<0?w.position.x-bounds.min.x:bounds.max.x-w.position.x;
+    for(const d of sign?[sign]:[-1,1]){
+      const strip=box(w,0xf2b447,d*(edge+.002),r*.45,0,.008,r*.28,r*.075);
+      strip.material=rim38;strip.userData.fromBlender=true;
+    }
+  }
   parent.add(model);
   importedModels.set(parent, {
     model,
@@ -230,26 +242,14 @@ function animateFleet(t) {
               ? s.bike
               : null);
       for (const w of state.wheels) {
-        const axle = w.position.z > 0;
-        let steer = axle ? vehicle?.steer || 0 : 0;
-        // Ackermann steering: the inside wheel cuts a tighter circle.
-        if (parent === car && axle)
-          steer = Math.atan2(
-            (vehicle?.sedan29?2.47:2.134) * Math.tan(steer),
-            (vehicle?.sedan29?2.47:2.134) - w.position.x * Math.tan(steer),
-          );
-        const long=forward-arc*w.position.x, cross=lateral+arc*w.position.z;
-        if(parent===cart && s.tow && Math.hypot(long,cross)>.0001){
-          // Swivel each trailer wheel about its own contact patch.
-          steer=Math.atan2(cross*Math.sign(long||1),Math.abs(long));
-          w.userData.caster=steer;
-        }else if(parent===cart && s.tow)steer=w.userData.caster||0;
-        const roll=long*Math.cos(steer)+cross*Math.sin(steer);
-        w.userData.spin =
-          (w.userData.spin || 0) +
-          (Math.abs(roll)>12 ? 0 : roll) /
-            (state.key === "arava" ? 0.306 : vehicle?.sedan29 ? .39 : 0.41);
-        w.rotation.set(w.userData.spin, steer, 0, "YXZ");
+        const hub=w.userData.rest37??=w.position.clone();
+        const movingCart=parent===cart;
+        const caster=movingCart && (s.tow || vehicle?.team.length);
+        const motion=Sim.hub38(hub,forward,lateral,arc,vehicle?.steer||0,
+          Math.max(.1,2*Math.abs(hub.z)),caster,w.userData.caster);
+        w.userData.caster=motion.angle;
+        w.userData.spin=((w.userData.spin||0)+motion.step)%(2*Math.PI);
+        w.rotation.set(w.userData.spin,motion.angle,0,"YXZ");
       }
       state.travel = (state.travel ?? 0) + delta;
       const rolling = Math.min(1, delta * 24);

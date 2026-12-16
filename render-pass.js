@@ -336,5 +336,6 @@ const streetRenderer = (() => {
       ready = true;
     }),
   );
+  prepare.merge38=combine;
   return prepare;
 })();
