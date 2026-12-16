@@ -475,6 +475,8 @@ function checkout() {
       html +=
         '<button onclick="panel.close()">' + scanName[stage] + " →</button>";
   }
+  if (c?.audit30) html = '<div class="audit30">15　/　YIRTILGAN YORLIQ　 •　+' +
+    Sim.som(c.audit30.errors ? 65 : 125) + '<br>5 ta tovarni o‘qing. Kodni xatosiz kiriting va pulni kassaga qo‘ying.</div>' + html;
   pcPage("Kassa", '<div id="posWindow">' + steps23(stage==="ring"?2:stage==="scan"?1:0,["Mijoz","Skanerlash","Chek"]) + html + "</div>", detail);
   $("posWindow").dataset.stage = stage;
   $("posWindow").dataset.count = String(c?.scanned || 0);
@@ -497,8 +499,47 @@ function aimScanner(c) {
     win.pulse = performance.now();
   };
 }
-function codeTexture(mesh, bar) {
-  if (mesh.code === bar) return;
+function manual30(win,c) {
+  if ($("pad30")) return;
+  beep(1040);
+  const pad=document.createElement("section");
+  pad.id="pad30";
+  pad.innerHTML = '<strong>Yorliq yirtilgan</strong><canvas width="512" height="128"></canvas><small>Oxirgi 4 raqamni kiriting</small><output aria-live="polite">_ _ _ _</output><div></div>';
+  win.appendChild(pad);
+  pad.querySelector("canvas").getContext("2d").drawImage(itemTag.material.map.image,0,0);
+  const out=pad.querySelector("output"), grid=pad.querySelector("div");
+  let digits="";
+  function enter(v){
+    if (c.item.bar!==win.bar || c.stage!=="scan") return;
+    if(v==="OK"){
+      if(digits.length!==4)return;
+      act("pos/manual:"+digits);
+      if(c.failed30===win.bar){
+        out.textContent="Xato • qayta kiriting";
+        digits="";
+        beep(1020);
+      }else pad.remove();
+      return;
+    }
+    if(v==="⌫") digits=digits.slice(0,-1);
+    else if(digits.length<4) digits+=v;
+    out.textContent=digits.padEnd(4,"_").split("").join(" ");
+  }
+  for(const v of [..."123456789","⌫","0","OK"]){
+    const b=document.createElement("button");
+    b.textContent=v;b.type="button";b.onclick=()=>enter(v);grid.appendChild(b);
+  }
+  pad.tabIndex=-1;pad.focus();
+  pad.onkeydown=e=>{
+    const v=e.key==="Enter"?"OK":e.key==="Backspace"?"⌫":e.key;
+    if(v==="OK"||v==="⌫"||/^\d$/.test(v)){
+      e.preventDefault();e.stopPropagation();if(!e.repeat)enter(v);
+    }
+  };
+}
+function codeTexture(mesh, bar, torn=false) {
+  if (mesh.code === bar && mesh.torn30===torn) return;
+  mesh.torn30=torn;
   mesh.code = bar;
   const tex = mesh.material.map,
     g = tex.image.getContext("2d");
@@ -510,6 +551,13 @@ function codeTexture(mesh, bar) {
   g.fillRect(0, 0, 512, 128);
   g.imageSmoothingEnabled = false;
   g.drawImage(strip, 0, 6, 512, 78);
+  if(torn){
+    g.beginPath();
+    g.moveTo(146,0);
+    for(const [x,y] of [[215,16],[196,24],[277,55],[248,64],[326,81],[373,82],[312,57],[339,49],[247,20],[282,11],[217,0]])g.lineTo(x,y);
+    g.fillStyle="#d4b896";g.fill();
+    g.strokeStyle="#f7e8cb";g.lineWidth=5;g.stroke();
+  }
   g.fillStyle = "#0c1e2c";
   g.font = "bold 38px monospace";
   g.textAlign = "center";
@@ -525,7 +573,14 @@ function scanFrame(c, active) {
   register.visible = !(active && win?.classList.contains("aim"));
   if (!active || !win?.classList.contains("aim") || c?.stage !== "scan") return;
   const bar = c.item.bar;
+  if (c.failed30===bar) {
+    win.bar=bar;
+    $("target").disabled=true;
+    manual30(win,c);
+    return;
+  }
   if (win.bar !== bar) {
+    $("pad30")?.remove();
     win.bar = bar;
     win.pulse = 0;
     win.slide = now;
@@ -579,6 +634,7 @@ function scanFrame(c, active) {
         cam.position.distanceTo(scanPoint)) +
     "px";
   btn.disabled = lift < 1 || slide < 1 || !!win.pulse;
+  btn.classList.toggle("reading30",age>0 && age<460);
   scanLine.visible = age > 60 && age < 405;
   scanLine.position.y = 0.36 - (0.72 * age) / 460;
   if (age >= 460 && !win.sent) {
@@ -744,9 +800,11 @@ function districtFrame(p, a, t, dt) {
       invoice.last = c.item.bar;
       const tex = invoice.material.map,
         g = tex.image.getContext("2d");
-      tex.image.height = 330;
+      const extra=Math.max(0,c.basket.length-3)*28;
+      tex.image.height = 330+extra;
+      invoice.scale.y=.21*(330+extra)/330;
       g.fillStyle = "#fffbea";
-      g.fillRect(0, 0, 512, 330);
+      g.fillRect(0, 0, 512, 330+extra);
       g.fillStyle = "#142b32";
       g.textAlign = "center";
       g.font = "bold 43px Arial";
@@ -760,14 +818,14 @@ function districtFrame(p, a, t, dt) {
           480,
         ),
       );
-      g.fillText("Jami   " + Sim.som(c.price), 256, 180);
+      g.fillText("Jami   " + Sim.som(c.price), 256, 180+extra);
       const codeCanvas = document.createElement("canvas");
       codeCanvas.width = 166;
       codeCanvas.height = 38;
       barcodeDraw(c.item, codeCanvas);
-      g.drawImage(codeCanvas, 36, 193, 440, 66);
+      g.drawImage(codeCanvas, 36, 193+extra, 440, 66);
       g.font = "32px monospace";
-      g.fillText(c.item.bar, 256, 299);
+      g.fillText(c.item.bar, 256, 299+extra);
       tex.needsUpdate = true;
     }
     invoice.position.set(

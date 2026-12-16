@@ -68,7 +68,7 @@ function graphicsMenu() {
   );
   if ($("gpuStatus23")) $("gpuStatus23").textContent = glError23.slice(0,150);
 }
-function tillPractice() {
+function tillPractice(challenge = false) {
   start(1);
   introUntil = 0;
   const player = s.ps[0];
@@ -94,6 +94,7 @@ function tillPractice() {
     item: basket[0],
     price: basket.reduce((n, l) => n + l.price, 0),
   };
+  if (challenge === true) Sim.labelLesson30(s);
   act("seat");
   checkout();
 }

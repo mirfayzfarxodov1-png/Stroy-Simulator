@@ -1,4 +1,8 @@
-# Stroy Simulator 0.29
+# Stroy Simulator 0.30
+
+## 0.30 · Yirtilgan yorliq
+
+Amaliy mashqlar → 15. Skanerni oling va beshta tovarning kodini bosing. Ikkita yirtilgan yorliq uchun oxirgi to‘rtta raqamni kiriting va OK yoki Enter bosing. Chekni bering va pulni kassaga qo‘ying. Xatosiz bajarish uchun 125 000 so‘m, xato bilan 65 000 so‘m mukofot beriladi.
 
 ## 0.29 · Orzu S
 

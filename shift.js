@@ -370,7 +370,7 @@ function shiftView(p, a, t, dt) {
         1.39,
         c.stage === "toTill" ? c.z : -4.08,
       );
-      codeTexture(itemTag, item.bar);
+      codeTexture(itemTag, item.bar, !!item.torn);
     }
     if (note.visible) {
       if (c.stage === "pay") {

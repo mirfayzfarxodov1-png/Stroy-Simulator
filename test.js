@@ -933,3 +933,29 @@ console.log("Rally gates, parking hold, missed gate and timeout passed");
  s.run29={until:65};S.tick(s,[],.05);assert.equal(p.m,750);
  console.log("Sedan purchase, signal phases, rain, NPC yielding and 120/260 payouts passed");
 }
+let clean30;
+for(const mistake of [false,true]){
+  const s=S.init(); S.join(s,0);
+  Object.assign(s.ps[0],{x:-2,z:-4});
+  s.customer={stage:"scan",person:0,x:-2,z:-3};
+  S.labelLesson30(s);
+  const c=s.customer, run=k=>S.act(s,0,k);
+  for(const [i,line] of c.basket.entries()){
+    const key="manual:"+line.bar.slice(-4);
+    run(key); assert.equal(c.scanned,i);
+    run("scan:"+line.bar);
+    if(line.torn){
+      assert.equal(c.scanned,i);
+      if(mistake){run("manual:9999");assert.equal(c.scanned,i)}
+      run(key);run(key);
+    }
+    assert.equal(c.scanned,i+1);
+  }
+  assert.equal(c.subtotal,c.price);assert.equal(c.stage,"ring");
+  for(const k of ["ring","collect","drawer","deposit"])run(k);
+  const paid=s.ps[0].m;
+  run("deposit");assert.equal(s.ps[0].m,paid);assert.equal(s.sold,1);
+  assert.equal(s.till,c.price);
+  if(!mistake)clean30=paid;else assert.equal(clean30-paid,60);
+}
+console.log("Five items, two manual recoveries, bonus difference and single payment passed");

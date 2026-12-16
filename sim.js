@@ -420,7 +420,20 @@ const Sim = (() => {
     }
     if (!c) return false;
     if (!desk || a) return false;
-    if (c.item?.bar && k === "scan:" + c.item.bar && c.stage === "scan") {
+    if (c.item?.bar && c.stage === "scan" && (k.startsWith("scan:") || k.startsWith("manual:"))) {
+      if (c.item.torn) {
+        if (!c.audit30) return false;
+        if (k === "scan:"+c.item.bar) {
+          c.failed30 = c.item.bar;
+          return tell("Yorliq yirtilgan • oxirgi 4 raqamni kiriting");
+        }
+        if (c.failed30 !== c.item.bar || !/^manual:[0-9]{4}$/.test(k)) return false;
+        if (k.slice(7) !== c.item.bar.slice(-4)) {
+          c.audit30.errors++;
+          return tell("Kod mos kelmadi");
+        }
+        delete c.failed30;
+      } else if (k !== "scan:"+c.item.bar) return false;
       const line = c.item;
       c.subtotal += line.price;
       c.scanned++;
@@ -480,6 +493,11 @@ const Sim = (() => {
       s.customer = null;
       if (s.line?.length) s.next = s.t + 4;
       else scheduleVisit(s);
+      if (c.audit30) {
+        const bonus = c.audit30.errors ? 65 : 125;
+        p.m += bonus;
+        return tell("Kassa • +" + som(bonus) + " • Xato " + c.audit30.errors);
+      }
       if (s.lineLesson && s.sold === 3 && !s.lineLesson.done) {
         s.lineLesson.done = true;
         p.m += 90;
@@ -490,6 +508,15 @@ const Sim = (() => {
     return false;
   }
 
+  function labelLesson30(s) {
+    const basket = [1,10,6,0,13].map((g,i) => ({
+      g, bar:ean("24"+String(++s.serial).padStart(5,"0")), price:goods[g][2],
+      given:0, torn:i===1 || i===3
+    }));
+    Object.assign(s.customer,{basket,count:basket.length,item:basket[0],want:basket[0].g,
+      scanned:0,subtotal:0,price:basket.reduce((sum,l)=>sum+l.price,0),
+      audit30:{errors:0}});
+  }
   function ean(digits) {
     return (
       digits +
@@ -1674,7 +1701,7 @@ const Sim = (() => {
     say(s, p, "Vazifa bajarildi! +" + som(prize));
   }
   return {
-    signals29,phase29,runs25,dispatch27,pay27,zone25,stopped25,destination25,
+    labelLesson30,signals29,phase29,runs25,dispatch27,pay27,zone25,stopped25,destination25,
     som,
     course,
     transport,

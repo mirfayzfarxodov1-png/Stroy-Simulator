@@ -2241,3 +2241,17 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid
 .orzu29 small,.orzu29 span{color:#165680}
 #signal29{position:absolute;top:20%;left:50%;transform:translateX(-50%);border:1px solid currentColor;border-radius:20px;background:#081928ed;font:800 14px system-ui;padding:6px 14px;white-space:nowrap;pointer-events:none}
 @media(max-width:760px){#signal29{top:33%;font-size:11px;padding:4px 9px}#wipe29,#lamp27{font-size:10px;padding:5px}}
+
+.audit30{padding:12px 16px;margin-bottom:10px;background:#123544;color:#baffea;border-left:4px solid #32e2ad;border-radius:10px;font:600 14px/1.55 system-ui}
+#pad30{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);z-index:99;display:grid;gap:9px;width:min(310px,94vw);max-height:96dvh;overflow:auto;box-sizing:border-box;background:linear-gradient(155deg,#183644,#081723);border:1px solid #789595;border-radius:21px;padding:18px;color:white;text-align:center;box-shadow:0 10px 45px #03151fec,0 0 0 200vmax #02111b9c;outline:none}
+#pad30 strong{color:#ffc975;font:700 19px system-ui}
+#pad30 canvas{display:block;position:static;width:100%;height:auto;max-height:70px;border-radius:6px}
+#pad30 small{font:500 15px system-ui;color:#e2f1f4}
+#pad30 output{background:#04141c;padding:10px;font:bold 18px monospace;color:#7afbd8;border-radius:8px}
+#pad30 div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#pad30 button{margin:0;padding:0;height:clamp(36px,7vh,50px);border-radius:9px;border:1px solid #456070;background:#233f50;color:white;font:bold 19px system-ui}
+#pad30 button:last-child,#pad30 button:hover{background:#73f3ca;color:#072b31}
+#pad30 button:active{transform:scale(.93)}
+#target.reading30:after{content:"";position:absolute;left:0;right:0;height:2px;box-shadow:0 0 8px 2px #fd4239;background:#fff2dc;animation:sweep30 .46s linear forwards}
+@keyframes sweep30{from{top:4%}to{top:86%}}
+@media(max-height:450px) and (min-width:500px){#pad30{width:490px;grid-template-columns:1fr 1fr}#pad30 div{grid-column:2;grid-row:1/5}}
