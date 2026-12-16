@@ -2237,3 +2237,7 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid
 .hero28:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#fff 15%,#fffc 39%,transparent 70%);z-index:-1}
 .hero28 strong{font:950 clamp(17px,4vw,24px)/1 system-ui;letter-spacing:-.05em}
 .hero28 span,.hero28 small{font:800 11px system-ui;letter-spacing:1px;color:#97340f}
+.orzu29{background-image:url("Orzu29.jpg");background-color:#c8cfd2}
+.orzu29 small,.orzu29 span{color:#165680}
+#signal29{position:absolute;top:20%;left:50%;transform:translateX(-50%);border:1px solid currentColor;border-radius:20px;background:#081928ed;font:800 14px system-ui;padding:6px 14px;white-space:nowrap;pointer-events:none}
+@media(max-width:760px){#signal29{top:33%;font-size:11px;padding:4px 9px}#wipe29,#lamp27{font-size:10px;padding:5px}}

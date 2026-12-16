@@ -226,8 +226,8 @@ function animateFleet(t) {
         // Ackermann steering: the inside wheel cuts a tighter circle.
         if (parent === car && axle)
           steer = Math.atan2(
-            2.134 * Math.tan(steer),
-            2.134 - w.position.x * Math.tan(steer),
+            (vehicle?.sedan29?2.47:2.134) * Math.tan(steer),
+            (vehicle?.sedan29?2.47:2.134) - w.position.x * Math.tan(steer),
           );
         const long=forward-arc*w.position.x, cross=lateral+arc*w.position.z;
         if(parent===cart && s.tow && Math.hypot(long,cross)>.0001){
@@ -239,7 +239,7 @@ function animateFleet(t) {
         w.userData.spin =
           (w.userData.spin || 0) +
           (Math.abs(roll)>12 ? 0 : roll) /
-            (state.key === "arava" ? 0.306 : 0.41);
+            (state.key === "arava" ? 0.306 : vehicle?.sedan29 ? .39 : 0.41);
         w.rotation.set(w.userData.spin, steer, 0, "YXZ");
       }
       state.travel = (state.travel ?? 0) + delta;

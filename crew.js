@@ -195,12 +195,13 @@ function cabin25(a){
   if(!cabView.visible)return;
   loadFootwell26();
   cabinPivot25.rotation.set(-pitch,-glance25,0,"XYZ");
-  const destination=a.parcel25?Sim.runs25[a.parcel25.id].z:68;
+  const delivery29=s.run29 && !s.run29.end?200:s.run28 && !s.run28.end?328:0;
+  const destination=delivery29 || (a.parcel25?Sim.runs25[a.parcel25.id].z:68);
   const range=Math.round(Math.abs(a.z-destination));
-  retitle(nav25,(a.parcel25?"YUK":"BEKAT")+"  "+range+" m","#0c222e","#81fadd");
+  retitle(nav25,(delivery29===200?"ZAVOD":delivery29 || a.parcel25?"YUK":"BEKAT")+"  "+range+" m","#0c222e","#81fadd");
   retitle(status25,"AI-95   "+Math.ceil(a.fuel??100)+"%","#0b2228","#83ffda");
   retitle(cluster25,String(a.gear||"N"),"#07181f","#ffb054");
-  retitle(screen25,a.damage?"SVC  "+a.damage+"%":a.van28?"ZARAFSHON":"ATLAS   4×4","#081e28",a.damage?"#ffac55":"#73fce4");
+  retitle(screen25,a.damage?"SVC  "+a.damage+"%":a.sedan29?"ORZU S":a.van28?"ZARAFSHON":"ATLAS   4×4","#081e28",a.damage?"#ffac55":"#73fce4");
   crack25.visible=a.damage>=16;
   crack25.scale.setScalar(.55+(a.damage||0)*.015);
 }

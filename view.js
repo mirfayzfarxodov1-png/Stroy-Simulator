@@ -970,6 +970,7 @@ onkeydown = (e) => {
     e.preventDefault();
     return act("jump");
   }
+  if(e.code==="KeyT" && s.car && Sim.held(s,me)===s.car)return cycle29();
   if(e.code==="KeyZ" && Sim.held(s,me)===s.car && s.car)return light27();
   if (e.code==="KeyV") {glance25=0; pitch=.015;return}
   if (e.code === "KeyC") {
@@ -1075,7 +1076,7 @@ function fp(p, a, t, dt) {
   cam.position.z =
     ease === 1 ? p.z : cam.position.z + (p.z - cam.position.z) * ease;
   cam.position.y =
-    (s.car && s.car === a ? 2.16 : 1.73) +
+    (s.car && s.car === a ? (a.sedan29?1.27:2.16) : 1.73) +
     (p.height || 0) +
     bob +
     (dance ? 0.18 * Math.abs(Math.sin(t * 8)) : 0);
@@ -1189,6 +1190,7 @@ function fp(p, a, t, dt) {
     dest=[0,run.z,run.name];
   }
   if(s.dock26 && !s.dock26.done)dest=[0,91,'Tirkama joyi'];
+  if(s.run29 && !s.run29.end)dest=[0,200,"Zavod"];
   if(s.run28 && !s.run28.end)dest=[0,328,"Yoritish"];
   if (s.rally24) {
     const r=s.rally24;
@@ -1706,6 +1708,7 @@ function draw(t, dt, elapsed = dt) {
   if (s) garageFrame(s.ps[me], Sim.held(s, me), dt);
   animateFleet(t);
   driver27(t);
+  driveFrame29(t,dt);
   if (s?.lessonTow && !s.lessonTow.done && !s.coupling)
     setHudText(
       "task",

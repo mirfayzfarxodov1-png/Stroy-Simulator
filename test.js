@@ -916,3 +916,20 @@ console.log("Rally gates, parking hold, missed gate and timeout passed");
   assert(n.brake && n.speed<6);
   console.log("Cargo purchase, all-season grip, 14 NPCs, braking, Sport and single delivery payout passed");
 }
+{
+ const s=S.init();S.join(s,0);const p=s.ps[0];Object.assign(p,{m:1200,x:4.1,z:25});
+ S.act(s,0,"buySedan29");const v=s.car;
+ assert(v.sedan29 && s.traffic28 && v.box);assert.equal(p.m,370);
+ S.act(s,0,"boxPickup");assert(v.box && p.m===370);
+ assert.deepEqual([0,6,16,18].map(t=>S.phase29(t,0)),[0,2,1,0]);
+ Object.assign(v,{x:0,z:101.9,speed:11,team:[0],yaw:0});
+ s.run29={until:65};S.tick(s,[[0,1,0]],.05);assert(s.run29.fault && s.weather===1);
+ const n=s.fleet28[0];Object.assign(n,{z:99,speed:6});
+ for(let i=0;i<70;i++)S.tick(s,[],.05);
+ assert(n.z<102 && n.brake);
+ s.t=7;S.tick(s,[],.05);assert(!n.brake);
+ Object.assign(v,{z:200,speed:0,kph:0});S.tick(s,[],.05);S.tick(s,[],.05);
+ assert.equal(p.m,490);
+ s.run29={until:65};S.tick(s,[],.05);assert.equal(p.m,750);
+ console.log("Sedan purchase, signal phases, rain, NPC yielding and 120/260 payouts passed");
+}

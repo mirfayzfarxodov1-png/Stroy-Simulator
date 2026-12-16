@@ -635,7 +635,7 @@ const Sim = (() => {
       return tell("Pikapga mining. Uch bekatda jo‘jalarni oling!");
     }
     if (
-      k === "buyVan28" || k === "road28" || k === "grip28" ||
+      k === "buySedan29" || k === "buyVan28" || k === "road28" || k === "grip28" ||
       k === "tunePickup" ||
       k === "boxPickup" ||
       k === "buyExpress" ||
@@ -673,6 +673,7 @@ const Sim = (() => {
           box = k === "boxPickup";
         if (!v || v.team.length || s.tow || v.cargo || s.coupling)
           return tell("Pikapni va yukxonani bo‘shating");
+        if(box && v.sedan29)return tell("Sedan kuzovi almashtirilmaydi");
         if(box && v.van28)return tell("Furgon kuzovi yopiq");
         if (!box && v.tuned) return tell("Sport to‘plami o‘rnatilgan");
         const cost = box ? (v.boxOwned ? 0 : 155) : 95;
@@ -697,14 +698,14 @@ const Sim = (() => {
         return tell("Pikap rangi yangilandi");
       }
       const model = k === "buyMoto" ? "bike" : "car",
-        price = k==="buyVan28"?920:k === "buyExpress" ? 855 : model === "car" ? 700 : 350;
+        price = k==="buySedan29"?830:k==="buyVan28"?920:k === "buyExpress" ? 855 : model === "car" ? 700 : 350;
       if (s[model]) return tell("Transport allaqachon bor");
       if (p.m < price) return tell(som(price) + " kerak");
       p.m -= price;
       s[model] = {
         model,
-        van28:k==="buyVan28",
-        box: k === "buyExpress" || k==="buyVan28",
+        van28:k==="buyVan28",sedan29:k==="buySedan29",
+        box: k === "buyExpress" || k==="buyVan28" || k==="buySedan29",
         boxOwned: k === "buyExpress",
         x: 2,
         z: model === "car" ? 25 : 21.5,
@@ -713,7 +714,7 @@ const Sim = (() => {
         team: [],
         cargo: null,
       };
-      if(k==="buyVan28")s.traffic28=true;
+      if(k==="buyVan28"||k==="buySedan29")s.traffic28=true;
       return tell("Transport salon oldida tayyor");
     }
     if (k === "jump") {
@@ -1101,6 +1102,11 @@ const Sim = (() => {
     }
   }
   // Local single-road traffic. Stagger the two lanes and brake for slower vehicles.
+  const signals29=[106,166,294,466,622];
+  function phase29(t,i){
+    const phase=(t+i*7)%18;
+    return phase<6?0:phase<16?2:1;
+  }
   function traffic28(s,dt){
     if(!s.traffic28)return;
     const fleet=s.fleet28??=Array.from({length:14},(_,i)=>({
@@ -1114,6 +1120,11 @@ const Sim = (() => {
         if(!other || n===other || Math.abs(other.x-n.x)>1.94)continue;
         const d=(other.z-n.z)*n.dir;
         if(d>0 && d<gap)gap=d;
+      }
+      // The same clock drives lamps and both stop lines. Vehicles inside finish crossing.
+      for(let i=0;i<signals29.length;i++){
+        const distance=(signals29[i]-n.z)*n.dir;
+        if(distance>3 && distance<gap && phase29(s.t,i)!==2)gap=distance;
       }
       const target=Math.min(n.cruise,Math.max(0,(gap-5)*.92));
       n.brake=target<n.speed-.2 || gap<6;
@@ -1185,7 +1196,7 @@ const Sim = (() => {
         }
       }
     }
-    s.weather = s.night
+    s.weather = s.run29 && !s.run29.end ? 1 : s.night
       ? 0
       : [0, 1, 0, 2, 0, 3][Math.floor((s.t - s.dawn) / 32) % 6];
     for (let [id, p] of Object.entries(s.ps)) {
@@ -1258,7 +1269,7 @@ const Sim = (() => {
         d = Math.max(1, Math.hypot(x, z)),
         speed =
           (a && (a === s.car || a === s.bike)
-            ? (a === s.bike ? 12 : a.van28 ? 15 : 10) * (s.tow === a.model ? 0.76 : 1)
+            ? (a === s.bike ? 12 : a.sedan29 ? 20 : a.van28 ? 15 : 10) * (s.tow === a.model ? 0.76 : 1)
             : a === s.cart
               ? a.team.length === 1
                 ? a.cargo
@@ -1368,7 +1379,7 @@ const Sim = (() => {
         a.steer =
           (a.steer || 0) +
           (steer * steerLimit - (a.steer || 0)) * (1 - Math.exp(-dt * 9));
-        const turn = ((v * Math.tan(a.steer)) / 2.134) * grip;
+        const turn = ((v * Math.tan(a.steer)) / (a.sedan29?2.47:2.134)) * grip;
         const start = -(a.yaw || 0);
         p.face = start + turn * dt;
         const mid = start + turn * dt * 0.5;
@@ -1491,6 +1502,16 @@ const Sim = (() => {
         const seconds=Math.max(dt,1e-9);
         a.kph=Math.round(3.6*travel/seconds);
         if(!s.rally24){
+          if(s.traffic28 && a.kph>0){
+            const dir=Math.sign(a.z-fromZ);
+            for(let j=0;j<signals29.length;j++){
+              const line=signals29[j]-dir*4;
+              if((fromZ-line)*dir<0 && (a.z-line)*dir>=0 && phase29(s.t,j)===0){
+                say(s,p,"Qizil chiroq! Chiziqda to‘xtang.");
+                if(s.run29 && !s.run29.end)s.run29.fault=true;
+              }
+            }
+          }
           const cargo=a.parcel25;
           if(cargo && !cargo.fast && a.kph>runs25[cargo.id].limit){
             cargo.fast=true;
@@ -1610,6 +1631,16 @@ const Sim = (() => {
         s.ps[0].m+=pay;s.run28.end="Yuk topshirildi • +"+som(pay);
       }
     }
+    if(s.run29 && !s.run29.end){
+      const v=s.car,job=s.run29;
+      if(v.damage)job.fault=true;
+      if(s.t>=job.until)job.end="Vaqt tugadi";
+      else if(v.team[0]===0 && Math.abs(v.z-200)<4 && Math.abs(v.x)<4 && stopped25(v)){
+        const pay=job.fault?120:260;
+        s.ps[0].m+=pay;
+        job.end="Zavod • +"+som(pay);
+      }
+    }
     henTick23(s, dt);
     trial24(s, dt);
     const lesson=s.dock26;
@@ -1643,7 +1674,7 @@ const Sim = (() => {
     say(s, p, "Vazifa bajarildi! +" + som(prize));
   }
   return {
-    runs25,dispatch27,pay27,zone25,stopped25,destination25,
+    signals29,phase29,runs25,dispatch27,pay27,zone25,stopped25,destination25,
     som,
     course,
     transport,

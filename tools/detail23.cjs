@@ -7,7 +7,7 @@ vm.createContext(env);
 vm.runInContext(fs.readFileSync('detail.js','utf8'),env);
 vm.runInContext('const gait = new Map();'+fs.readFileSync('crew.js','utf8').split('function prepareRig')[1].split('const gaitRotation')[0].replace('(scene, animations) {','function prepareRig(scene, animations) {'),env);
 (async()=>{
- for(const key of fs.readdirSync("models").filter(x=>x.endsWith(".glb"))){
+ for(const key of fs.readdirSync("models").filter(x=>x.endsWith(".glb") && !x.startsWith("road"))){
   const f=fs.readFileSync("models/"+key);
   const {scene,animations}=await new GLTFLibrary().parseAsync(f.buffer.slice(f.byteOffset,f.byteOffset+f.length),"");
   if(key==="foreman.glb")env.prepareRig(scene,animations);

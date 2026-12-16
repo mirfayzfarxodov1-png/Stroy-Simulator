@@ -210,6 +210,7 @@ function dealerMenu(auto) {
     ? [
         ...(!v
           ? [
+              ["buySedan29","Orzu S",830,"Sedan · 72 km/h · LED faralar"],
               ["buyVan28","Zarafshon Cargo",920,"Yopiq furgon · 54 km/h · faol yo‘l harakati"],
               ["buyPickup", "Atlas 4×4", 700, "Ochiq kuzov · 36 km/h"],
               [
@@ -226,12 +227,12 @@ function dealerMenu(auto) {
                       "tunePickup",
                       "Sport to‘plami",
                       95,
-                      v.van28?"67,5 km/h · kuchli tormoz":"45 km/h · kuchli tormoz",
+                      v.sedan29?"90 km/h · kuchli tormoz":v.van28?"67,5 km/h · kuchli tormoz":"45 km/h · kuchli tormoz",
                     ],
                   ]
                 : []),
               ...(!v.grip28?[["grip28","Yomg‘ir shinalari",65,"Nam yo‘lda barqaror tormoz"]]:[]),
-              ...(v.van28?[]:[[
+              ...(v.van28||v.sedan29?[]:[[
                 "boxPickup",
                 v.box ? "Ochiq kuzov" : "Express kuzovi",
                 v.boxOwned ? 0 : 155,
@@ -256,11 +257,11 @@ function dealerMenu(auto) {
       : [["upgradeCart", "Arava Pro", 120, "Baland bortlar · tezlik +25%"]];
   modal(
     auto ? "Avtomobil bozori" : "Arava ustaxonasi",
-    (auto && (!v || v.van28)?'<div class="hero28"><small>YANGI　 /　 028</small><strong>ZARAFSHON</strong><span>CARGO　•　54 km/h</span></div>':'')+
+    (auto && (!v || v.sedan29)?'<div class="hero28 orzu29"><small>YANGI　 /　 029</small><strong>ORZU S</strong><span>SEDAN　•　72 km/h</span></div>':auto && v.van28?'<div class="hero28"><small>YANGI　 /　 028</small><strong>ZARAFSHON</strong><span>CARGO　•　54 km/h</span></div>':'')+
     '<div class="garageLedger"><small>' +
       (auto
         ? v
-          ? (v.van28?"ZARAFSHON CARGO":v.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
+          ? (v.sedan29?"ORZU S":v.van28?"ZARAFSHON CARGO":v.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
             (v.tuned ? " / SPORT" : "")
           : "01 / TRANSPORT"
         : "02 / ARAVA") +
@@ -342,7 +343,7 @@ if (R.isWebGLRenderer) {
       const glow = new T.Mesh(plane, mat);
       glow.scale.set(front ? 2.5 : 1.22,1,front ? 7.8 : 2.32);
       glow.position.set(sign*.81,.046,front ? 4.62 : -2.31);
-      truckKit.add(glow);
+      car.add(glow);
     }
   }
 }
@@ -357,10 +358,10 @@ function garageFrame(p, a, frameDelta) {
   trialFrame24();
   motorBay.visible = repairBay.visible = Math.abs(p.z - 25) < 46;
   proKit.visible = !!s.cart.pro;
-  truckKit.visible=!s.car?.van28;
+  truckKit.visible=!s.car?.van28 && !s.car?.sedan29;
   sportTrim.visible = !!s.car?.tuned;
   brakeLens.color.setHex(s.car?.braking ? 0xff4935 : 0x9e2020);
-  expressMount.visible = !!s.car?.box && !s.car.van28;
+  expressMount.visible = !!s.car?.box && !s.car.van28 && !s.car.sedan29;
   if (s.car && shutter && expressMount.visible) {
     const visiting =
       !s.car.team.length &&
@@ -375,7 +376,7 @@ function garageFrame(p, a, frameDelta) {
   if (a === s.car && a && !s.lessonTow && !s.coupling && !s.hen && !s.rally24)
     setHudText(
       "task",
-      (a.van28?"ZARAFSHON CARGO":a.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
+      (a.sedan29?"ORZU S":a.van28?"ZARAFSHON CARGO":a.box ? "ATLAS EXPRESS" : "ATLAS 4×4") +
         (a.tuned ? "  /  SPORT" : "") +
         (document.body.classList.contains("touch-player")
           ? ""
@@ -390,6 +391,7 @@ function garageFrame(p, a, frameDelta) {
     }else if((a.fuel??100)<18 || a.damage>25)setHudText("task","M • Bekat 68　|　"+Math.round(Math.abs(a.z-68))+" m");
   }
   dockFrame26();
+  if(s.run29)setHudText("task",s.run29.end||"Zavod • "+Math.ceil(s.run29.until-s.t)+" s\n"+Math.round(Math.abs(s.car.z-200))+" m · "+(s.run29.fault?"120 000":"260 000")+" so‘m");
   if(s.run28)setHudText("task",s.run28.end||"Yoritish • "+Math.ceil(s.run28.until-s.t)+" s\n"+Math.round(Math.abs(s.car.z-328))+" m · "+(s.car.damage?"140 000":"240 000")+" so‘m");
   const truck = importedModels.get(car);
   if (truck && s.car && truck.paint !== (s.car.paint || 0)) {
@@ -400,7 +402,7 @@ function garageFrame(p, a, frameDelta) {
           m.material = m.material.clone();
           m.userData.coated = true;
         }
-        m.material.color.setHex([s.car.van28?0xed660e:0x255965, 0xa73c28, 0x434858][truck.paint]);
+        m.material.color.setHex([s.car.sedan29?0x21689b:s.car.van28?0xed660e:0x255965, 0xa73c28, 0x434858][truck.paint]);
         m.material.metalness = 0.46;
         m.material.roughness = 0.29;
       }
@@ -514,7 +516,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button><button class="play" onclick="drive28()">13 · Zarafshon • Qatnovda yetkazish</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button><button class="play" onclick="drive28()">13 · Zarafshon • Qatnovda yetkazish</button><button class="play" onclick="drive29()">14 · Orzu S • Yomg‘irda zavodga</button>',
   );
 }
 function dealerPractice() {
@@ -1172,7 +1174,8 @@ function project27(c,side,v,fx,fz){
 }
 
 // Zarafshon Cargo. Reuse one loaded GLB and keep the pickup rig for other shifts.
-let cargoRig28,atlasRig28,loading28;
+let atlasRig28;
+const rigs29=new Map(),loading29=new Set();
 const rear28=group(car);
 for(const side of [-1,1])box(rear28,0xff260d,side*.744,1.05,-2.002,.165,.15,.015).material=brakeLens;
 const stop28=group(game,0,0,328);
@@ -1187,20 +1190,21 @@ function drive28(){
   yaw=-Math.PI;
   pitch=.015;
 }
-function swap28(van){
+function swap28(key){
   const current=importedModels.get(car);
   if(!current)return;
-  if(van && !loading28){
-    loading28=glbLoader.loadAsync("models/van28.glb").then(({scene})=>{
+  if(key && !loading29.has(key)){
+    loading29.add(key);
+    glbLoader.loadAsync("models/"+key+".glb").then(({scene})=>{
       const holder=new T.Group();
-      installModel(holder,scene,"van28");
-      cargoRig28=importedModels.get(holder);
+      installModel(holder,scene,key);
+      const rig=importedModels.get(holder);
       importedModels.delete(holder);
-      cargoRig28.model.removeFromParent();
+      rig.model.removeFromParent();rigs29.set(key,rig);
     }).catch(err=>console.warn("Cargo GLB",err));
   }
   if(!atlasRig28)atlasRig28=current;
-  const next=van?cargoRig28:atlasRig28;
+  const next=key?rigs29.get(key):atlasRig28;
   if(!next || next===current)return;
   current.model.removeFromParent();
   car.add(next.model);
@@ -1211,36 +1215,38 @@ function swap28(van){
   wear25[0].batchBase=null;
 }
 const pool28=[];
+// Traffic uses shared, pre-decimated Blender meshes without player tessellation.
+const trafficLoader29=new GLTFLibrary(), trafficAssets29=new Map();
 function motorist28(i){
-  const root=group(game),shell=group(root),tires=[];
-  const coat=[0x277385,0xb14535,0xe9edf2,0x315880,0xffaf24][i%5];
-  const wagon=i%2===0;
-  box(shell,coat,0,.66,0,1.85,.69,3.82,soft);
-  box(shell,0x192f41,0,1.22,wagon?-.32:-.11,1.61,.65,wagon?2.81:2.16,soft);
-  box(shell,coat,0,1.546,wagon?-.32:-.11,1.62,.112,wagon?2.62:1.91,soft);
-  box(shell,0x1c2533,0,.47,1.907,1.38,.2,.047);
-  box(shell,0xeeeee2,0,.61,-1.921,.47,.134,.024);
-  const brakes=group(root);
-  for(const d of [-1,1]){
-    box(shell,coat,d*.806,1.247,-.21,.05,.56,.081);
-    box(shell,0xa5c8d9,d*.918,1.11,.77,.21,.116,.132);
-    box(shell,0xffffdb,d*.62,.77,1.903,.43,.105,.048);
-    box(shell,0x9d2528,d*.63,.77,-1.906,.43,.136,.05);
-    box(brakes,0xff3622,d*.63,.77,-1.94,.43,.133,.027);
-    for(const z of [-1.18,1.18]){
-      const pivot=group(root,d*.87,.37,z);
-      box(pivot,0x1a212c,0,0,0,.73,.23,.73,cyl).rotation.z=Math.PI/2;
-      box(pivot,0x97a7b3,d*.12,0,0,.46,.023,.46,cyl).rotation.z=Math.PI/2;
-      box(pivot,0x263345,d*.136,0,0,.015,.35,.064);
-      tires.push(pivot);
-    }
-  }
-  if(R.isWebGLRenderer)batch(shell);
+  const root=group(game),tires=[],brakes=group(root);
+  const van=i%3===0,key=van?"roadvan28":"roadsedan29";
+  if(!trafficAssets29.has(key))
+    trafficAssets29.set(key,trafficLoader29.loadAsync("models/"+key+".glb"));
+  trafficAssets29.get(key).then(({scene})=>{
+    const model=scene.clone(true);
+    model.userData.blenderRoot=true;
+    model.traverse(part=>{
+      if(!part.isMesh)return;
+      part.userData.fromBlender=true;
+      for(const attr of ["normal","position"]){
+        const value=part.geometry.attributes[attr];
+        if(value.isInterleavedBufferAttribute)part.geometry.setAttribute(attr,value.clone());
+      }
+      if(part.material.name==="coral"){
+        part.material=part.material.clone();
+        part.material.color.setHex([0x237781,0xc74b3f,0xdedbd5,0x275491,0xe89133][i%5]);
+      }
+    });
+    for(const part of model.children)if(part.name.startsWith("Wheel"))tires.push(part);
+    root.add(model);
+    for(const side of [-1,1])
+      box(brakes,0xff3622,side*(van ? .74:.27),van?1.04:.76,van?-2.01:-2.16,van ? .16:.44,van ? .16:.04,.017).material=light29;
+  }).catch(e=>console.warn("Traffic asset",key,e));
   return {root,brakes,tires};
 }
 function roadFrame28(p){
   const van=!!s.car?.van28;
-  swap28(van);
+  swap28(van?"van28":s.car?.sedan29?"sedan29":null);
   rear28.visible=van;
   stop28.visible=!!s.run28 && !s.run28.end && Math.abs(p.z-328)<75;
   const traffic=s.traffic28?s.fleet28:null;
@@ -1256,4 +1262,129 @@ function roadFrame28(p){
     used|=1<<index;
   }
   for(let i=0;i<pool28.length;i++)if(pool28[i] && !(used&(1<<i)))pool28[i].root.visible=false;
+}
+
+// Orzu S: optical trim follows the curved lamp strip. Keep a single material per state.
+const sedanRear29=group(car);
+const light29=new T.MeshBasicMaterial({color:0xff4433});
+for(const side of [-1,1]){
+  box(sedanRear29,0xff4433,side*.274,.756,-2.142,.43,.034,.018).material=light29;
+  const accent=box(lampRig27,0x85e8ff,side*.373,-.043,.013,.36,.006,.014);
+  accent.material=new T.MeshBasicMaterial({color:0x8ddffc});
+}
+const signalColours29=[0xff4632,0xffc537,0x38fab1];
+const bulbs29=signalColours29.map(color=>new T.MeshBasicMaterial({color}));
+const dark29=new T.MeshBasicMaterial({color:0x222d35});
+const poles29=Sim.signals29.map(z=>{
+  const root=group(game,0,0,z),lamps=[];
+  root.visible=false;
+  for(const d of [-1,1]){
+    const pole=group(root,4.16*d,0,0);
+    box(pole,0x344656,0,1.78,0,.136,3.56,.136,cyl);
+    box(pole,0xf8ac32,0,.4,0,.195,.8,.195,cyl);
+    box(pole,0x1a2631,0,3.15,0,.58,1.51,.33,soft);
+    for(const face of [-1,1])for(let i=0;i<3;i++){
+      const lamp=box(pole,0x273546,0,3.6-.45*i,.216*face,.367,.077,.367,cyl);
+      lamp.rotation.x=Math.PI/2;
+      lamps.push(lamp);
+    }
+    box(root,0xfff4d6,0,.052,d*2,7.3,.012,.18);
+  }
+  for(let j=-5;j<=5;j++)box(root,0xf8f3de,j*.66,.049,0,.34,.013,2.53);
+  return {root,lamps,z};
+});
+const bay29=group(game,0,0,200);
+for(const d of [-1,1])box(bay29,0x46edc1,0,.058,d*4,7.8,.02,.16);
+label(bay29,"200   /   ZAVOD",0,2.89,0,3.45,.68,"#084135").rotation.y=Math.PI;
+const blades29=[-.03,.43].map(x=>{
+  const arm=group(cabView,x,.111,-.203);
+  box(arm,0x20252c,-.139,0,0,.29,.012,.01);
+  box(arm,0x141b22,-.31,.008,0,.315,.016,.011);
+  box(arm,0x556371,-.286,.014,.007,.226,.004,.005);
+  return arm;
+});
+let wiper29=0,sweep29=0;
+function cycle29(){wiper29=(wiper29+1)%3;beep(560)}
+function drive29(){
+  expressDrive();
+  Object.assign(s.car,{sedan29:true,box:true,z:68,yaw:0,tuned:false,x:0});
+  Object.assign(s.ps[0],{z:68,x:0,face:0,msg:"Qizilda to‘xtang • Zavodga zarbasiz yetib boring",until:5});
+  s.traffic28=true;s.run29={until:s.t+65};
+  yaw=-Math.PI;pitch=.015;wiper29=0;sweep29=0;
+}
+function driveFrame29(t,dt){
+  const v=s && Sim.held(s,me);
+  const sedan=!!s?.car?.sedan29;
+  sedanRear29.visible=sedan && !!s.car.braking;
+  bay29.visible=!!s?.run29 && !s.run29.end && Math.abs(s.ps[me].z-200)<62;
+  const inside=!!s && cabView.visible;
+  $("wipe29").hidden=!inside;
+  if(inside){
+    setHudText("wipe29",["Oyna • Auto","Oyna • Tez","Oyna • O‘chiq"][wiper29]);
+    const wet=s.weather===1||s.weather===2;
+    const speed=wiper29===1?1.48:wiper29===0 && wet ? .75+Math.min(.48,(v?.kph||0)*.006):0;
+    if(speed)sweep29=(sweep29+dt*speed)%1;
+    else if(sweep29>0)sweep29=sweep29+dt>=1?0:sweep29+dt;
+    for(const arm of blades29)arm.rotation.z=-.04-.67*(1-Math.cos(sweep29*Math.PI*2));
+  }
+  wetGlass29(inside && (s.weather===1||s.weather===2),t,dt);
+  let nearest=Infinity,lamp;
+  for(let i=0;i<poles29.length;i++){
+    const {root,z,lamps}=poles29[i];
+    root.visible=!!s?.traffic28 && Math.abs(s.ps[me].z-z)<65;
+    if(!root.visible)continue;
+    const phase=Sim.phase29(s.t,i);
+    for(let n=0;n<lamps.length;n++)lamps[n].material=n%3===phase?bulbs29[phase]:dark29;
+    if(!v?.model)continue;
+    const distance=(z-v.z)*Math.sign(Math.cos(v.yaw||0))-4;
+    if(distance>=0 && distance<nearest && distance<46){nearest=distance;lamp=phase}
+  }
+  const notice=$("signal29");
+  notice.hidden=lamp===undefined;
+  if(!notice.hidden){
+    notice.style.color=["#ff846b","#ffd877","#73ffca"][lamp];
+    setHudText("signal29",["● To‘xtang","● Sariq","● Yashil"][lamp]+" · "+Math.ceil(nearest)+" m");
+  }
+}
+
+// Windscreen-local droplets. Reuse one small alpha texture only while it is raining.
+let pane29;
+function wetGlass29(active,t,dt){
+  if(!active){if(pane29)pane29.mesh.visible=false;return}
+  if(!pane29){
+    const sheet=document.createElement("canvas");
+    sheet.width=512;sheet.height=216;
+    const map=new T.CanvasTexture(sheet);
+    map.generateMipmaps=false;map.minFilter=T.LinearFilter;
+    const mesh=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,fog:false}));
+    mesh.position.set(0,.224,-.214);
+    mesh.scale.set(1.18,.47,1);
+    cabView.add(mesh);
+    pane29={mesh,ctx:sheet.getContext("2d"),map,at:-1,angle:0,
+      drops:Array.from({length:92},()=>({x:Math.random()*512,y:Math.random()*216,r:.66+Math.random()*1.17}))};
+  }
+  const pane=pane29;
+  pane.mesh.visible=true;
+  if(t-pane.at<.048)return;
+  const elapsed=Math.min(.1,t-pane.at);
+  pane.at=t;
+  const c=pane.ctx,angle=-blades29[0].rotation.z;
+  c.clearRect(0,0,512,216);
+  for(const drop of pane.drops){
+    if(drop.delay>t)continue;
+    drop.y+=elapsed*drop.r*5;
+    let swept=false;
+    for(const w of blades29){
+      const dx=w.position.x-(drop.x/512-.5)*1.18,dy=.113+(.5-drop.y/216)*.47;
+      const a=Math.atan2(dy,dx),r=dx*dx+dy*dy;
+      if(r>.018 && r<.222 && a>=Math.min(angle,pane.angle)-.03 && a<=Math.max(angle,pane.angle)+.03)swept=true;
+    }
+    if(swept||drop.y>216){
+      drop.delay=t+.18+Math.random()*.62;
+      drop.x=Math.random()*512;drop.y=Math.random()*205;continue;
+    }
+    c.fillStyle="rgba(20,45,65,.35)";c.beginPath();c.arc(drop.x,drop.y,drop.r,0,6.29);c.fill();
+    c.fillStyle="rgba(219,248,255,.78)";c.fillRect(drop.x-.5,drop.y-drop.r,.94,1.3);
+  }
+  pane.map.needsUpdate=true;pane.angle=angle;
 }

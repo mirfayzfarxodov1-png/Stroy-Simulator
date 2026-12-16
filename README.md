@@ -1,4 +1,10 @@
-# Stroy Simulator 0.28
+# Stroy Simulator 0.29
+
+## 0.29 · Orzu S
+
+- Amaliy mashqlar → 14. Yomg‘irda 68-metrdan 200-metrgacha boring. Svetoforlarga rioya qilib, 65 soniyada yashil chiziqlar orasida to‘xtang. Manzilga vaqtida yetib kelish uchun 120 000 so‘m, zarbasiz va qizilda o‘tmasdan yetkazish uchun yana 140 000 so‘m.
+- Orzu S avtomobil bozorida 830 000 so‘m turadi. Maksimal tezlik quruq yo‘lda 72 km/soat, Sport bilan 90 km/soat. C kamerani, Z salon chiroqlarini, T oyna tozalagichlarni boshqaradi.
+- Blender 4.3 da avval `tools/sedan29.py` va `tools/van28.py` ni, keyin `tools/traffic29.py` ni loyiha ildizidan ishga tushiring. NPC mashinalari soddalashtirilgan umumiy modellardan foydalanadi. `node tools/detail23.cjs` o‘yinchi modellarining WebGL geometriyasini tekshiradi.
 
 ## 0.28 · Zarafshon Cargo
 
