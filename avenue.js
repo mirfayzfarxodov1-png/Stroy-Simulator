@@ -168,13 +168,13 @@ function route() {
     [8, 25, "Avtosalon", -5],
     [-8, 25, "Arava ustaxonasi", -6],
     [-6.8, 312, "Express 312", -4],
-    [0, -3, "Stroy Shop", -1],
+    [0, -3, s.wide?"Stroy Market":"Stroy Shop", -1],
     [s.cart.x, s.cart.z, "Arava", -2],
     [-8, 200, "Uy", -3],
   );
   modal(
     "Ustalar ko‘chasi · 1,39 km",
-    '<div id="finder34"><input type="search" id="query34" aria-label="Mahsulot yoki rasta" placeholder="Mahsulot yoki rastani qidiring…" autocomplete="off"><span id="count34">42 mahsulot · 27 rasta</span></div><nav id="quick22" aria-label="Tezkor manzillar"></nav><div id="geo"><span class="north22"><b id="northPin22">➤</b>　<span id="distance22"></span></span><canvas id="streetPlan"></canvas><div class="zoom"><button id="zin">+</button><button id="zout">−</button><button id="locate">◎</button></div><div id="ruler"></div></div><div id="trip"><select id="poi" aria-label="Manzil"></select><button class="play" id="go"></button></div><div id="wares"></div>',
+    '<div id="finder34"><input type="search" id="query34" aria-label="Mahsulot yoki rasta" placeholder="Mahsulot yoki rastani qidiring…" autocomplete="off"><span id="count34">100 mahsulot · 27 rasta</span></div><nav id="quick22" aria-label="Tezkor manzillar"></nav><div id="geo"><span class="north22"><b id="northPin22">➤</b>　<span id="distance22"></span></span><canvas id="streetPlan"></canvas><div class="zoom"><button id="zin">+</button><button id="zout">−</button><button id="locate">◎</button></div><div id="ruler"></div></div><div id="trip"><select id="poi" aria-label="Manzil"></select><button class="play" id="go"></button></div><div id="wares"></div>',
   );
   const p = s.ps[me],
     el = $("streetPlan");

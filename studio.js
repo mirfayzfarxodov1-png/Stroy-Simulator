@@ -238,7 +238,6 @@ if (R.isWebGLRenderer) {
   const wire = new T.MeshStandardMaterial({ color: 0x533f31 });
   for (const [p, x, y, z] of [
     [intro, 1, 5.85, -2.3],
-    [game, 0, 5.17, -0.62],
     [game, 0, 5.9, 16],
   ]) {
     const at = (x) => y - 0.85 + (0.85 * x * x) / 25;
@@ -282,6 +281,12 @@ function streetLife(t, dt) {
   spin = (spin + dt * (s?.open ? 11 : 4.1)) % (2 * Math.PI);
   for (const { a, key, nodes: n } of decor) {
     if (!a.parent.visible) continue;
+    if(a.parent===game && a.position.x>0){
+      if(key==="fan"){
+        a.position.x=s.wide?7.04:2.65;
+        a.position.z=s.wide?-5.55:-1.14;
+      }else a.position.x=s.wide?7.65:3.52;
+    }
     if (key === "fan") {
       n.Guard.rotation.y = -0.24 + 0.52 * Math.sin(t * 1.26);
       n.Rotor.rotation.z = spin;

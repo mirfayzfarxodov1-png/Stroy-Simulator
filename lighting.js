@@ -127,10 +127,10 @@ if (R.isWebGLRenderer) {
     if (o.material === mats.get(0xc3b7a6)) o.material = forecourt;
   });
   finish(forecourt, "concrete_floor_02", 7, 4, 0xe8ddce, 0.6, true);
-  finish(paintBank.get("decdb9"), "concrete_floor_02", 3, 2, 0xf6ecdf, 0.34);
+  finish(paintBank.get("c3c7ca"), "concrete_floor_02", 3, 2, 0xe7ebf0, 0.25);
   finish(paintBank.get("b6aba0"), "grey_plaster", 2, 2, 0xd4c3b1, 0.7);
   finish(paintBank.get("224653"), "grey_plaster", 3, 1, 0x508293, 0.55);
-  finish(paintBank.get("eac397"), "wood_table_001", 2, 1, 0xffebd4, 0.85);
+  finish(paintBank.get("252934"), "wood_table_001", 2, 1, 0x404047, 0.29);
   finish(paintBank.get("b47244"), "wood_table_001", 1, 1, 0xc69573, 0.75);
   const brass = paintBank.get("152935");
   brass.roughness = 0.41;

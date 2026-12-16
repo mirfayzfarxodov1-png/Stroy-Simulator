@@ -62,6 +62,6 @@ const html = scripts.replace(
   () =>
     '<script type="text/plain" id="credits">' + licenses + "</script></body>",
 );
-const output = process.argv[2] || "Stroy-WebGL-34.html";
+const output = process.argv[2] || "Stroy-WebGL-35.html";
 fs.writeFileSync(output, html);
 console.log(output, Buffer.byteLength(html), "bytes");

@@ -1,6 +1,6 @@
 const S = require("./sim"),
   assert = require("node:assert/strict");
-assert.equal(S.goods.length,42);
+assert.equal(S.goods.length,100);
 assert.equal(S.inventory.length,S.shops.length);
 for (let g=0;g<S.goods.length;g++) {
   const s=S.init(),m=S.inventory.findIndex(row=>row.includes(g)),team=S.weight[g];
@@ -1114,3 +1114,49 @@ for(const id of [4,5]){
  S.act(s,0,"light34");assert(!v.parcel25);
  v.x=-3;v.damage=31;S.act(s,0,"fix25");assert.equal(v.damage,0);
 }
+
+{
+  const s=S.init();S.join(s,0);
+  const p=s.ps[0],act=k=>S.act(s,0,k);
+  p.m=3000;
+  act("store35:order:99:1");assert.equal(s.bins35.length,0);
+  Object.assign(p,{x:-2,z:-4});
+  act("store35:build");assert(!s.market35);
+  for(const invalid of ["order:100:1","order:2:-3","order:2:4","hire:typo"])act("store35:"+invalid);
+  assert.equal(p.m,3000);
+  act("expand");act("store35:build");act("store35:build");
+  assert(s.wide&&s.market35);assert.equal(p.m,1600);
+  assert.equal(S.capacity35(s),12);assert.equal(S.binLimit35(s),36);
+  for(let j=0;j<13;j++)act("store35:order:12:3");
+  assert.equal(s.bins35.length,36);
+  assert.equal(new Set(s.bins35.map(l=>l.bar)).size,36);
+  assert.equal(p.m,1600-36*S.price35(12));
+  const bar=s.bins35[0].bar;
+  act("store35:put:"+bar);act("store35:put:"+bar);
+  assert.equal(s.shelf.length,1);
+  const before=p.m;
+  for(const role of ["stock","cash","cash","stock"])act("store35:hire:"+role);
+  assert.equal(p.m,before-160);
+  for(let i=0;i<1400;i++)S.tick(s,[],.05);
+  assert.equal(s.shelf.length,12);assert.equal(s.bins35.length,24);
+  assert(!s.customer);
+  act("finish");act("settle");act("sleep");
+  assert.equal(s.day,2);assert.deepEqual(s.crew35,{});
+  assert.equal(s.bins35.length,24);
+}
+{
+  const s=S.init();S.join(s,0);S.marketLesson35(s);
+  S.act(s,0,"store35:order:95:3");
+  assert.equal(s.orders35,3);
+  for(let i=0;i<4000&&!s.won35;i++)S.tick(s,[],.05);
+  assert(s.won35);assert.equal(s.sold,3);
+  assert.equal(s.receipts.length,3);
+  assert(s.receipts.every(r=>r.cashier==="Dilshod"));
+  assert.equal(s.till,s.receipts.reduce((a,r)=>a+r.price,0));
+  const bars=[...s.bins35,...s.shelf,...s.receipts.flatMap(r=>r.lines)].map(l=>l.bar);
+  assert.equal(new Set(bars).size,21);assert.equal(bars.length,21);
+  const cash=s.ps[0].m;
+  for(let j=0;j<20;j++)S.tick(s,[],.05);
+  assert.equal(s.ps[0].m,cash);
+}
+console.log("100 products, expansion, shift contracts, unique stock, three automatic sales and one award passed");

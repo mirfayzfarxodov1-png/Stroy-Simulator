@@ -342,7 +342,7 @@ for (let x of [-1.85, 3.63]) {
   box(intro, white, x, 0.6, 1.9, 0.36, 0.14, 0.36, cyl);
 }
 const extension = group(game);
-box(extension, 0xdecdb9, 6, 0, -4, 4, 0.06, 6);
+box(extension, 0xc3c7ca, 6, 0, -4, 4, 0.06, 6);
 box(extension, 0x224653, 6, 1.68, -6.98, 4, 3.38, 0.2);
 const posFallback = box(game, navy, -2, 1.17, -4, 0.97, 0.48, 0.54);
 label(game, "KASSA", -2, 2.55, -3.94, 1.46, 0.37, "#143942", "#ffdb9e");
@@ -362,7 +362,7 @@ for (const x of [-2.6, -1.4])
 const block = group(game),
   vendors = [];
 const divider = box(game, 0x9d958b, 3.83, 1.7, -3.97, 0.34, 3.5, 6);
-box(extension, wood, 6, 3.46, -3.95, 4.4, 0.24, 6.65);
+box(extension, 0x152935, 6, 3.46, -3.95, 4.4, 0.24, 6.65);
 box(extension, 0x9d958b, 8, 1.7, -3.97, 0.34, 3.5, 6);
 const guide = builder(game, -1.55, 1.13, green, yellow);
 guide.rotation.y = 0.28;
@@ -877,6 +877,7 @@ function act(k, i = me) {
     i === me
   )
     yaw = -(s.car.yaw ?? -Math.PI) - Math.PI;
+  if(k==="manager35"){me=i;return manager35()}
   if (k === "garage") return garage();
   if (k === "monitor") return watchStore();
   let cargo = Sim.held(s, i);
@@ -963,6 +964,9 @@ onkeydown = (e) => {
     if(light)return act(light);
   }
   if(s.service33 && !s.service33.done && !s.service33.drive && e.code==="Enter")return advance33();
+  if(e.code==="KeyB" && !e.ctrlKey && !e.metaKey && (s.marketLesson||Sim.near(s.ps[me],-2,-4)||s.market35&&Sim.near(s.ps[me],7,-2))){
+    e.preventDefault();return manager35();
+  }
   if (keyAction(e)) return;
   if (e.code === "Space" && Sim.held(s, me)?.model) {
     if (!R.isWebGLRenderer) advanceCanvasClock();
@@ -1113,6 +1117,7 @@ function fp(p, a, t, dt) {
   guide.limbs[1].rotation.z = p.lesson ? -0.56 + 0.28 * Math.sin(t * 5) : -0.14;
   guide.body.position.y = 0.018 * Math.sin(t * 3);
   guide.rotation.y = Math.atan2(p.x + 1.55, p.z - 1.13);
+  guide.visible=!s.marketLesson;
   let m = Sim.market(p),
     el = $("offer");
   el.hidden = true;
@@ -1147,7 +1152,7 @@ function fp(p, a, t, dt) {
     }
   }
   let dest = a?.cargo
-    ? [0, 0, "Stroy Shop"]
+    ? [0, 0, s.wide?"Stroy Market":"Stroy Shop"]
     : a?.g != null
       ? a.check
         ? [2, -4, "Tokcha"]
@@ -1156,7 +1161,7 @@ function fp(p, a, t, dt) {
         (goal === -3
           ? [-8, 200, "Uy maydoni"]
           : goal === -1
-            ? [0, -1, "Stroy Shop"]
+            ? [0, -1, s.wide?"Stroy Market":"Stroy Shop"]
             : [s.cart.x, s.cart.z, "Arava"]);
   let c = s.customer;
   if (!a && c && goal !== -3) {
@@ -1164,7 +1169,7 @@ function fp(p, a, t, dt) {
     if (c.item) dest = [-2, -4, "Kassa"];
   }
   if (a?.model && s.tow === a.model && s.cart.cargo)
-    dest = [0, 0, "Stroy Shop"];
+    dest = [0, 0, s.wide?"Stroy Market":"Stroy Shop"];
   if (
     goal < 0 &&
     !a &&
@@ -1177,7 +1182,7 @@ function fp(p, a, t, dt) {
         ? [-8, 200, "Uy"]
         : goal === -2
           ? [s.cart.x, s.cart.z, "Arava"]
-          : [0, -1, "Stroy Shop"];
+          : [0, -1, s.wide?"Stroy Market":"Stroy Shop"];
   if (goal === -5) dest = [8, 25, "Avtosalon"];
   if (goal === -6) dest = [-8, 25, "Arava ustaxonasi"];
   if (s.lessonTow && !s.lessonTow.done)
@@ -1369,7 +1374,7 @@ function ui(p, a) {
     buttons.push(
       '<button onclick="me=(me+1)%localCount">P' + (me + 1) + " ⇄</button>",
     );
-  if (!a && p.z > -0.45 && Sim.near(p, -1.55, 1.13))
+  if (!s.marketLesson && !a && p.z > -0.45 && Sim.near(p, -1.55, 1.13))
     add("talk", "Salimdan so‘rash");
   if (
     !a &&
@@ -1657,7 +1662,7 @@ function draw(t, dt, elapsed = dt) {
         );
     s.shelf.forEach((l, i) => {
       const c = s.customer;
-      const x = (i < 4 ? 2 : 6) + (i % 2 ? 0.55 : -0.55);
+      const x=Sim.slot35(s,i);
       const y = 0.74 + (i % 4 > 1 ? 0.9 : 0);
       if (c?.stage !== "reach" || c.pick !== l.bar)
         return place(x, y, -4.34, 1, l);
@@ -1730,6 +1735,7 @@ function draw(t, dt, elapsed = dt) {
     lockCartHands(s.cart);
   streetLife(t, dt);
   serviceFrame33(dt);
+  if(s)marketFrame35();
   if (R.isWebGLRenderer) {
     detailFrame();
     streetRenderer();
@@ -1806,7 +1812,7 @@ function frame(ms, backup = false) {
   }
   const t = ms / 1000;
 
-  // The title is a Blender still. No need to render the hidden 3D world.
+  // The title is a still image. No need to render the hidden 3D world.
   if ((!s || document.hidden) && !vr.active) {
     clearTimeout(pace23.timer);
     pace23.slow = false;

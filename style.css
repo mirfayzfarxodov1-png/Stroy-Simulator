@@ -2291,3 +2291,42 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid
 #panel button.storm34:hover{background:#225669}
 @media(min-width:900px){#pcShell .osWindow:not(.zoomed){width:min(98%,1100px);font-size:17px}#pcShell .osWindow :is(input,button,select){font-size:16px}}
 @media(max-width:620px){#count34{font-size:11px;max-width:85px}#query34{font-size:14px;padding:9px}#geo{height:38dvh}}
+/* Market 0.35 */
+#menu:before,.super35,.cover35{--art:url("Market35.jpg")}
+#menu:before{background-image:var(--art);background-position:55% 35%}
+#menu:after{background:linear-gradient(90deg,#05131df2,#07162188 34%,transparent 63%),linear-gradient(0deg,#05131dfc,transparent 46%,transparent 76%,#07121e93)}
+#panel button.super35{background:linear-gradient(90deg,#092329ee,#12293669),var(--art) center/cover;min-height:102px;border-left:5px solid #ffa534;color:white}
+#menu .modes22:has(#onlineStart[hidden]) .team22{grid-column:auto}
+#pcShell .apps{overflow:auto;max-height:100%}
+#pcShell .apps button:nth-child(4) i{background:#ffa72d;color:#1a2b34}
+#pcShell .osWindow:has(#manager35){height:100%;width:min(100%,1130px)}
+#pcShell .osContent:has(#manager35){overflow:auto;min-height:0;flex:1;padding:0;background:#edf1f4}
+#manager35{font:600 15px system-ui;color:#132633;display:flex;flex-direction:column;height:100%;min-height:300px;text-align:left}
+#manager35 header,#manager35 nav,#manager35 article{display:flex;align-items:center;gap:9px;padding:12px 18px}
+#manager35 header{background:#0c3440;color:white;justify-content:space-between;letter-spacing:.06em}
+#manager35 header span{color:#ffb447}
+#manager35 header strong{color:#73ecce;letter-spacing:0}
+#numbers35{background:#d4e6e7;padding:9px 18px;color:#14535e}
+#manager35 nav{padding-block:9px;overflow:auto;flex-shrink:0}
+#pcShell #manager35 button{background:#daeaee;color:#163e50;white-space:nowrap;margin:0;width:auto;border:0;border-radius:8px;padding:10px 13px;font:700 14px system-ui;line-height:1.1}
+#pcShell #manager35 button.selected,#pcShell #manager35 article button:first-of-type{background:#10675f;color:white}
+#pcShell #manager35 button:disabled{opacity:.46}
+#pcShell #manager35 button:enabled:hover{background:#ffb446;color:#162633}
+#filter35{width:calc(100% - 36px);margin:0 18px;padding:10px 13px;font:500 16px system-ui;border:1px solid #a9c4cc;background:white;color:#132633;border-radius:8px}
+#list35{overflow:auto;flex:1;padding:4px 18px 15px;min-height:100px}
+#manager35 p{font-size:13px;color:#38515d;margin:6px 0}
+#manager35 #notice35:not(:empty){background:#fff0c8;margin:0 18px 6px;padding:6px 12px}
+#notice35:empty{display:none}
+#manager35 article{background:white;border-radius:10px;margin:7px 0;padding:12px}
+#manager35 article div{flex:1}
+#manager35 small{display:block;margin-top:4px;color:#49616a;font-size:13px}
+.cover35{background:var(--art) center 32%/cover;height:clamp(100px,20vh,230px);border-radius:10px}
+@media(max-width:650px){
+ #manager35 header,#manager35 nav,#numbers35{padding:7px;font-size:12px;gap:4px}
+ #pcShell #manager35 button{font-size:12px;padding:9px 7px}
+ #list35{padding:4px 8px}
+ #manager35 article{flex-wrap:wrap;padding:9px;gap:6px}
+ #manager35 article div{flex-basis:100%}
+ #menu .modes22:not(:has(#onlineStart[hidden])){max-height:22dvh;overflow:auto}
+ #pcShell.isDesk .apps{grid-template-columns:repeat(2,max-content)}
+}

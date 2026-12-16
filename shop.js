@@ -92,12 +92,48 @@ productColors.push(0xdf7832,0x39b18c,0xe04732,0x295279,0xffb820,0x617688,
   0x258ca0,0x057475,0x808fa5,0x3d526b,0xe0572c,0x2286af,0xffbf29,0xd8a142,
   0x728a92,0x30536a,0x294953,0xcb4763,0xa1a890,0xd99c5c);
 // Reuse the same geometry across every retail stand, hand and receipt preview.
+for(let i=42;i<Sim.goods.length;i++)productColors.push(i===99?0xd43428:[0x127c76,0xb44a28,0xdba433,0x325589,0x465061,0x227baf,0xcf5c24][i%7]);
 const ring34=new T.TorusGeometry(.29,.056,8,32);
 function display34(m,g){
   const c=productColors[g],steel=0xbacbd7,ink=0x172b3e;
   const part=(color,x,y,w,h,d=.14,z=0,geo=cube)=>box(m,color,x,y,z,w,h,d,geo);
   const rod=(color,x,y,w,h)=>part(color,x,y,w,h,w,0,cyl);
   const hoop=(x,y,k)=>part(c,x,y,k,k,k,0,ring34);
+  if(g>=42){
+    const shape=Sim.goods[g][3];
+    if(shape==="tin"||shape==="tube"){
+      const w=shape==="tin"?.48:.26;
+      rod(c,0,-.025,w,.48);rod(steel,0,.236,w+.03,.06);
+      rod(white,0,.03,w+.01,.118);rod(ink,0,.288,.105,.043);
+    }else if(shape==="ring"){hoop(0,0,.98);hoop(0,0,.61)}
+    else if(shape==="lamp"){
+      part(0xffe3a1,0,.087,.45,.46,.34,0,ball);
+      for(let j=0;j<3;j++)rod(steel,0,-.16-j*.05,.18,.041);
+    }else if(shape==="tool"||shape==="saw"){
+      rod(c,0,-.18,.119,.29);rod(ink,0,-.058,.146,.043);
+      part(steel,0,.138,shape==="saw"?.27:.126,.35,.054);
+      if(shape==="saw")for(let j=0;j<5;j++)part(steel,.139,.015+j*.063,.053,.054,.036).rotation.z=.785;
+    }else if(shape==="pair"||shape==="pipe"){
+      for(let k of [-1,1]){
+        rod(c,k*.137,0,.212,.39);rod(steel,k*.137,.203,.242,.064);
+        if(shape==="pair")part(ink,k*.137,-.16,.22,.137,.254,.04);
+      }
+    }else if(shape==="tile"){
+      for(let i of [-1,1])for(let j of [-1,1])part(i===j?c:steel,i*.156,j*.156,.295,.295,.087);
+    }else if(shape==="level"){
+      part(c,0,0,.69,.151);part(ink,0,0,.22,.09,.034,.084);part(yellow,0,0,.065,.052,.026,.11);
+    }else if(shape==="drill"){
+      part(c,-.11,.09,.396,.25,.226);part(ink,.182,.09,.182,.1);
+      for(let x of [-.215,.05])part(ink,x,-.11,.092,.29);
+    }else{
+      part(c,0,0,.56,.467,.216,0,shape==="bag"?soft:cube);
+      part(white,0,0,.34,.137,.024,.12);
+      if(shape==="aid")part(white,0,0,.121,.342,.026,.12);
+      else part(ink,0,0,.25,.041,.02,.139);
+      if(shape==="case")part(ink,0,.251,.27,.063);
+    }
+    return;
+  }
   if(g===14||g===15||g===23||g===24){
     rod(c,0,-.18,.113,.32);rod(steel,0,.078,.058,.25);
     if(g===14)part(ink,0,.225,.47,.16);

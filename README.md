@@ -1,8 +1,17 @@
-# Stroy Simulator 0.34
+# Stroy Simulator 0.35
+
+## 23 · Supermarket
+
+Bosh menyudan Supermarketni tanlang. Tayyor zalda 12 ta tovar, omborda 6 dona zaxira va ikki ishchi bor. B tugmasi yoki Market orqali 3 dona mahsulot buyurtma qiling. Uchta savdo tugagach, 180 000 so‘m bir marta beriladi.
+
+Oddiy smenada kassaga borib B ni bosing yoki kompyuterdan Marketni oching. 100 turdagi mahsulotni 27 rastadan xarid qilish mumkin. Masofadan 1 yoki 3 dona buyurtma qilsangiz, 10% yetkazish haqi qo‘shilib, narx ming so‘mgacha yuqoriga yaxlitlanadi. Yorliqli tovar Zaxiraga tushadi. Uni qo‘lda yoki omborchi yordamida tokchaga chiqaring.
+
+Kassir Dilshod bir smenaga 95 000 so‘m, omborchi Anvar 65 000 so‘m oladi. Omborchi bo‘sh joy bo‘lsa har 5 soniyada bitta mahsulot joylaydi. Zal bo‘limida dastlabki 4 tokcha va 8 zaxira joyini 550 000 so‘mga 8 va 18 taga, keyin 850 000 so‘mga 12 va 36 taga yetkazing.
+
 
 ## Xarita va do‘kon
 
-M tugmasi bilan xaritani oching. 42 xil mahsulot va 27 ta rasta bor. Masalan, kabel yoki uzatgich deb yozing. Eng yaqin savdo nuqtasi birinchi chiqadi. Boshqa rastani ro‘yxatdan tanlab narxini ko‘ring. Enter yoki masofa tugmasi bilan yo‘nalishni belgilang. Yangi bekat 1200-metrda, zapravka o‘ngda va ta’mirlash ustaxonasi qarshi tomonda.
+M tugmasi bilan xaritani oching. 100 xil mahsulot va 27 ta rasta bor. Masalan, kabel yoki uzatgich deb yozing. Eng yaqin savdo nuqtasi birinchi chiqadi. Boshqa rastani ro‘yxatdan tanlab narxini ko‘ring. Enter yoki masofa tugmasi bilan yo‘nalishni belgilang. Yangi bekat 1200-metrda, zapravka o‘ngda va ta’mirlash ustaxonasi qarshi tomonda.
 
 ## 21 va 22 · Tungi reyslar
 

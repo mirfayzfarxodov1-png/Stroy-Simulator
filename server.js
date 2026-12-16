@@ -22,7 +22,7 @@ http
     const path = req.url.split("?")[0].slice(1) || "index.html";
     if (
       [
-        "index.html", "Van28.jpg", "Orzu29.jpg", "Tow33.jpg", "bay22.jpg", "cart22.jpg", "desk22.jpg", "Crew.jpg",
+        "index.html", "Van28.jpg", "Orzu29.jpg", "Market35.jpg", "Tow33.jpg", "bay22.jpg", "cart22.jpg", "desk22.jpg", "Crew.jpg",
         "sim.js",
         "view.js",
         "loader.js",
@@ -64,7 +64,7 @@ http
         "lighting.js",
         "heightmap.js",
         "motion.js",
-        "garage.js", "street32.js", "service33.js",
+        "garage.js", "street32.js", "service33.js", "market35.js",
         "detail.js",
         "models/ash.glb",
         "textures/ash.webp",

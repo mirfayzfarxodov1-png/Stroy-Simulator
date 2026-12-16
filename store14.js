@@ -1,70 +1,13 @@
 // Centimetre layout shared with the editable Stroy Shop scene.
 // Keep the in-game GLB checkout devices and real inventory on top of this shell.
 const shopLayout = [
-  ["Floor", "decdb9", 0, 0, -400, 800, 6, 600, 0],
+  ["Floor", "c3c7ca", 0, 0, -400, 800, 6, 600, 0],
   ["Back wall", "224653", 0, 168, -698, 800, 338, 20, 0],
   ["Ceiling", "152935", 0, 345, -390, 848, 24, 656, 3],
-  ["Stroy • fascia", "152935", 0, 365, -52, 854, 104, 54, 6],
-  ["Awning", "ff6725", 0, 303, -52, 875, 20, 148, 5],
-  ["Light", "ffe9be", 0, 294, 23, 854, 5, 4, 1],
-  ["Portal", "0d827e", -377, 150, -92, 47, 300, 51, 3],
-  ["Plinth", "152935", -377, 36, -92, 52, 72, 55, 2],
-  ["Light", "ffe9be", -377, 181, -65, 5, 195, 4, 1],
   ["Side", "b6aba0", -383, 166, -400, 34, 335, 600, 0],
-  ["Light", "ffe9be", -190, 329, -396, 16, 8, 438, 2],
-  ["Rack", "152935", 60, 112, -435, 11, 224, 85, 2],
-  ["Portal", "0d827e", 377, 150, -92, 47, 300, 51, 3],
-  ["Plinth", "152935", 377, 36, -92, 52, 72, 55, 2],
-  ["Light", "ffe9be", 377, 181, -65, 5, 195, 4, 1],
-  ["Light", "ffe9be", 190, 329, -396, 16, 8, 438, 2],
-  ["Rack", "152935", 340, 112, -435, 11, 224, 85, 2],
   ["Till base", "152935", -184, 50, -400, 298, 94, 92, 4],
-  ["Stroy • counter", "eac397", -184, 101, -400, 322, 13, 107, 3],
-  ["Light", "ffe9be", -184, 90, -353, 287, 4, 4, 1],
-  ["POS trim", "0d827e", -184, 52, -352, 282, 68, 5, 2],
-  ["Oak", "b47244", -314, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -304, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -294, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -284, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -274, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -264, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -254, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -244, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -234, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -224, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -214, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -204, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -194, 52, -348, 7, 65, 5, 1],
-  ["Oak", "b47244", -184, 52, -348, 7, 65, 5, 1],
-  ["Shelf", "224653", 200, 29, -435, 295, 10, 90, 2],
-  ["Light", "ffe9be", 200, 25, -389, 288, 2, 3, 0],
-  ["Shelf", "224653", 200, 119, -435, 295, 10, 90, 2],
-  ["Light", "ffe9be", 200, 115, -389, 288, 2, 3, 0],
-  ["Shelf", "224653", 200, 209, -435, 295, 10, 90, 2],
-  ["Light", "ffe9be", 200, 205, -389, 288, 2, 3, 0],
-  ["Shelf header", "0d827e", 200, 237, -432, 295, 45, 71, 4],
-  ["Ribs", "34616a", -324, 364, -23, 10, 78, 9, 2],
-  ["Ribs", "34616a", -347, 364, -23, 10, 78, 9, 2],
-  ["Ribs", "34616a", -370, 364, -23, 10, 78, 9, 2],
-  ["Ribs", "34616a", -393, 364, -23, 10, 78, 9, 2],
-  ["Ribs", "34616a", 324, 364, -23, 10, 78, 9, 2],
-  ["Ribs", "34616a", 347, 364, -23, 10, 78, 9, 2],
-  ["Ribs", "34616a", 370, 364, -23, 10, 78, 9, 2],
-  ["Ribs", "34616a", 393, 364, -23, 10, 78, 9, 2],
-  ["Mark", "ff7227", -269, 350, -18, 17, 30, 15, 3],
-  ["Mark", "ff7227", -246, 359, -18, 17, 48, 15, 3],
-  ["Mark", "ff7227", -223, 368, -18, 17, 66, 15, 3],
-  ["Badge", "ff7029", -115, 53, -345, 96, 43, 9, 4],
-  ["Light", "fceac8", 200, 216, -394, 275, 4, 5, 1],
-  ["Accent", "c98b54", -325, 169, -683, 15, 323, 9, 1],
-  ["Accent", "c98b54", -291, 169, -683, 15, 323, 9, 1],
-  ["Accent", "c98b54", -257, 169, -683, 15, 323, 9, 1],
-  ["Accent", "c98b54", -223, 169, -683, 15, 323, 9, 1],
-  ["Accent", "c98b54", -189, 169, -683, 15, 323, 9, 1],
-  ["Accent", "c98b54", -155, 169, -683, 15, 323, 9, 1],
-  ["Accent", "c98b54", -121, 169, -683, 15, 323, 9, 1],
-  ["Accent", "c98b54", -87, 169, -683, 15, 323, 9, 1],
-  ["Accent", "c98b54", -53, 169, -683, 15, 323, 9, 1],
+  ["Stroy • counter", "252934", -184, 101, -400, 322, 13, 107, 3],
+  ["POS trim", "096260", -184, 52, -352, 282, 68, 5, 2],
 ];
 const shopRoot = group(game),
   shelfWing = group(extension, 4, 0, 0);
@@ -104,12 +47,7 @@ for (const [name, col, x, y, z, w, h, d, r] of shopLayout) {
   }
   node.castShadow = name !== "Light";
   node.receiveShadow = true;
-  if (
-    name.startsWith("Shelf") ||
-    name === "Rack" ||
-    (name === "Light" && x > 0 && x < 300)
-  )
-    shelfWing.add(node.clone());
+
 }
 for (let j = 0; j < 2; j++) {
   const parent = j ? shelfWing : shopRoot;
@@ -121,36 +59,110 @@ for (let j = 0; j < 2; j++) {
     if (!j) box(parent, 0xffebc5, x, 2.92, -0.33, 1.38, 0.04, 0.17);
   batch(parent);
 }
-label(
-  shopRoot,
-  "STROY SHOP",
-  0.52,
-  3.65,
-  -0.231,
-  4.96,
-  0.86,
-  "#152935",
-  "#fff0d1",
-).material.map.colorSpace = T.SRGBColorSpace;
-const shelfReadouts = [shopRoot, shelfWing].map((parent) =>
-  label(parent, "", 2, 2.37, -3.946, 2.67, 0.4),
-);
-const saleScreen = label(shopRoot, "", -1.15, 0.53, -3.39, 0.86, 0.36);
-const receiptLight = new T.PointLight(0xffe6bd, 8, 6, 1.6);
-obj(shopRoot, receiptLight, -0.45, 2.95, -3);
-for (const x of [-0.52, 0.52])
-  box(shopRoot, 0x203749, x, 2.84, -0.78, 0.022, 0.24, 0.022);
-function refreshShop(p) {
-  receiptLight.intensity = p.z > 20 ? 0 : s.night ? 7 : 1.8;
-  for (let j = 0; j < 2; j++) {
-    const count = Math.max(0, Math.min(4, s.shelf.length - 4 * j));
-    retitle(
-      shelfReadouts[j],
-      "TOKCHA  " + (j ? "B" : "A") + "    /    " + count + " ta",
-      "#0d827e",
-      "#fff6de",
-    );
+// Independent shop bays let the old 4 and 8 slot saves keep their positions.
+const ink35=0x182736,amber35=0xff7619,teal35=0x096260;
+const glow35=new T.MeshBasicMaterial({color:0xffefd6});
+function fixture35(p,x,y,z,w,h,d,geo=cube){
+  const o=box(p,white,x,y,z,w,h,d,geo);o.material=glow35;
+}
+function face35(w){
+  const a=group(game,(w-8)/2,0,0);
+  box(a,ink35,0,3.69,-.21,w+.32,1.36,.44);
+  for(let x=-w/2;x<w/2;x+=.17)box(a,0x324050,x,3.69,.035,.035,1.33,.06);
+  box(a,amber35,0,3.01,-.43,w+.42,.11,1.34);
+  fixture35(a,0,3.01,.25,w+.42,.023,.02);
+  for(let k=-2;k<=2;k++)fixture35(a,k*w*.19,2.938,-.12,.225,.033,.225,cyl);
+  for(let j=-1;j<=1;j++)box(a,amber35,-w*.334+j*.28,3.67,.11,.195,.77,.106).rotation.z=-.45;
+  label(a,w===12?"STROY MARKET":"STROY SHOP",w*.064,3.69,.092,w*.64,1.08,"#182736","#fff0d2");
+  for(let k of [-1,1]){
+    const x=k*(w*.5-.22);
+    box(a,teal35,x,1.5,-.76,.49,3,.66);
+    for(let j=0;j<6;j++)box(a,j%2?0x121d2c:yellow,x,.12+j*.117,-.413,.43,.12,.034);
   }
-  const price = s.customer?.subtotal;
-  retitle(saleScreen, price ? Sim.som(price) : "01", "#e05317", "#fff9e5");
+  if(R.isWebGLRenderer)batch(a);
+  return a;
+}
+const fascia35=[face35(8),face35(12)];
+const rack35=[0,1,2].map(i=>{
+  const a=group(game,0,0,-4.34);
+  for(const k of [-1,1]){
+    box(a,ink35,k*1.04,1.34,0,.092,2.68,.85);
+    box(a,amber35,k*1.04,1.34,.44,.094,2.68,.05);
+    for(let j=0;j<11;j++)box(a,ink35,k*1.04,.1+j*.24,.473,.034,.052,.014);
+  }
+  for(const y of [.29,1.19,2.09,2.64]){
+    box(a,ink35,0,y,0,2.12,.086,.85);
+    box(a,amber35,0,y,.431,2.16,.084,.032);
+    fixture35(a,0,y-.049,.389,1.91,.012,.051);
+  }
+  box(a,0x263746,0,1.36,-.42,2.02,2.53,.03);
+  for(let j=0;j<4;j++){
+    const x=-.37+j*.382;
+    box(a,[0xc5532d,0x069889,0xe0a528,0x42629d][j],x,2.36,.19,.336,.37,.336,cyl);
+    box(a,0xc5cbd3,x,2.562,.19,.352,.034,.352,cyl);
+    box(a,0xffedd2,x,2.286,.19,.34,.084,.34,cyl);
+  }
+  const board=label(a,"",-.797,2.37,.468,.516,.429);
+  if(R.isWebGLRenderer)batch(a);
+  return {a,board};
+});
+const decor35=group(game),bay35=group(game);
+for(const x of [-2.86,-.15,2.67,5.14,7.21]){
+  const p=x>4?bay35:decor35;
+  box(p,ink35,x,3.244,-4,.168,.116,5.6);
+  for(const z of [-2.69,-5.34])fixture35(p,x,3.178,z,.116,.022,2.37);
+}
+for(const z of [-1.48,-3.97,-6.41]){
+  box(decor35,0x313840,0,3.22,z,7.5,.126,.1);
+  box(bay35,0x313840,5.9,3.22,z,4.1,.126,.1);
+}
+for(let j=0;j<2;j++){
+  const a=j?bay35:decor35;
+  const x=j?6:0;
+  box(a,0xbda48a,x,1.64,-6.84,j?3.9:7.47,3.27,.05);
+  box(a,0x263846,x,1.15,-6.61,j?3.75:7.02,2.18,.28);
+  for(let row=0;row<3;row++){
+    box(a,amber35,x,.22+row*.72,-6.33,j?3.75:7.02,.075,.56);
+    const n=j?7:14;
+    for(let k=0;k<n;k++){
+      const u=x+(k-(n-1)/2)*.485;
+      const col=[0xb87742,0xe0b788,0x20766e,0xe49424,0xd34c35,0x346192][(row*2+Math.floor(k/3))%6];
+      const tin=row===1;
+      box(a,col,u,.518+row*.72,-6.31,.426,.486,.43,tin?cyl:cube);
+      if(tin)box(a,0xd6dbe1,u,1.488,-6.31,.438,.036,.44,cyl);
+      box(a,0xffe3b4,u,.51+row*.72,-6.085,.198,.108,.018);
+    }
+  }
+}
+for(let j=0;j<9;j++){
+  const z=-2.1-j*.48;
+  box(decor35,0x3a4046,-3.61,1.58,z,.056,2.25,.466);
+  box(decor35,j%2?yellow:amber35,-3.53,1.54,z,.08,.65,.081);
+  box(decor35,0xaab5c2,-3.53,1.89,z,.128,.155,.32);
+}
+for(let k of [-1,1])box(decor35,amber35,-1.84+k*.68,.587+k*.066,-3.46,1.23,.072,.042);
+box(decor35,amber35,-1.84,.587,-3.46,.226,.073,.042).rotation.z=.62;
+box(bay35,0x495666,7.78,1.22,-2.36,.1,2.37,2.47);
+for(let i=0;i<17;i++)box(bay35,0x81909a,7.716,.16+i*.128,-2.36,.046,.048,2.46);
+label(bay35,"OMBOR",7.676,2.62,-2.36,2.52,.473,"#182736","#fff0d2").rotation.y=-Math.PI/2;
+const cases35=Array.from({length:6},(_,j)=>parcel(game,7.18,.43+.77*Math.floor(j/2),-1.5-(j%2)*.83));
+if(R.isWebGLRenderer){batch(decor35);batch(bay35)}
+const saleScreen=label(shopRoot,"",-1.15,.388,-3.39,.75,.24);
+const receiptLight=new T.PointLight(0xffe6bd,8,6,1.6);
+obj(shopRoot,receiptLight,-.45,2.95,-3);
+function refreshShop(p){
+  const close=p.z<45,wide=!!s.wide;
+  receiptLight.intensity=p.z>20?0:s.night?7:1.8;
+  fascia35[0].visible=close&&!wide;fascia35[1].visible=close&&wide;
+  decor35.visible=close;bay35.visible=close&&wide;
+  cases35.forEach((o,i)=>o.visible=close&&wide&&s.bins35.length>i*6);
+  for(const [j,{a,board}] of rack35.entries()){
+    a.visible=close&&j*4<Sim.capacity35(s);
+    if(!a.visible)continue;
+    a.position.x=s.market35?[1.48,3.78,6.08][j]:2+j*4;
+    retitle(board,"0"+(j+1),"#182736","#fff0d2");
+  }
+  sign.position.set(wide?1.99:0,wide?2.84:2.57,-.78);
+  const price=s.customer?.subtotal;
+  retitle(saleScreen,price?Sim.som(price):"01","#142735","#fff9e5");
 }

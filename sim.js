@@ -114,6 +114,110 @@ const Sim = (() => {
     inventory.push([g,g+1,g+2]);
     lampStops.push(z+5);
   }
+  // Supplier, product, wholesale, retail, display family.
+  const stock35=[
+    [18,"Arra",48,99,"saw"],[18,"Egov",17,41,"tool"],[1,"Iskana",20,44,"tool"],
+    [1,"Kalit",26,56,"tool"],[12,"Tarozi",87,182,"case"],[12,"Sath o‘lchagich",52,108,"level"],
+    [3,"Patron",13,28,"lamp"],[3,"Kalit tugma",18,38,"case"],[19,"LED lampa",23,52,"lamp"],
+    [19,"Saqlagich",12,26,"pack"],[10,"Projektor",125,258,"case"],[10,"Lyustra",165,334,"lamp"],
+    [4,"Sifon",32,71,"pipe"],[4,"Mufta",11,25,"pipe"],[20,"Filtr",48,102,"tube"],
+    [20,"Dush kallagi",63,132,"tool"],[9,"Tirsak",16,37,"pipe"],[9,"Xomut",8,19,"ring"],
+    [8,"Grunt",48,93,"tin"],[8,"Emal",64,133,"tin"],[21,"Shpatel",22,48,"tool"],
+    [21,"Bo‘yoq lotogi",16,38,"case"],[15,"Erituvchi",28,62,"tube"],[15,"Yog‘och moyi",65,138,"tin"],
+    [22,"Niqob",12,25,"pack"],[22,"Quloqchin",44,92,"ring"],[16,"Ish etiklari",95,202,"pair"],
+    [16,"Nimcha",52,113,"pack"],[23,"Silliqlagich",175,355,"drill"],[23,"Perforator",249,497,"drill"],
+    [2,"Elektr arra",230,480,"saw"],[2,"Lazerli metr",142,289,"case"],[14,"Kesish diski",13,31,"ring"],
+    [14,"Gayka",8,18,"pack"],[24,"Dyubel",12,29,"pack"],[24,"Anker",18,41,"pair"],
+    [6,"Gips",45,94,"bag"],[6,"Qum",25,56,"bag"],[13,"Marmar",152,315,"tile"],
+    [13,"Mozaika",74,156,"tile"],[7,"Fuga",29,63,"bag"],[7,"Kafel yelimi",55,117,"bag"],
+    [25,"Oshiq-moshiq",22,47,"pair"],[25,"Zanjir",42,91,"ring"],[5,"Eshik ko‘zi",32,66,"pipe"],
+    [5,"Surma qulf",43,92,"case"],[11,"Fanera",92,191,"tile"],[11,"Laminat",115,237,"tile"],
+    [11,"Plintus",31,68,"level"],[17,"Kanistr",44,98,"tube"],[17,"Arqon",27,62,"ring"],
+    [26,"Akkumulyator",198,398,"case"],[26,"Quvvatlagich",87,179,"case"],[0,"Chelak",20,43,"tin"],
+    [0,"Supurgi",17,37,"tool"],[12,"Plyonka",35,77,"ring"],[9,"Suv hisoblagich",122,245,"case"],
+    [22,"Birinchi yordam qutisi",67,136,"aid"]
+  ];
+  for(const [stall,name,cost,price,shape] of stock35){
+    inventory[stall].push(goods.length);
+    goods.push([name,cost,price,shape]);
+    weight.push(1);
+  }
+  const capacity35=s=>s.market35?12:s.wide?8:4;
+  const binLimit35=s=>s.market35?36:s.wide?18:8;
+  const price35=g=>Math.ceil(goods[g][1]*11/10);
+  function slot35(s,index){
+    const bay=Math.floor(index/4);
+    const x=s.market35?[1.48,3.78,6.08][bay]:2+4*bay;
+    return x+(index%2?1:-1)*(s.market35 ? .49 : .55);
+  }
+  function put35(s,index){
+    if(!s.bins35[index]||s.shelf.length+Number(!!s.customer?.loot)>=capacity35(s))return false;
+    if(!s.shelf.length && s.open && !s.customer)scheduleVisit(s);
+    s.shelf.push(s.bins35.splice(index,1)[0]);
+    return true;
+  }
+  function manage35(s,i,p,k,tell){
+    if(!s.marketLesson&&!near(p,-2,-4)&&!(s.market35&&near(p,7,-2)))return tell("Kassa yoniga boring");
+    const [op,arg,qty]=k.split(":").slice(1);
+    if(op==="build"){
+      if(s.market35||!s.wide)return tell("Avval qo‘shimcha zalni oching");
+      if(p.m<850)return tell("850 000 so‘m kerak");
+      p.m-=850;s.market35=true;return tell("STROY MARKET ochildi!");
+    }
+    if(op==="hire"){
+      const fee=arg==="cash"?95:arg==="stock"?65:0;
+      if(!fee||s.crew35[arg]!=null||s.night)return tell("Bu smenada yollab bo‘lmaydi");
+      if(p.m<fee)return tell("Pul yetmaydi");
+      s.crew35[arg]=i;p.m-=fee;
+      return tell(arg==="cash"?"Kassir Dilshod ish boshladi":"Omborchi Anvar ish boshladi");
+    }
+    if(op==="order"){
+      const g=Number(arg),n=Number(qty);
+      if(!Number.isInteger(g)||!goods[g]||![1,3].includes(n))return;
+      if(s.bins35.length+n>binLimit35(s))return tell("Omborda joy yetmaydi");
+      const total=n*price35(g);
+      if(p.m<total)return tell("Pul yetmaydi");
+      p.m-=total;s.orders35=(s.orders35||0)+n;
+      for(let j=0;j<n;j++)s.bins35.push({g,bar:ean("24"+String(++s.serial).padStart(5,"0")),owner:i});
+      return tell(goods[g][0]+" × "+n+" • Omborga keldi");
+    }
+    if(op==="put"){
+      const at=s.bins35.findIndex(l=>l.bar===arg);
+      if(at<0)return tell("Mahsulot ko‘chirilgan");
+      return tell(put35(s,at)?"Tokchaga qo‘yildi":"Tokcha to‘la");
+    }
+  }
+  function work35(s){
+    const crew=s.crew35,c=s.customer;
+    if(s.marketLesson&&!s.won35&&s.sold>=3&&s.orders35>=3){
+      s.won35=true;s.ps[0].m+=180;say(s,s.ps[0],"Supermarket • +180 000 so‘m");
+    }
+    if(crew.stock!=null && !s.night && s.bins35.length && s.t>=(crew.next||0)){
+      if(put35(s,0)){crew.moves=(crew.moves||0)+1;crew.movedAt=s.t}
+      crew.next=s.t+5;
+    }
+    if(crew.cash==null || !c || c.audit30 || s.lineLesson || !c.item || c.item.torn)return;
+    const key=({scan:"scan:"+c.item.bar,ring:"ring",pay:"collect",drawer:"drawer",deposit:"deposit"})[c.stage];
+    if(!key)return;
+    if(c.autoKey!==key){c.autoKey=key;c.autoAt=s.t+1.35;return}
+    if(s.t<c.autoAt)return;
+    const i=s.ps[crew.cash]?crew.cash:Object.keys(s.ps)[0];
+    if(i==null)return;
+    // Let the worker handle the drawer without moving the player’s hands.
+    const worker={...s.ps[i],name:"Dilshod"};
+    business(s,i,key,worker,null,()=>{},true);
+    s.ps[i].m=worker.m;
+    crew.last=s.t;
+    if(!s.customer)crew.sales=(crew.sales||0)+1;
+  }
+  function marketLesson35(s){
+    Object.assign(s,{wide:true,market35:true,marketLesson:true,open:true,next:s.t+9,sinceTheft:1});
+    s.crew35={cash:0,stock:0,next:s.t+5};
+    for(const g of [60,61,62,69,70,71,50,52,78,83,91,99,14,34,81,38,47,85])
+      s.bins35.push({g,bar:ean("24"+String(++s.serial).padStart(5,"0")),owner:0});
+    for(let n=0;n<capacity35(s);n++)put35(s,0);
+  }
+
   function init() {
     return {
       t: 0,
@@ -134,7 +238,7 @@ const Sim = (() => {
       trip: 0,
       hit: {},
       reactions: {},
-      wide: false,
+      wide: false,market35:false,bins35:[],crew35:{},
       ps: {},
       loads: [],
       shelf: [],
@@ -227,7 +331,7 @@ const Sim = (() => {
         c.want = item.g;
         c.pick = item.bar;
       }
-      const x = (c.slot < 4 ? 2 : 6) + (c.slot % 2 ? 0.55 : -0.55);
+      const x = slot35(s,c.slot);
       if (moveTo(c, x, -3.36, dt * 1.75)) {
         c.stage = "reach";
         c.at = s.t;
@@ -331,7 +435,7 @@ const Sim = (() => {
       ][c.step];
       if (moveTo(c, ...coords, dt * 2.65) && ++c.step === 3) {
         c.stage =
-          !s.lineLesson &&
+          !s.lineLesson && !s.marketLesson &&
           s.wide &&
           (!s.sinceTheft || s.sinceTheft >= 4 || Math.random() < 0.25)
             ? "stealWalk"
@@ -341,9 +445,9 @@ const Sim = (() => {
     } else if (c.stage === "toTill" && moveTo(c, -2, -2.55, dt * 1.5))
       c.stage = "scan";
   }
-  function business(s, i, k, p, a, tell) {
+  function business(s, i, k, p, a, tell,auto=false) {
     let c = s.customer,
-      desk = near(p, -2, -4);
+      desk = auto || near(p, -2, -4);
     if (k === "toggle") {
       if (s.night) return tell("Tungi smena tugadi");
       s.open = !s.open;
@@ -397,7 +501,7 @@ const Sim = (() => {
       p.ready = true;
       if (!Object.values(s.ps).every((q) => q.ready))
         return tell("Sheriklarni kutyapmiz");
-      s.day++;
+      s.day++;s.crew35={};
       s.night = false;
       s.dawn = s.t;
       s.receipts = [];
@@ -497,7 +601,7 @@ const Sim = (() => {
         name: c.basket.map((l) => goods[l.g][0]).join(", "),
         lines: c.basket,
         price: c.price,
-        cashier: p.name,
+        cashier: auto?"Dilshod":p.name,
       });
       let contract = story[s.chapter];
       if (contract && c.basket.some((l) => l.g === contract[0])) {
@@ -917,6 +1021,7 @@ const Sim = (() => {
       a.bar = a.factory || ean("24" + String(++s.serial).padStart(5, "0"));
       return tell("Kirim saqlandi • " + a.bar);
     }
+    if(k.startsWith("store35:"))return manage35(s,i,p,k,tell);
     if (business(s, i, k, p, a, tell) !== false) return;
     if (k.startsWith("name:")) {
       const n = k
@@ -1166,7 +1271,7 @@ const Sim = (() => {
         );
       }
       if (a.check && (near(a, 2, -4) || (s.wide && near(a, 6, -4)))) {
-        if (s.shelf.length + (s.customer?.loot ? 1 : 0) >= (s.wide ? 8 : 4))
+        if (s.shelf.length + (s.customer?.loot ? 1 : 0) >= capacity35(s))
           return tell("Tokcha to‘la");
         if (s.open && !s.shelf.length && !s.customer) scheduleVisit(s);
         s.shelf.push({ g: a.g, owner: a.owner, bar: a.bar });
@@ -1373,7 +1478,7 @@ const Sim = (() => {
       delete v.parcel25;
     }
     s.reactions ??= {};
-    shift(s, dt);
+    shift(s, dt);work35(s);
     if (s.coupling) {
       const link = s.coupling,
         v = s[link.model],
@@ -1912,7 +2017,7 @@ const Sim = (() => {
     som,
     course,
     transport,
-    pit34,roadEnd,lampStops,inventory,
+    price35,capacity35,binLimit35,slot35,marketLesson35,pit34,roadEnd,lampStops,inventory,
     weight,
     story,
     missions,

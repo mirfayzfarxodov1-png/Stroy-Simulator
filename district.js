@@ -418,6 +418,7 @@ function computer() {
     <button onclick="receiveStock()"><i>${glyph("stock")}</i>Prixod</button>
     <button onclick="checkout()"><i>${glyph("sale")}</i>Kassa</button>
     <button onclick="records21(false)"><i>${glyph("boxes")}</i>Ombor</button>
+    <button onclick="manager35()"><i>${glyph("grid")}</i>Market</button>
     <button onclick="records21(true)"><i>${glyph("receipt")}</i>Cheklar</button></div>
     <div class="clockWidget"><time id="wallClock"></time><span id="deskStats"></span></div>`,
   );
@@ -788,7 +789,7 @@ function districtFrame(p, a, t, dt) {
     pc = panel.open && $("pcShell");
   if (pc) {
     osUpdate();
-    if (!Sim.near(a || p, -2, -4)) panel.close();
+    if (!Sim.near(a || p, -2, -4) && !($("manager35") && (s.marketLesson || s.market35&&Sim.near(p,7,-2)))) panel.close();
     else if (
       $("posWindow") &&
       ($("posWindow").dataset.stage !== (c?.stage || "empty") ||
@@ -814,7 +815,7 @@ function districtFrame(p, a, t, dt) {
       g.fillStyle = "#142b32";
       g.textAlign = "center";
       g.font = "bold 43px Arial";
-      g.fillText("STROY SHOP", 256, 55);
+      g.fillText(s.wide?"STROY MARKET":"STROY SHOP", 256, 55);
       g.font = "bold 26px Arial";
       c.basket.forEach((l, i) =>
         g.fillText(

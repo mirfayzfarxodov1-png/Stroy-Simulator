@@ -155,7 +155,7 @@ function retitle(o, str, bg = "#143942", fg = "#ffffff") {
   ctx.fillText(str, 256, 91, 485);
   tex.needsUpdate = true;
 }
-const tags = Array.from({ length: 8 }, (_, i) =>
+const tags = Array.from({ length: 12 }, (_, i) =>
   label(
     game,
     "",
@@ -207,6 +207,7 @@ function serviceButtons(p, a, add) {
     add("hitch", s.tow ? "Aravani ajratish" : "Aravani ulash");
   if (a) return false;
   if (desk) add("pc", "Kompyuter");
+  if(s.marketLesson || desk || s.market35&&Sim.near(p,7,-2))add("manager35","Market • Boshqaruv");
   if (s.tv && s.cameras && desk) add("monitor", "Kameralarni ko‘rish");
   if (
     c?.stage.startsWith("steal") &&
@@ -339,7 +340,7 @@ function shiftView(p, a, t, dt) {
   tags.forEach((o, i) => {
     let l = s.shelf[i];
     o.visible = !!l;
-    if (o.visible) retitle(o, Sim.goods[l.g][0] + " " + l.bar.slice(-3));
+    if(o.visible){o.position.x=Sim.slot35(s,i);retitle(o,Sim.goods[l.g][0]+" "+l.bar.slice(-3))}
   });
   let info = "";
   customer.visible = !!(c || s.departing);
