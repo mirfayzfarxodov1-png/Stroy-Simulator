@@ -2268,3 +2268,13 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid
 #pcShell .guest32 button{display:block;padding:8px 12px;background:#205161;color:white;width:100%;text-align:left;margin:6px 0 0;border-radius:9px;border:1px solid #4f8992;white-space:normal}
 #pcShell .guest32 button:hover{background:#33766d}
 @media(max-height:510px){#road32{bottom:24%;font-size:11px;padding:4px 8px}#wash32{bottom:34%;font-size:12px}}
+#panel button.tow33{display:grid;align-content:center;text-align:left;width:100%;min-height:108px;padding:16px;color:#fff;border:1px solid #f8b52e70;background:linear-gradient(90deg,#081928 0%,#081928ef 38%,#08192800 84%),url("Tow33.jpg") right center/auto 144% no-repeat,#ddd;font-size:16px;text-shadow:0 2px 5px #05111f}
+#panel .tow33 small,#step33{color:#ffd166;letter-spacing:.09em;font:700 12px system-ui}
+#svc33:not([hidden]){display:grid;position:absolute;bottom:4%;left:50%;transform:translateX(-50%);width:min(432px,94vw);box-sizing:border-box;background:linear-gradient(115deg,#091722fa,#143349f5);grid-template-columns:1fr auto;gap:6px 14px;padding:15px 18px;border-radius:16px;border:1px solid #aac8d54a;box-shadow:0 8px 30px #06122266;text-align:left;z-index:6;color:white}
+#note33{font:700 16px system-ui}
+#svc33 progress{grid-column:1/-1;width:100%;height:6px;accent-color:#ffc656;margin:3px 0}
+#svc33 button{grid-column:2;grid-row:1/3;margin:0;min-width:96px;background:#ffbe40;color:#102138;font-weight:800;border-radius:10px;border:none}
+#svc33 button:disabled{background:#234452;color:#adffe4}
+#hud:has(#svc33:not([hidden])) :is(#actions,#controls,#map,#aim,#park27,#signal29,#reverse26,#mirrors27){display:none}
+@media(max-width:550px){#svc33:not([hidden]){padding:10px;gap:4px 8px}#note33{font-size:13px}#svc33 button{min-width:70px;font-size:12px}}
+#helper33{grid-column:1/-1;color:#cce3f3;font-size:12px;line-height:1.35}

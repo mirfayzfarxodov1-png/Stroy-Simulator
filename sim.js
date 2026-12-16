@@ -646,6 +646,51 @@ const Sim = (() => {
     v.service25={fill,at:s.t};
     tell((fill?"Bak to‘ldi":"Ta’mirlandi")+" • −"+som(cost));
   }
+  const repairs33=[
+    ["Avariya chirog‘ini yoqish",.45],["Eshikni ochish",.85],["Bagajni ochish",.85],
+    ["Domkratni ko‘tarish",1.25],["G‘ildirakni almashtirish",2.6],["Mashinani tushirish",1.15],
+    ["Kapotni ochish",.9],["Tekshirish va yopish",1.45]
+  ];
+  const recovery33=[
+    ["Evakuator chaqirish",3.6],["Platformani tushirish",1.6],["Lebedkani ulash",1.25],
+    ["Mashinani tortish",4],["Platformani mahkamlash",1.6],["Ustaxonaga olib borish",8],
+    ["Mashinani tushirish",5.8]
+  ];
+  function begin33(s,tow){
+    const v=s.car;
+    s.service33={tow,stage:0,at:null,progress:0,drive:false,done:false};
+    Object.assign(v,{x:0,z:94,speed:0,yaw:0,team:[0],sedan29:true,flat33:true,ind31:null});
+    Object.assign(s.ps[0],{x:0,z:94,face:0});
+    s.traffic28=false;
+  }
+  function serviceTick33(s){
+    const j=s.service33,v=s.car;
+    if(!j || j.done || !v)return;
+    if(j.drive){
+      if(v.team[0]!==0 || !stopped25(v) || Math.abs(v.z-144)>4 || Math.abs(v.x)>3.8)return;
+    }else{
+      if(j.at==null)return;
+      const list=j.tow?recovery33:repairs33;
+      j.progress=Math.min(1,(s.t-j.at)/list[j.stage][1]);
+      const u=j.progress*j.progress*(3-2*j.progress);
+      if(j.tow){
+        if(j.stage===3)v.z=94+5*u;
+        if(j.stage===5)v.z=99+50*u;
+        if(j.stage===6)v.z=149-5*Math.max(0,(u-.23)/.77);
+        s.ps[0].z=v.z;
+      }
+      if(j.progress<1)return;
+      if(!j.tow && j.stage===4)v.flat33=false;
+      j.stage++;j.at=null;j.progress=0;
+      if(j.stage<list.length)return;
+      v.ind31=null;v.flat33=false;
+      if(!j.tow){j.drive=true;return}
+    }
+    j.done=true;j.finishedAt=s.t;
+    j.pay=j.tow?215:(v.damage?160:285);
+    s.ps[0].m+=j.pay;
+    say(s,s.ps[0],"Servis • +"+som(j.pay));
+  }
   function act(s, i, k) {
     let p = s.ps[i];
     if (!p || typeof k != "string") return;
@@ -662,6 +707,14 @@ const Sim = (() => {
       a.ind31=a.ind31===k?null:k;
       a.flash31=s.t;
       a.turned31=false;
+      return;
+    }
+    const job33=s.service33;
+    if(job33 && !job33.done && !job33.drive){
+      if(i===0 && a===s.car && job33.at==null && k==="service33:"+job33.stage){
+        job33.at=s.t;
+        if(job33.stage===0){a.ind31="hazard31";a.flash31=s.t}
+      }
       return;
     }
     if(k==="wash32"){
@@ -1410,6 +1463,7 @@ const Sim = (() => {
       if (s.car) reward(s, p, 4);
       if (a && (a.team[0] != i || (a !== s.cart && a.team.length < a.n)))
         continue;
+      if(a===s.car && s.service33 && !s.service33.done && !s.service33.drive)continue;
       if (a?.model && s.coupling?.model === a.model) {
         p.face = s.coupling.angle;
         continue;
@@ -1794,7 +1848,7 @@ const Sim = (() => {
         job.end="Zavod • +"+som(pay);
       }
     }
-    if(s.car){roadside31(s,dt);rinseTick32(s)}
+    if(s.car){roadside31(s,dt);rinseTick32(s);serviceTick33(s)}
     henTick23(s, dt);
     trial24(s, dt);
     const lesson=s.dock26;
@@ -1828,7 +1882,7 @@ const Sim = (() => {
     say(s, p, "Vazifa bajarildi! +" + som(prize));
   }
   return {
-    guests32,radars32,washZone32,labelLesson30,signals29,phase29,runs25,dispatch27,pay27,zone25,stopped25,destination25,
+    repairs33,recovery33,begin33,guests32,radars32,washZone32,labelLesson30,signals29,phase29,runs25,dispatch27,pay27,zone25,stopped25,destination25,
     som,
     course,
     transport,

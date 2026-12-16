@@ -1064,3 +1064,28 @@ for(const [i,guest] of S.guests32.entries()){
  assert(j.washed && !j.fault && v.z>259);assert.equal(p.m,675);
  console.log("Patrol, 15k wash and 320k delivery with manual vehicle inputs passed");
 }
+
+for(const tow of [false,true]){
+ const s=patrolTest32();delete s.rinse32;
+ S.begin33(s,tow);
+ const j=s.service33,v=s.car,p=s.ps[0],initial=p.m;
+ const stages=tow?S.recovery33:S.repairs33;
+ const run=i=>S.act(s,0,"service33:"+i);
+ run(1);assert.equal(j.at,null);
+ S.tick(s,[[0,1,0,0]],.05);assert.equal(v.z,94);
+ for(let i=0;i<stages.length;i++){
+   run(i);const at=j.at;assert.notEqual(at,null);
+   S.tick(s,[],.05);run(i);assert.equal(j.at,at);
+   for(let k=0;k<200 && j.at!=null;k++)S.tick(s,[],.05);
+   assert.equal(j.stage,i+1);
+ }
+ assert.equal(v.flat33,false);
+ if(!tow){
+   assert(j.drive && !j.done);assert.equal(p.m,initial);
+   v.z=p.z=144;
+ }
+ for(let k=0;k<60;k++)S.tick(s,[],.05);
+ assert(j.done);assert.equal(p.m,initial+(tow?215:285));
+ assert.equal(v.z,144);
+}
+console.log("Both 0.33 service jobs, movement lock, ordering and one-time awards passed");

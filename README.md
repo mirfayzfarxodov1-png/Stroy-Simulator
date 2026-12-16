@@ -1,4 +1,15 @@
-# Stroy Simulator 0.32
+# Stroy Simulator 0.33
+
+## 19 · Teshilgan shina
+
+Amaliy mashqlarda 19-mashqni tanlang. Har bosqichda Enter yoki Bajarish tugmasini bosing. Avariya chiroqlarini yoqing, eshik va yukxonani oching, domkrat bilan g‘ildirakni almashtiring. Kapotni tekshirgach W bilan 144-metrgacha haydang. Belgilangan joyda Space bilan to‘xtang. Zarbasiz yetib kelsangiz 285 000 so‘m, shikast bilan 160 000 so‘m olasiz.
+
+## 20 · Evakuator
+
+Evakuatorni chaqiring, platformani tushiring, trosni ulang va Orzu S ni torting. Platformani mahkamlab, ustaxonaga olib boring va sedanni tushiring. Yetti qadamdan keyin 215 000 so‘m beriladi.
+
+Yangi modellar ushbu ikki mashqda talab bo‘yicha yuklanadi. Blender manbasi `tools/service33.py`. WebGL geometriyasini tekshirish uchun `node tools/detail23.cjs`, o‘yin sinovlari uchun `npm test` ishlating.
+
 
 ## 17 · Patrul va avtoyuvish
 

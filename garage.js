@@ -526,7 +526,7 @@ function customerPractice() {
 function garageLessons() {
   modal(
     "Amaliy mashqlar",
-    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button><button class="play" onclick="drive28()">13 · Zarafshon • Qatnovda yetkazish</button><button class="play" onclick="drive29()">14 · Orzu S • Yomg‘irda zavodga</button><button class="play" onclick="tillPractice(true)">15 · Kassa • Yirtilgan yorliq · +125 000 so‘mgacha</button><button class="play" onclick="drive31()">16 · Yo‘lda yordam · +330 000 so‘mgacha</button><button class="play" onclick="drive32()">17 · Patrul va avtoyuvish · +320 000 so‘mgacha</button><button onclick="guests32Practice()">18 · Uch mehmon · +165 000 so‘mgacha</button><button onclick="drive32(true)">▶ 17-mashqni tomosha qilish</button>',
+    '<button class="play" onclick="towPractice()">01 · Tirkamani ulash · +65 000 so‘m</button><button onclick="cartPractice()">02 · Arava · 3 belgi</button><button onclick="customerPractice()">03 · Mijozning mustaqil xaridi</button><button onclick="dealerPractice()">04 · Avtosalon va ustaxona</button><button onclick="expressDrive()">05 · Atlas Express · Sport</button><button onclick="linePractice()">06 · Uch xaridor · +90 000 so‘m</button><button class="play" onclick="henPractice23()">07 · Tovuq taksisi · +110 000 so‘m</button><button onclick="trialMenu24()">08 · Avtosinov · 3 darvoza va parkovka</button><button class="play" onclick="pitPractice25()">09 · Zapravka, ta’mir va yetkazish</button><button class="play" onclick="dockPractice26()">10 · Tirkamani orqaga joylash · +95 000 so‘m</button><button class="play" onclick="cargo27(2)">11 · Mo‘rt oyna · 180 000 so‘m</button><button onclick="cargo27(3)">12 · Bo‘yoq ekspresi · 320 000 so‘m</button><button class="play" onclick="drive28()">13 · Zarafshon • Qatnovda yetkazish</button><button class="play" onclick="drive29()">14 · Orzu S • Yomg‘irda zavodga</button><button class="play" onclick="tillPractice(true)">15 · Kassa • Yirtilgan yorliq · +125 000 so‘mgacha</button><button class="play" onclick="drive31()">16 · Yo‘lda yordam · +330 000 so‘mgacha</button><button class="play" onclick="drive32()">17 · Patrul va avtoyuvish · +320 000 so‘mgacha</button><button onclick="guests32Practice()">18 · Uch mehmon · +165 000 so‘mgacha</button><button onclick="drive32(true)">▶ 17-mashqni tomosha qilish</button><button class="play" onclick="serviceStart33(false)">19 · Orzu S • Teshilgan shina</button><button class="tow33" onclick="serviceStart33(true)"><small>20　 /　 YANGI</small>Evakuator • 215 000 so‘m</button>',
   );
 }
 function dealerPractice() {
@@ -589,13 +589,14 @@ const wardrobes = [
   [0x214a74, 0xffc133, 0x232a31, 0xc8825c, 0x81766e],
   [0x79448a, 0xffdab4, 0x213d60, 0xe2ab82, 0x311924],
   [0x208568, 0xbefa72, 0x42372e, 0xc48c68, 0x292123],
+  [0x214363,0xff7e26,0x182734,0xca8959,0x30241c],
 ];
 function dress(actor, id) {
   const rig = importedModels.get(actor);
   if (!rig || rig.look === id) return;
   rig.look = id;
   const palette = wardrobes[id];
-  actor.scale.setScalar([1, 0.96, 1.04, 0.98,1.07,.93,1.01][id]);
+  actor.scale.setScalar([1, 0.96, 1.04, 0.98,1.07,.93,1.01,1.03][id]);
   rig.model.traverse((m) => {
     if (!m.isMesh) return;
     const k = ["teal", "gold", "denim", "skin", "hair"].indexOf(
@@ -1260,7 +1261,7 @@ function motorist28(i){
 }
 function roadFrame28(p){
   const van=!!s.car?.van28;
-  swap28(van?"van28":s.car?.sedan29?"sedan29":null);
+  swap28(van?"van28":s.car?.sedan29?(s.service33?"service33":"sedan29"):null);
   rear28.visible=van;
   stop28.visible=!!s.run28 && !s.run28.end && Math.abs(p.z-328)<75;
   const traffic=s.traffic28?s.fleet28:null;

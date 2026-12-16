@@ -964,6 +964,7 @@ onkeydown = (e) => {
     const light={BracketLeft:"left31",KeyX:"hazard31",BracketRight:"right31"}[e.code];
     if(light)return act(light);
   }
+  if(s.service33 && !s.service33.done && !s.service33.drive && e.code==="Enter")return advance33();
   if (keyAction(e)) return;
   if (e.code === "Space" && Sim.held(s, me)?.model) {
     if (!R.isWebGLRenderer) advanceCanvasClock();
@@ -1196,6 +1197,7 @@ function fp(p, a, t, dt) {
     dest=[0,run.z,run.name];
   }
   if(s.dock26 && !s.dock26.done)dest=[0,91,'Tirkama joyi'];
+  if(s.service33 && !s.service33.done)dest=[0,144,"Ustaxona"];
   if(s.rinse32 && !s.rinse32.end)dest=s.rinse32.washed?[0,263,"Mis"]:[-5.65,234,"Avtoyuvish"];
   if(s.help31 && !s.help31.end)dest=s.help31.fixed?[0,200,"Zavod"]:[-5,130,"Yordam"];
   if(s.run29 && !s.run29.end)dest=[0,200,"Zavod"];
@@ -1728,6 +1730,7 @@ function draw(t, dt, elapsed = dt) {
   if (s && !vr.active && Sim.held(s, me) === s.cart && !chaseView)
     lockCartHands(s.cart);
   streetLife(t, dt);
+  serviceFrame33(dt);
   if (R.isWebGLRenderer) {
     detailFrame();
     streetRenderer();
