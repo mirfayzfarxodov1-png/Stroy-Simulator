@@ -1,4 +1,24 @@
-# Stroy Simulator 0.36
+# Stroy Simulator 0.37
+
+## Orzu S va shahar navigatsiyasi
+
+**Ochiq dunyo** orqali boshlang. M bilan xaritani oching va raqamli belgi yoki manzil tugmasini bosing. Masofa chorrahalar orqali hisoblanadi. Yuk olib ketayotganingizda topshirish manzili saqlanadi. Keng kompyuter ekranida kichik xarita burilishlarni ko‘rsatadi. Burilish chiroqlari uchun [ va ] tugmalaridan, avariya chiroqlari uchun X tugmasidan foydalaning.
+
+![Orzu S](Orzu37.jpg)
+
+![Shahar xaritasi](City37.jpg)
+
+Kuzov va g‘ildiraklar alohida harakatlanadi. Tashqi kamera burilish va tezlikka moslashadi. Tog‘ yonbag‘irlari birinchi chorrahadan oldin shahar tashqarisiga surildi. Ikki xil bulut modeli bitta GLB faylida saqlanadi. WebGL sahnasida shu modellardan 22 nusxa ishlatiladi. Canvas rejimi oddiy bulutlardan foydalanadi.
+
+Blender 4.3 da modellarni qayta yaratish uchun loyiha ildizida quyidagi buyruqlarni bajaring.
+
+```sh
+blender -b --python-exit-code 1 -P tools/sedan29.py
+blender -b --python-exit-code 1 -P tools/cloud37.py
+npm run offline
+```
+
+Natija `Stroy-WebGL-37.html` fayliga yoziladi. Tarmoq rejimi uchun Node.js 24 da `npm start` buyrug‘ini ishlating.
 
 ## Ochiq dunyo
 

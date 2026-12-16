@@ -29,7 +29,7 @@ def line(m,r,pts):
  bpy.ops.object.convert(target='MESH');add(m);bpy.ops.object.shade_smooth()
 def hull(m,rings,exp):
  # Horizontal superellipses with rounded shoulders and changing overhang.
- verts=[];faces=[];N=56
+ verts=[];faces=[];N=80
  for y,w,back,nose in rings:
   for j in range(N):
    a=2*pi*j/N
@@ -44,6 +44,9 @@ def hull(m,rings,exp):
  o=bpy.data.objects.new(m,geo);bpy.context.collection.objects.link(o)
  bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o
  add(m);bpy.ops.object.shade_smooth()
+ # Preserve end caps and round the silhouette between cross-sections.
+ sub=o.modifiers.new('Coachwork','SUBSURF');sub.levels=1
+ bpy.ops.object.modifier_apply(modifier=sub.name)
  return o
 def join(name,origin=(0,0,0)):
  bpy.ops.object.select_all(action='DESELECT')
@@ -96,17 +99,27 @@ for k in [-1,1]:
   sweep('stop' if rear else 'lamp',.01,[(x+.025,y-.013,p+z*.054) for x,y,p in points[1:]])
  pad('rim',k*.576,.318,-2.13,.154,.067,.054,.023)
  pad('trim',k*.576,.317,-2.159,.129,.043,.012)
+# Floating deck lip, inset reflector, rear glazing filaments and bumper trim.
+line('coral',.026,[(-.76,.883,-1.84),(-.41,.932,-1.988),(0,.937,-2.005),(.41,.932,-1.988),(.76,.883,-1.84)])
+pad('trim',0,.742,-2.095,1.055,.112,.06,.029)
+pad('stop',0,.772,-2.129,1.014,.014,.019,.006)
+pad('stop',0,1.356,-.892,.407,.022,.027,.008)
+for k in (-1,1):
+ line('trim',.018,[(k*.06,.239,-2.096),(k*.57,.252,-2.104),(k*.784,.314,-2.003)])
+ pad('stop',.71*k,.405,-2.04,.141,.024,.03,.009)
+ line('rim',.012,[(k*.886,.21,-1.21),(k*.92,.202,0),(k*.886,.21,1.21)])
+ for j in range(3):pad('trim',k*(.12+j*.129),.228,-2.092,.022,.061,.134,.008)
 join('Pickup')
 for n in range(4):
  k=(-1)**n;x=.786*k;z=1.235 if n<2 else -1.235
  for m,r,d,offset in [('rubber',.386,.249,0),('rim',.277,.019,.129),('trim',.25,.016,.143),('rim',.07,.043,.167)]:
-  bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=r,depth=d,location=(x+k*offset,-z,.39),rotation=(0,pi/2,0))
+  bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=r,depth=d,location=(x+k*offset,-z,.39),rotation=(0,pi/2,0))
   o=add(m)
   for poly in o.data.polygons:poly.use_smooth=len(poly.vertices)==4
  for j in range(10):
   a=j*pi/5
   pad('rim',k*.95,.39+.153*sin(a),z+.153*cos(a),.023,.033,.199,0).rotation_euler.x=-a
- bpy.ops.mesh.primitive_torus_add(major_radius=.332,minor_radius=.052,major_segments=40,minor_segments=8,location=(k*.866,-z,.39),rotation=(0,pi/2,0))
+ bpy.ops.mesh.primitive_torus_add(major_radius=.332,minor_radius=.052,major_segments=60,minor_segments=12,location=(k*.866,-z,.39),rotation=(0,pi/2,0))
  add('rubber');bpy.ops.object.shade_smooth()
  join('Wheel'+str(n),(x,-z,.39))
 bpy.ops.export_scene.gltf(filepath=os.path.abspath('models/sedan29.glb'),export_format='GLB',export_cameras=False,export_lights=False)

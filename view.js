@@ -189,7 +189,7 @@ function parcel(p, x, y, z, c = 0xd18a44) {
 }
 function vehicle(p, car = false) {
   let a = group(p);
-  shade(a, 0, 0, 1.95, 2.45);
+  shade(a, 0, 0, 1.95, car ? 4.38 : 2.45);
   for (let j of [-1, 1]) {
     for (let k of [-1, 1]) {
       box(a, navy, j * 0.79, 0.32, k * 0.65, 0.62, 0.23, 0.62, cyl).rotation.z =
@@ -250,7 +250,7 @@ for (let j = -9; j < 14; j++) {
     box(town, 0x3d6944, x, 3, z, 3.6, 3.9, 3.4, leaf);
     box(town, 0x789343, x + 0.75, 3.65, z, 2.9, 2.6, 3, leaf);
   }
-  for (let k = -1; k < 2; k++)
+  if (!R.isWebGLRenderer) for (let k = -1; k < 2; k++)
     oval(
       town,
       white,
@@ -1478,6 +1478,7 @@ function ui(p, a) {
               .join("\n"),
   );
   if(s.city36)cityHud36(p);
+  mini37(p);
   setHudText("toast", p.until > s.t ? p.msg : "");
   setHudText("feed", s.chat.join("\n"));
 }
@@ -1685,7 +1686,7 @@ function draw(t, dt, elapsed = dt) {
     refreshShop(p);
     shopView(p, a, t, dt);
     animateGloves(p, a, t, dt);
-    if (!vr.active) vehicleCamera(a);
+    if (!vr.active) vehicleCamera(a,dt);
     else backing26=false;
     updateStation(p, a, t, dt);
     cabin25(a);
@@ -1715,6 +1716,7 @@ function draw(t, dt, elapsed = dt) {
   updateWeather(t, dt);
   if (R.isWebGLRenderer) {
     world.userData.sky.position.copy(cam.position);
+    updateClouds37(dt);
     sun.target.position.set(cam.position.x, 0, cam.position.z);
     const dusk =
       s && !s.night ? T.MathUtils.clamp((s.t - s.dawn - 200) / 40, 0, 1) : 0;

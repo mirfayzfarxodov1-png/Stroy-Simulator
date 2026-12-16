@@ -512,6 +512,10 @@ if (R.isWebGLRenderer) {
               offset +
               (i % 21),
           ) / 10;
+        // Ease both foothills away from the city before the first junction.
+        const z = pos.getZ(i) - 14 + segment * 128;
+        const bypass = T.MathUtils.smoothstep(z, 796, Sim.crossings36[0]-22);
+        pos.setX(i, pos.getX(i) + (offset ? 1 : -1)*58*bypass);
         pos.setY(i, h - 0.65);
         const color = new T.Color(0x507651)
           .lerp(new T.Color(0x908c72), Math.min(1, h / 9))

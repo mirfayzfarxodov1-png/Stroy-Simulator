@@ -259,17 +259,21 @@ function animateFleet(t) {
         const steer = (parent === bike ? s.bike : s.car)?.steer || 0;
         if (parent === car && s.car) {
           const v = s.car;
-          for (const body of [state.model, truckKit]) {
-            body.rotation.x = v.pitch || 0;
-            body.rotation.z = v.roll || 0;
-            body.position.y = v.heave || 0;
-          }
+          const lag=1-Math.exp(-18*Math.max(0,Math.min(.4,t-(state.springTime??t-.07))));
+          state.springTime=t;
+          const body=state.model;
+          body.rotation.x=T.MathUtils.lerp(state.pitch37||0,v.pitch||0,lag);
+          body.rotation.z=T.MathUtils.lerp(state.roll37||0,v.roll||0,lag);
+          body.position.y=T.MathUtils.lerp(state.lift37||0,v.heave||0,lag);
+          state.pitch37=body.rotation.x;state.roll37=body.rotation.z;state.lift37=body.position.y;
+          truckKit.rotation.copy(body.rotation);
+          truckKit.position.y=body.position.y;
+          const inverse=(state.inverse37??=new T.Quaternion()).copy(body.quaternion).invert();
           for (const w of state.wheels) {
-            w.position.y =
-              0.411 -
-              (v.heave || 0) +
-              (v.pitch || 0) * w.position.z -
-              (v.roll || 0) * w.position.x;
+            // Anchor each hub to its authored rest pose, independent of body roll.
+            const hub=w.userData.rest37??=w.position.clone();
+            w.position.copy(hub).sub(body.position).applyQuaternion(inverse);
+            w.quaternion.premultiply(inverse);
           }
         }
         if (parent === bike) {
@@ -282,7 +286,7 @@ function animateFleet(t) {
   }
 }
 let backing26=false, rearUntil26=0;
-function vehicleCamera(a) {
+function vehicleCamera(a,dt=1/60) {
   const car26=a && a===s.car;
   if(!car26 || a.speed>.03 || vr.active || s.t<rearUntil26-1)rearUntil26=0;
   if(car26 && a.speed<-.035)rearUntil26=s.t+.85;
@@ -301,27 +305,40 @@ function vehicleCamera(a) {
   $("cameraMode").hidden = !active;
   if (!active) return;
   setHudText("cameraMode", chaseView ? "Ichkaridan" : "Orqadan");
-  if (!chaseView) return;
+  if (!chaseView) {vehicleCamera.follow=null;return;}
+  let heading37=yaw, extra37=0;
+  if(car26){
+    // Dampen the shortest arc. Camera lag must not feed back into steering.
+    let q=vehicleCamera.follow;
+    if(!q||q.car!==a||s.t-q.time>.45||s.t<q.time)
+      q=vehicleCamera.follow={car:a,angle:yaw,time:s.t,extension:0};
+    q.time=s.t;
+    const delta=yaw-q.angle;
+    q.angle+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-11*dt));
+    heading37=q.angle;
+    extra37=q.extension=T.MathUtils.damp(q.extension,Math.min(1,(a.kph||0)/86),4,dt);
+  }
+
   const trailer = a.model && (s.tow === a.model || Sim.dist(a, s.cart) < 5);
-  let span = trailer ? 9.2 : 5.2;
-  if (a.z > 0 && Math.cos(yaw) < 0)
-    span = Math.min(span, Math.max(1.6, (a.z - 0.4) / -Math.cos(yaw)));
+  let span = trailer ? 9.2 : 5.2+extra37;
+  if (a.z > 0 && Math.cos(heading37) < 0)
+    span = Math.min(span, Math.max(1.6, (a.z - 0.4) / -Math.cos(heading37)));
   hand.visible = false;
   cam.position.set(
-    a.x + span * Math.sin(yaw),
+    a.x + span * Math.sin(heading37),
     (a === s.cart ? 3.64 : 3.3) - Math.sin(pitch) * 1.35,
-    a.z + span * Math.cos(yaw),
+    a.z + span * Math.cos(heading37),
   );
   if (a === s.cart) {
-    cam.position.x += 1.25 * Math.cos(yaw);
-    cam.position.z -= 1.25 * Math.sin(yaw);
+    cam.position.x += 1.25 * Math.cos(heading37);
+    cam.position.z -= 1.25 * Math.sin(heading37);
   }
   if (trailer) {
-    cam.position.x += 3.3 * Math.cos(yaw);
-    cam.position.z -= 3.3 * Math.sin(yaw);
+    cam.position.x += 3.3 * Math.cos(heading37);
+    cam.position.z -= 3.3 * Math.sin(heading37);
     cam.position.y += 1.38;
   }
-  cam.lookAt(a.x, 1.13, a.z);
+  cam.lookAt(a.x-extra37*Math.sin(yaw), 1.13+extra37*.19, a.z-extra37*Math.cos(yaw));
   cam.updateMatrixWorld();
 }
 // Low-end Canvas mode rasterises the imported triangles into a small depth buffer.

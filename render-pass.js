@@ -188,9 +188,10 @@ const streetRenderer = (() => {
       area: mesh.boundingSphere.clone().applyMatrix4(mesh.matrixWorld),
     });
   }
-  let installed = 0;
+  let installed = 0,activeRig;
   function palette() {
-    if (installed === importedModels.size) return;
+    if (installed === importedModels.size && activeRig===importedModels.get(car)) return;
+    activeRig=importedModels.get(car);
     installed = importedModels.size;
     for (const state of importedModels.values()) {
       if (
@@ -198,7 +199,7 @@ const streetRenderer = (() => {
         ![
           "foreman",
           "glove",
-          "pikap",
+          "pikap", "sedan29", "van28",
           "arava",
           "moto",
           "fan",

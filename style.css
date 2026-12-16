@@ -2347,3 +2347,65 @@ button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid
  #city36 section>small{grid-column:1/-1}
  #city36 button{font-size:12px;padding:7px;margin:0}
 }
+
+/* 037 · navigation and road instruments */
+#panel[open]:has(#city36){
+  width:min(94vw,810px);padding:clamp(12px,2.4vw,24px);
+  border-radius:22px;border:1px solid #45606f;
+  background:radial-gradient(ellipse at 0 0,#204358,transparent 64%),#0c1925;
+  font-family:system-ui,sans-serif;
+}
+#panel:has(#city36) h2{margin:0 0 12px;color:#eaf6ff;font-size:23px;letter-spacing:-.04em}
+#panel:has(#city36)>button{width:48%;margin:1%;padding:10px;font-size:13px}
+#panel:has(#city36)>p{margin:9px 0 3px;font-size:13px;color:#bfd4e4}
+#city36{gap:20px}
+#city36 svg{display:block;max-height:56dvh;background:#143f3c;box-shadow:0 0 0 1px #69939766}
+#city36 section>small{font:700 11px system-ui;color:#81e0cc;margin:0 0 9px}
+#city36 button{background:#1c3040;border:1px solid #355063;color:#f6fafb;border-radius:12px;padding:10px 12px;font:700 15px system-ui}
+#city36 button small{color:#c3d3e2;font:500 12px system-ui;margin-top:2px}
+#city36 button i{float:left;font:700 15px/36px system-ui;text-align:center;color:#80e1cc;width:36px;background:#112532;border-radius:11px;margin-right:11px}
+#city36 button.chosen37,#city36 button:hover{border-color:#ffd264;background:#3b3630}
+#city36 button.chosen37 i{background:#ffd264;color:#1d2631}
+#hud #dash12{
+ background:linear-gradient(90deg,#4ae9c7 0%,#ffd264 74%,#f86559) left bottom / var(--rpm) 4px no-repeat,linear-gradient(125deg,#122636f5,#08121cf5);
+ border:1px solid #88bcd250;border-radius:18px 6px 18px 6px;
+ padding:10px 15px 14px;font-family:system-ui,sans-serif;color:#b5c9d5;
+}
+#dash12 strong{font:italic 850 37px/1 system-ui;letter-spacing:-.04em}
+#dash12 b{display:inline-block;border:1px solid #59e3c088;border-radius:7px;min-width:26px;text-align:center;background:#1a3b40;vertical-align:4px}
+#dash12 small{margin-top:4px;font-size:11px}
+#hud:has(#dash12:not([hidden])) #aim{display:none}
+body:not(.touch-player) #hud #blink31{display:none}
+#hud #map{color:#8cf1da;border:1px solid #5aceb783;border-radius:24px}
+#hud #task{border-radius:5px 13px 13px 5px;border-left:3px solid #57d7c1;line-height:1.45}
+#hud #stats{background:linear-gradient(100deg,#102335f5,#183646ed);border-radius:5px 15px 15px 5px}
+#hud #money{color:#92f5cd}
+#hud #toast{top:auto;bottom:5%;max-width:min(48vw,445px);padding:9px 13px;background:#0d2231ee;color:#edf8fd;border-left:3px solid #f7bd5c}
+@media(max-width:760px),(max-height:540px){
+ #city36{gap:8px}
+ #city36 section>small{margin:0}
+ #city36 button{font-size:12px;padding:7px}
+ #city36 button i{width:24px;line-height:26px;font-size:12px;margin-right:5px}
+ #city36 button small{font-size:10px}
+ #hud #dash12{padding:6px 9px 10px}
+ #dash12 strong{font-size:24px}
+ #dash12 small{font-size:10px}
+ #dash12 b{vertical-align:2px;font-size:14px;min-width:20px;margin-left:5px}
+ #panel:has(#city36)>button{font-size:11px;padding:9px 3px}
+}
+@media(min-width:600px) and (max-height:550px){
+ #city36{grid-template-columns:1.1fr 1fr}
+ #city36 section{display:block}
+ #city36 svg{height:55dvh}
+ #city36 button{margin:4px 0}
+}
+
+#panel[open]:has(#city36)>h2{min-height:0;background:none;padding:0 0 10px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+#panel[open]:has(#city36)>h2:before{content:"STROY  /  NAV";order:2;margin:0;color:#80e1cc}
+#panel[open] #city36 button.chosen37{border:1px solid #ffce6b;background:#3d382d}
+#hud #minimap37{position:absolute;bottom:4%;left:2%;width:clamp(132px,14vw,206px);aspect-ratio:1;box-shadow:0 7px 22px #0004;border-radius:50%;background:#0b202c;overflow:hidden;border:3px solid #c7f6fa90;padding:0;pointer-events:auto}
+#minimap37 svg{display:block;width:100%}
+@media(max-width:759px),(max-height:490px){#hud #minimap37{display:none}#hud #toast{bottom:5%;max-width:75vw;font-size:11px}}
+body.touch-player #hud #minimap37{display:none}
+body.touch-player #hud #toast{bottom:26%}
+@media(max-width:520px){#panel[open]:has(#city36)>h2{font-size:18px}#panel[open]:has(#city36)>h2:before{font-size:9px}}

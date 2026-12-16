@@ -219,6 +219,10 @@ if (R.isWebGLRenderer) {
           [-7, -10],
           [7, -10],
         ];
+        // Repeat the imported ash along the outer walks, clear of crossings.
+        for (const d of [-1,1]) for (const z of Sim.crossings36)
+          for(const x of [14,26,39,48]) for(const k of [-1,1])
+            locations.push([x*d,z+10*k]);
         for (const part of road.children) {
           if (part.material === mats.get(0x386249)) {
             const matrix = new T.Matrix4();
